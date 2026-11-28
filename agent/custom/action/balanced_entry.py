@@ -124,8 +124,7 @@ class BalancedTaskEntry(CustomAction):
         #
         # 同时把找目标关卡的 ROI 扩到与 `StageLookupFarLeft` 相同的范围。
         #
-        # ⚠️ **两个 ROI 必须一致**：`StageLookupFarLeft` 扫整个下半屏
-        # （`y=360..720`，因为关卡项的纵向位置随列表长度/滚动位置变化），
+        # ⚠️ **两个 ROI 必须一致**：`StageLookupFarLeft` 扫描关卡编号可能出现的区域，
         # 而 `TargetStageName_OCR` 原本只扫 `y=539..585`。当目标关卡落在
         # 539..585 之外时，找目标看不到它、`StageLookupFarLeft` 却看得到那里的
         # `01`（或别的章节的第一关），于是把「目标就在屏幕上」误判成

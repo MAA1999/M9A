@@ -93,9 +93,9 @@ LEVEL_SUFFIX = {"Hard": "E", "Story": "G", "None": ""}
 #
 # 「找目标关卡」（`TargetStageName_OCR`）与「判断已滑到最左」
 # （`StageLookupFarLeft`）**必须用同一个范围** —— 两者看同一批像素才不会
-# 互相矛盾。关卡项的纵向位置随列表长度/滚动位置变化，所以取整个下半屏；
-# 上半屏有等级、体力、各种计数等别的数字，不能扩过去。
-STAGE_TEXT_ROI: tuple[int, int, int, int] = (0, 360, 1280, 360)
+# 互相矛盾。只扫描基准画面的 Y=520 至 627（含），避开左侧日期和底部时间。
+# 最终的目标可见性复核也使用此范围。
+STAGE_TEXT_ROI: tuple[int, int, int, int] = (0, 520, 1280, 108)
 
 # 资源族关卡没有主线章节号，用一个足够大的章节号排到主线之后
 _RESOURCE_CHAPTER = 9999
