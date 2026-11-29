@@ -21,15 +21,7 @@ def filter_by_color(
     target_color: tuple[int, int, int] | list[int] = STAGE_TEXT_COLOR,
     tolerance: int = STAGE_TEXT_TOLERANCE,
 ) -> Any:
-    """按颜色过滤画面，供后续 OCR 使用。
-
-    匹配目标颜色的像素变**黑**，其余变**白**（黑白反转图，OCR 直接能读）。
-    这样 OCR 只会看到该颜色的文字，不会把边框、装饰、别色说明读进来。
-
-    为什么单独抽出来：`ColorOCR`（本模块）与 `StageLookupFarLeft`
-    （`custom/reco/balanced_fallback.py`）需要**看到同一批像素**。
-    两边用不同的处理方式时，会出现「一个读得到、一个读不到」的冲突判定。
-    """
+    """生成 OCR 黑白图（保留颜色为黑），供目标和最左识别共用。"""
     array = np.asarray(image)
     target = np.array(target_color)
     lower = np.maximum(target - tolerance, 0)

@@ -34,10 +34,7 @@
             }
         },
         "next": [],
-        // 原版两个扫描尾节点（`SwipeLeftForStageList` / `SwipeRightForStageList`）
-        // 的 `on_error` 只在均衡任务里指向本节点（见 `balanced_entry.py` 的入口
-        // override）。为了让「找不到关卡」的原因照常显示给用户，这里保留与那两个
-        // 节点一致的文案 —— 否则失败会被归到本节点上而没有任何提示。
+        // 均衡入口单独将两个共享扫描尾的 on_error 指到这里，沿用其失败提示。
         "focus": {
             "Node.PipelineNode.Failed": "$Focus.Combat.StageNotFound"
         }

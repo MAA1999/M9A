@@ -195,9 +195,7 @@ class _PlanHarness:
         # 用例用 set_battles() 按真实拓扑逐步推进，而不是给个固定值掩盖时序。
         self.battles = 4
         sample = raw or _SAMPLE_RAW
-        # 快照写回一律落临时目录，避免用例覆盖仓库 config/warehouse_inventory.json。
-        # 临时目录放系统临时目录（而不是仓库根目录）：仓库根目录里堆临时目录会让
-        # prettier 之类的工具扫仓库时 EPERM 失败。
+        # 把快照写到仓库外，避免覆盖实际库存或干扰格式检查。
         monkeypatch.setattr(
             depot_maintain,
             "SNAPSHOT_PATH",
@@ -209,8 +207,7 @@ class _PlanHarness:
         monkeypatch.setattr(depot_maintain, "battles_done", lambda: self.battles)
         # 账号解析要有主界面才能做，与本脚手架驱动的流程无关；单独有用例覆盖它
         monkeypatch.setattr(depot_maintain, "_ensure_account_id", lambda _context: True)
-        # 关卡可用性判定要真跑关卡导航，本脚手架驱动不了；默认「登记关卡可用」，
-        # 顺延与未解锁的判定由 tests/test_balanced_fallback.py 单独覆盖
+        # 通用规划桩默认登记关卡可用，顺延用例单独覆盖真实判定。
         monkeypatch.setattr(
             depot_maintain,
             "_resolve_available_stage",
@@ -1412,14 +1409,9 @@ def test_round_loop_stops_when_all_satisfied(monkeypatch: pytest.MonkeyPatch) ->
     assert result.success
 
 
-# ---------------------------------------- 跨材料顺延 / 全不可用（真跑判定）
+# 关卡可用性与顺延
 def _all_candidates(*item_ids: str) -> dict[str, str]:
-    """这些材料在掉落索引里的**所有**候选关卡，全部标成不可用。
-
-    ⚠️ 用 `sys.modules` 取已加载的 `utils.balanced_state`，**不能**再
-    `from utils.balanced_state import ...` —— 那会触发第二张模块图，
-    进而重复注册自定义动作（`Custom name is already registered`）。
-    """
+    # 复用已加载的模块，避免重复注册 MaaFW 自定义动作。
     state_mod = sys.modules.get("agent.utils.balanced_state") or sys.modules.get("utils.balanced_state")
     assert state_mod is not None, "balanced_state 应已被 depot_maintain 导入"
 
@@ -1445,30 +1437,17 @@ def _plan_with_unavailable(
     unavailable: dict[str, str],
     targets: dict[str, int],
 ) -> tuple[depot_maintain.DepotMaintainPlan, _FakeContext]:
-    """构造一个「真跑 `_resolve_available_stage`」的规划环境。
-
-    与 `_PlanHarness` 的区别：**不 mock** `_resolve_available_stage`，
-    让「关卡是否可用」真按状态文件判定，从而真正走到跨材料顺延与
-    「全不可用 → BF_Done」这两条分支。
-    """
+    """保留真实的关卡可用性判定。"""
     context = _FakeContext()
     monkeypatch.setattr(depot_maintain, "read_snapshot", lambda path=None: snapshot)
     monkeypatch.setattr(depot_maintain, "_ensure_account_id", lambda _c: True)
 
-    # ⚠️ `depot_maintain._state` 是模块级单例，只有 `DepotMaintainInit` 会重置
-    # （`rounds` / `item_id` / 估算计数等）。不重置的话，前一条用例把 `rounds`
-    # 留在 `MAX_ROUNDS_PER_TASK` 时，规划会在选关**之前**就转 `DONE_NODE` ——
-    # 于是 `test_plan_routes_to_done_when_every_material_exhausted` 会假通过，
-    # 而另外两条用例反而失败（CodeRabbit 指出）。这里与 `_PlanHarness` 保持一致。
+    # 初始化共享状态，避免上个用例的轮次上限使本用例提前结束。
     DepotMaintainInit().run(context, _FAKE_ARGV)  # pyright: ignore[reportArgumentType]
     monkeypatch.setattr(depot_maintain, "request_combat_stop", lambda *a, **k: None)
     monkeypatch.setattr(depot_maintain, "battles_done", lambda: 4)
 
-    # 让「已记录不可用」的那批关卡生效。
-    # 注意：`depot_maintain` 和 `balanced_fallback` 各自持有一份
-    # `unavailable_stages` 的值绑定（两边都是 `from ... import`）。
-    # 只改前者的话，`next_candidate()`（在后者里）仍会读真实状态文件，
-    # 于是「全部候选不可用」永远走不到。
+    # 两个模块各自导入了 unavailable_stages，需要分别替换。
     blocked = set(unavailable)
     fallback_mod = sys.modules.get("agent.custom.action.balanced_fallback") or sys.modules.get(
         "custom.action.balanced_fallback"
@@ -1488,8 +1467,7 @@ def _plan_with_unavailable(
 def test_plan_skips_unavailable_stage_and_advances_within_material(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    """登记关卡不可用 → 顺延到同一材料的下一候选（不跨材料）。"""
-    # 固定候选以验证顺序和难度，不绑定游戏掉落表的当前版本。
+    # 固定候选，使顺序和难度断言独立于掉落表版本。
     monkeypatch.setattr(
         depot_maintain,
         "candidates_for_material",
@@ -1514,12 +1492,10 @@ def test_plan_skips_unavailable_stage_and_advances_within_material(
 def test_plan_advances_to_next_material_when_all_candidates_unavailable(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    """某材料所有候选都不可用 → 顺延到下一个参与材料，而不是直接结束。"""
     snapshot = _snapshot({"110103": 0, "110203": 0})
     plan, context = _plan_with_unavailable(
         monkeypatch,
         snapshot=snapshot,
-        # 把 110103 的**所有**候选都标记不可用（候选从掉落索引反查，不手写）
         unavailable={stage: "2026-01-01 00:00:00" for stage in _all_candidates("110103")},
         targets={"110103": 100, "110203": 100},
     )
@@ -1527,7 +1503,6 @@ def test_plan_advances_to_next_material_when_all_candidates_unavailable(
     result = plan.run(context, _FAKE_ARGV)  # pyright: ignore[reportArgumentType]
 
     assert result.success is True
-    # 应该换到 110203，而不是停在 110103
     material = depot_maintain._state.item_id
     assert material == "110203", f"应顺延到第二个材料，实际 {material}"
 
@@ -1535,14 +1510,12 @@ def test_plan_advances_to_next_material_when_all_candidates_unavailable(
 def test_plan_routes_to_done_when_every_material_exhausted(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    """所有参与材料的候选全不可用 → 走 BF_Done（不刷、不失败）。"""
     targets = {"110103": 100, "110203": 100}
     snapshot = _snapshot({item_id: 0 for item_id in targets})
     blocked = _all_candidates(*targets.keys())
     plan, context = _plan_with_unavailable(
         monkeypatch,
         snapshot=snapshot,
-        # 全不可用：把**每一个**设了目标的材料的全部候选都标记掉
         unavailable=blocked,
         targets=targets,
     )

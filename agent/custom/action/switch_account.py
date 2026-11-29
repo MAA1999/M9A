@@ -132,14 +132,7 @@ class SwitchAccountSelect(CustomAction):
         return context.tasker.controller.post_screencap().wait().get()
 
     def _remember_target(self, configured_target: str, selected_text: str) -> None:
-        """记下这次切换的目标（**仅用于日志**）。
-
-        账号归属现在只认游戏内真实 UID，不再需要把这个标识写进状态文件。
-
-        ⚠️ **只打掩码后的文本**：`configured_target` 来自 GUI，玩家可能填完整
-        手机号，原样写进 DEBUG 日志（`debug/custom/*.log` 会落盘）等于泄露号码。
-        列表里的 `selected_text` 是游戏显示的掩码形式（`189****6002`），用它就够了。
-        """
+        """仅记录游戏列表的掩码文本与配置是否存在；GUI 目标可能含完整手机号。"""
         logger.debug(
             f"切换目标: {selected_text or '未识别到选中行'}（GUI 配置了目标: {'是' if configured_target else '否'}）"
         )

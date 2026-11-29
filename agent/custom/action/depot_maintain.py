@@ -159,14 +159,9 @@ class _PlanState:
     report_base_enabled = True
     # 本轮参与库存保持、需要角色页读数的货币（决定读数齐全与否，见 write_snapshot_counts）
     required_currency: list[str] = []
-    # 本轮 GUI 配置的**逐材料吃糖上限**（材料 id → 上限）。
-    # 规划节点解析一次后存这里：跨材料顺延时 `retarget_material` 拿不到 GUI 参数，
-    # 必须靠它给新材料重算吃糖覆盖，否则会沿用旧材料的设置。
+    # 规划生效的逐材料吃糖上限，供顺延复用。
     candy_caps: dict[str, int] = {}
-    # 本轮**解析好的**目标库存（材料 id → 目标数量）。
-    # 规划节点的 targets 同时合并了 `custom_action_param` 与 `BF_Plan.attach` 两条通道；
-    # 跨材料顺延时 `retarget_material` 只有 attach 这一条，必须复用这份，
-    # 否则走 custom_action_param 的旧配置会解析出 target=0、第一局就判「已补齐」。
+    # 规划合并两种 GUI 参数并应用勾选过滤后的目标库存，供顺延复用。
     targets: dict[str, int] = {}
     # 本轮因候选关卡全部不可用而被跳过的材料（收尾时汇总到日志）
     skipped_materials: list[str] = []
@@ -178,24 +173,7 @@ _state = _PlanState()
 
 
 def reset_depot_state(context: Context | None = None) -> None:
-    """把库存保持的「本轮目标」清干净，退回原有均衡流程前必须调用。
-
-    ⚠️ 只 `override_next(LEGACY_ENTRY_NODE)` 是不够的，有两层残留：
-
-    **1. Python 状态**：`_state.item_id` 还留着上一次库存保持的材料 id，后续普通
-    均衡流程里一旦触发 `StageLookupTimeout`，`retarget_material()` 会看到
-    `item_id is not None` 就**误判成库存保持模式**，去覆盖 `AllIn.target_count`、
-    逐材料吃糖上限、掉落上报开关 —— 那些都是按已经作废的旧材料算的。
-
-    **2. pipeline 覆盖**：库存保持这几轮往 pipeline 上写过
-    `AllIn.target_count` / `EatCandy.enabled` / `EatCandyStart.max_hit` /
-    `DropRecognition.enabled` / `TargetCountFinish.next = ["BF_Plan"]`。
-    这些覆盖**不会自己消失**：退回原有流程后那一局会按旧数值开打，打完还会被
-    `TargetCountFinish` 送回 `BF_Plan`，再次进入同一个退回分支。
-
-    传了 `context` 时会把上述覆盖还原成 GUI 基线（`_capture_baselines` 记录的
-    任务开始时值），并把 `TargetCountFinish` 的 `next` 交还给原版默认。
-    """
+    """退回默认均衡前清库存状态并还原覆盖。见 docs/zh_cn/develop/balanced-farming.md。"""
     finish_planner()
     planner().depot_mode = False
     _state.refreshed = False
@@ -224,11 +202,7 @@ def reset_depot_state(context: Context | None = None) -> None:
 
 
 def _restore_depot_overrides(context: Context) -> None:
-    """把库存保持留在 pipeline 上的覆盖还原成基线。
-
-    基线来自 `_capture_baselines()`（任务开始时、GUI 选项已生效的节点数据）。
-    没抓过基线时不还原 —— 那说明本轮库存保持还没改过任何东西。
-    """
+    """将库存保持的覆盖还原为任务开始时的 GUI 基线。"""
     if not _state.baseline_captured:
         return
 
@@ -319,20 +293,11 @@ def current_account_id() -> str:
 
 
 def _ensure_account_id(context: Context) -> bool:
-    """确保拿得到账号 id，且它与本任务已确认的账号一致。
+    """获取 UID；若与本任务已确认 UID 不符，则回主页重新采样。
 
     账号 id 是 `RecordID` 的**进程内缓存**：agent 重启后为空，要等 `RecordId` 节点在主界面跑过才有值。
     为空时快照落 `__default__` 桶，等 `RecordId` 跑出账号后又切到真实账号桶 —— 同一轮里就会读写错位
     （实测：角色页读数写进 `__default__`，规划读真实账号桶拿到旧值，把缺口算成 160 万、白刷一整轮）。
-
-    ⚠️ **「缓存非空」不等于「缓存可信」**。`ReturnMain` 到家后会跑
-    `HomeFlagCloseReturnMain → RecordId`，而 `RecordId` 用 `cached_image` 做**一次** OCR
-    就写 `RecordID.global_id`（见 `agent/custom/action/record_id.py`）。本任务的
-    `StageLookupTimeout` / `DepotCurrencyRead` 里都有 `run_task(HOME_ENTRY)`，
-    所以缓存随时可能被那一帧的错误读数覆盖。
-
-    因此一旦本任务用 `sample_uid()` 连续采样确认过账号（`planner().account_id`），
-    这里就要求缓存与它一致；不一致时**重新采样**，绝不静默接受回家链的单次读数。
     """
     confirmed = _confirmed_account_id()
     cached = current_account_id()
@@ -357,28 +322,12 @@ def _ensure_account_id(context: Context) -> bool:
 
 
 def _confirmed_account_id() -> str:
-    """本任务已通过连续采样确认的账号 id；没有则空串。
-
-    只有均衡刷材料入口会设置它（`planner().account_id`）。库存保持以外的调用方
-    永远拿到空串，行为与旧版完全一致。
-    """
+    """返回均衡入口已确认的 UID，尚未确认时返回空串。"""
     return planner().account_id.strip()
 
 
 def _resample_account_id(context: Context) -> str:
-    """清掉不可信缓存，回主页后用连续采样重新确认账号。
-
-    ⚠️ **只做「导航 + 采样」，不调用任何校验函数**。
-
-    曾经这里复用 `balanced_entry._ensure_uid()`，而它会再调 `ensure_account_id()`
-    —— 于是「缓存与已确认账号不一致」的分支又进来一次，递归回主页、`sample_uid()`
-    永远轮不到，最后以 `RecursionError` 收场（CodeRabbit 指出）。
-
-    现在拆成两步：
-    1. 回家（复用原版共享的回家链 `HOME_ENTRY`）；
-    2. `sample_uid()` 连续采样，信的是采样结果，不是回家链里 `RecordId` 的
-       单次 OCR 读数。
-    """
+    """清缓存、回主页并采样，避免递归进入账号校验。"""
     from utils.uid_sampler import sample_uid
 
     RecordID.global_id = ""
@@ -399,11 +348,7 @@ def _resample_account_id(context: Context) -> str:
 
 
 def ensure_account_id(context: Context) -> bool:
-    """`_ensure_account_id` 的公开入口。
-
-    均衡刷材料的入口（`balanced_entry`）和货币刷取任务都要在碰状态文件前
-    确认账号，跨模块调私有名不合适，这里开一个稳定入口；行为完全一致。
-    """
+    """供均衡入口和货币刷取任务检查账号。"""
     return _ensure_account_id(context)
 
 
@@ -422,12 +367,7 @@ def read_snapshot(path: Path | str | None = None) -> dict[str, Any] | None:
 
 
 def save_snapshot(snapshot: Mapping[str, Any], path: Path | str | None = None) -> bool:
-    """把整份快照写进当前账号的桶；其他账号的读数原样保留。
-
-    ⚠️ 有已确认账号时**按它写**，不按 `current_account_id()`：后者可能已被
-    普通回家链里的 `RecordId` 单次 OCR 覆盖，那样会把本任务的读数写进别人的桶。
-    没有确认账号时退回原行为，其它任务不受影响。
-    """
+    """优先按任务已确认的 UID 更新快照，只写该账号的桶。"""
     target = snapshot_write_path(path or SNAPSHOT_PATH)
     # 写前先把数据目录与包内基线合并成完整文件：数据目录没有时 read 回落包内，
     # 直接写会丢掉基线里的内容
@@ -627,14 +567,7 @@ def pick_target(
 
     if not deficits:
         return None
-    # 并列时按 item_id 字典序取首项。
-    #
-    # ⚠️ 必须与 `balanced_fallback.build_depot_material_candidates` 的取法**完全一致**：
-    # 那边是 `max(sorted(deficits), key=...)`（字典序），这里若用
-    # `max(deficits, key=...)`（依赖 catalog 的 dict 插入顺序），并列时两边会挑中
-    # 不同材料 —— 规划节点认为「先刷 A」，顺延状态机的 materials[0] 却是 B，
-    # `current_index` 就停在 >0 的位置，把 B 之前仍可刷的材料整个跳过，
-    # 并可能误报「所有材料都不可用」。
+    # 缺口并列时取 ID 最小项，与 build_depot_material_candidates 一致。
     item_id = max(sorted(deficits), key=lambda key: deficits[key])
     return catalog[item_id], deficits[item_id]
 
@@ -644,29 +577,13 @@ def _resolve_available_stage(
     entry: MaterialEntry,
     catalog: Mapping[str, MaterialEntry],
 ) -> tuple[str | None, str]:
-    """确定本轮要刷的关卡：登记关卡此前被记为不可用时，顺延到下一个候选关卡。
-
-    Returns:
-        (关卡代码, 难度)；返回 `(None, level)` 表示该材料的候选关卡全部不可用。
-
-    判定依据见 `utils/balanced_state.py`：
-    - 「不可用」只来自**寻找该关卡超时**（原版「未在关卡列表中找到目标关卡」的失败出口），
-      不来自战斗失败、体力不足、补体失败或普通导航异常；
-    - 候选顺序：原登记关卡优先，其余按数字 `(章节, 关卡)` 降序；
-    - 找关卡超时的顺延由 `custom/action/balanced_fallback.py` 的 `StageLookupTimeout` 接管
-      （它会记录不可用并换候选），这里只负责**进入战斗前**跳过已知不可用的候选。
-    """
+    """在开打前筛选本材料的候选，全部不可用时返回 `(None, level)`。"""
     state = planner()
     if not state.active:
         # 顺延状态机没激活（例如库存保持直接选材的路径）：只用登记关卡
         return entry.stage.code, entry.level
 
-    # ⚠️ 必须把**任务内**的失败关卡也并进来，和 `next_candidate` 保持一致。
-    #
-    # `record_unavailable` 在账号未知（读不到 UID）时会拒绝落盘并返回 False，
-    # 但 `mark_unavailable` 仍把它记进 `state.failed_stages`（内存）。
-    # 只读 `unavailable_stages()` 的话，库存保持补完一种材料后重新选关会**又选中
-    # 同一关卡**，再白等一轮两分钟超时 —— 每轮重复，直到 MAX_ROUNDS_PER_TASK。
+    # 与 next_candidate 一致，将本次任务未落盘的关卡也纳入过滤。
     known = unavailable_stages(state.account_id) | state.failed_stages
     for candidate in candidates_for_material(
         entry.item_id,
@@ -691,23 +608,7 @@ def runs_for(deficit: int, entry: MaterialEntry) -> int:
 
 
 def retarget_material(context: Context, item_id: str, stage: str, level: str) -> bool | None:
-    """把库存保持的「本轮目标材料」切到另一个材料，供跨材料顺延使用。
-
-    `StageLookupTimeout` 在库存保持模式下把目标换到别的材料时调用 —— 否则
-    `_state.item_id` 还留着旧材料，`DepotMaintainAccumulate` 会按旧 id 找掉落，
-    新关卡打完的掉落统计不到、快照也不更新，白刷。
-
-    Returns:
-        - `True`  — 切换成功
-        - `None`  — **当前不是库存保持模式**（默认均衡分支），没有 depot 状态需要同步，
-                    调用方可以继续顺延
-        - `False` — 是库存保持模式但**切换失败**（材料目录读不出 / 目标材料不在目录里）。
-                    此时 `_state` 仍是旧材料，继续刷新关卡会让掉落记到旧材料头上，
-                    调用方**必须停止顺延**而不能当没事发生。
-
-    三态是必要的：只返回 `bool` 的话，调用方无法区分「不需要同步」和「同步失败」，
-    会把失败当正常继续跑。
-    """
+    """同步候选的库存目标与作战设置。`None` 无须同步，`False` 须停止顺延。"""
     if _state.item_id is None:
         # 非库存保持模式：没有 depot 状态需要同步
         return None
@@ -723,17 +624,12 @@ def retarget_material(context: Context, item_id: str, stage: str, level: str) ->
         logger.error(f"切换目标材料失败：材料目录里没有 {item_id}")
         return False
 
-    # 目标库存优先用**规划阶段解析好的**那份。
-    #
-    # `DepotMaintainPlan` 的 targets 来自
-    # `parse_gui_targets(params)` + `gui_material_params(...)` 两条通道合并后的结果
-    # （`params` 就是 `custom_action_param`）。这里如果只读 `gui_material_params`，
-    # 走 `custom_action_param` 的旧配置就会解析出 target=0 → deficit=0 →
-    # `runs_for(max(1, 0))` = 1，第一局就被判「已补齐」，等于白换一次材料。
+    # 复用规划合并并过滤后的目标，保留旧 GUI 参数通道的设置。
     target = _state.targets.get(item_id, 0)
     if target <= 0:
         # 兜底：规划还没跑过（理论上不该发生）时退回 GUI 参数
         target = parse_gui_targets(gui_material_params(context, {}), catalog).get(item_id, 0)
+    # 先按旧材料结算，再读取库存并替换状态。
     if not _commit_round_progress(context):
         return False
     inventory = snapshot_counts(read_snapshot())
@@ -742,15 +638,7 @@ def retarget_material(context: Context, item_id: str, stage: str, level: str) ->
 
     label = material_label(item_id, catalog)
 
-    # ⚠️ **先用旧材料结算估算进度，再切换 `_state`**。
-    #
-    # `_commit_estimate_progress()` 读的是 `_state.item_id` / `per_run` /
-    # `read_mode` —— 如果在赋值之后才调用，它会把**旧材料已经打的那几局**
-    # 按**新材料**的掉落率记进**新材料的桶**：旧材料一点没记上，新材料凭空多出一截，
-    # 提前判定达标（CodeRabbit 指出）。
-    #
-    # 结算完再把基准推到「已经结算到的位置」：只清本批计数，不清基准 ——
-    # 否则下一次规划会认为整轮所有战斗都没记账，把新材料的库存再虚增一遍。
+    # 沿用旧材料的已结算局数为基准，以免新材料重复记账。
     settled_battles = battles_done() + _state.estimate_batch_battles
 
     _state.item_id = item_id
@@ -770,16 +658,7 @@ def retarget_material(context: Context, item_id: str, stage: str, level: str) ->
     reportable = report_enabled(context, stage, level)
     _state.read_mode = _pick_read_mode(item_id, label, reportable=reportable)
 
-    # ⚠️ 只更新 `_state` 不够。正常规划路径（`DepotMaintainPlan`）在写 `_state` 之外
-    # 还会 override 这几项，它们是**按旧材料算好后写进 pipeline 的**，跨材料顺延后
-    # 如果不一起改，就会出现「材料已换成 B、但复现次数/吃糖仍按 A」：
-    #
-    #   - `AllIn.target_count` = A 的 runs  → B 会被按 A 的目标局数刷
-    #   - `material_candy_override(A, …)`   → B 会套用 A 的逐材料吃糖上限
-    #   - `DropRecognition.enabled`         → 上报开关是按 A 的关卡算的
-    #
-    # 这里把它们与新材料的 `_state` 一起重算并写回，保证「换材料」是一次原子切换。
-    # 吃糖上限用规划节点存下的 `_state.candy_caps`（本函数拿不到 GUI 参数，不能现算）。
+    # 同时更新复现次数、吃糖上限和掉落上报，保持 pipeline 与当前目标一致。
     candy_caps = dict(_state.candy_caps)
 
     context.override_pipeline(
@@ -932,14 +811,7 @@ def _observed_drops(context: Context) -> int:
 
 
 def _persist_snapshot(drops: int) -> bool:
-    """把已确认的掉落增量写回仓库快照，避免任务中断后重复刷取。
-
-    ⚠️ **写之前必须确认当前账号仍是本任务验证过的那个**。
-    `read_snapshot` / `save_snapshot` 都按 `current_account_id()` 分桶，而这个缓存
-    会被普通回家链里的 `RecordId` 用单次 OCR 覆盖（见 `_ensure_account_id` 文档）。
-    规划入口校验过一次不代表每局都安全 —— 每局结算都可能先走一次回家链。
-    账号对不上时**放弃这次写回**：宁可少记一局，也不要把掉落记进别人的桶。
-    """
+    """仅在当前缓存与已确认 UID 一致时，写回掉落增量。"""
     item_id = _state.item_id
     increment = drops - _state.persisted
     if item_id is None or increment <= 0:
@@ -1116,9 +988,7 @@ class DepotMaintainInit(CustomAction):
         _state.candy_caps = {}
         _state.targets = {}
         _state.skipped_materials = []
-        # 关卡进度只在本次任务里记录一次
         _state.progress_recorded = False
-        # 重置顺延状态机（每个任务各自一份）
         reset_planner()
         # 抬 ReturnMain 的命中上限（见 RETURN_MAIN_MAX_HIT）。必须在**任务入口**就抬好：
         # 读账号、仓库扫描收尾、角色页读数收尾都要回主界面，而它们全排在规划节点之前，
@@ -1165,15 +1035,12 @@ class DepotMaintainPlan(CustomAction):
 
         targets = resolve_targets(catalog, parse_gui_targets(params, catalog))
         candy_caps = parse_gui_candy(params, catalog)
-        # 存下来供跨材料顺延时复用（`retarget_material` 拿不到 GUI 参数）
         _state.candy_caps = candy_caps
         chosen = selected_items(context, catalog)
         if chosen is not None:
             targets = {item_id: (value if item_id in chosen else 0) for item_id, value in targets.items()}
             names = "、".join(material_label(item_id, catalog) for item_id in sort_items_by_rarity(chosen))
             logger.info(f"只刷勾选的 {len(chosen)} 种材料: {names}")
-        # 存下**最终生效**的目标（已合并 custom_action_param 与 attach，并已按勾选过滤），
-        # 供跨材料顺延时 `retarget_material` 复用。
         _state.targets = dict(targets)
         if not any(value > 0 for value in targets.values()):
             logger.info("未设置任何目标库存，按原有均衡逻辑刷取")
@@ -1182,8 +1049,6 @@ class DepotMaintainPlan(CustomAction):
             context.override_next(PLAN_NODE, [LEGACY_ENTRY_NODE, "[JumpBack]ReturnMain"])
             return CustomAction.RunResult(success=True)
 
-        # 关卡记录：记下「过不去的关卡」，下次直接跳过它以及序号更大的关卡。
-        # 记录按逻辑账号分桶（每个账号一份），玩家手动通关主线后可在 GUI 里「重置记录」。
         if not _state.progress_recorded:
             _state.progress_recorded = True
             known = unavailable_stages(current_account_id())
@@ -1265,17 +1130,12 @@ class DepotMaintainPlan(CustomAction):
         runs = runs_for(deficit, entry)
         label = material_label(entry.item_id, catalog)
 
-        # 顺延状态机：库存保持的参与材料（只含**有正缺口**的，已达标的不硬刷）。
-        # 本轮先刷「缺口最大」的材料，其余按**库存数量从少到多**排好，
-        # 供「寻找目标关卡超时」时跨材料顺延用（第二少、第三少……）。
         candidates = build_depot_material_candidates(catalog, inventory, targets)
         state = planner()
         if candidates:
             state.begin(candidates)
-            # 标记「本轮由库存保持驱动」：候选只含**有正缺口**的材料，耗尽它不等于
-            # 「所有均衡材料都刷不了」，所以这里不允许写账号级的停用标记。
+            # 仅检查正缺口材料，耗尽时不写账号级停用标记。
             state.depot_mode = True
-            # 本轮要刷的材料放在顺延顺序的第一位（缺口最大）
             for index, candidate in enumerate(candidates):
                 if candidate.entry.item_id == entry.item_id:
                     state.current_index = index
@@ -1284,20 +1144,12 @@ class DepotMaintainPlan(CustomAction):
             # 没有可参与的材料（不该发生：上面 pick_target 已经判定过）→ 关掉顺延
             state.reset()
 
-        # 关卡可用性判定：登记关卡此前被记为不可用时，顺延到该材料的下一个候选关卡。
-        # ⚠️ 材料层面的顺延走统一的 `next_available_candidate()` —— 它会连续跨材料
-        # （第一、第二、第三……直到找到可用的或全部耗尽），并维护 `current_index`。
-        # 不能写成「换一次第二少材料、它也不行就结束」：那样只在第二种材料上就停住，
-        # 与 `balanced_farming.py` 的连续顺延不一致，也违背「继续顺延第二少、第三少……」。
         stage_code, stage_level = _resolve_available_stage(context, entry, catalog)
         if stage_code is None:
             logger.warning(f"{label} 的候选关卡均不可用，继续顺延到下一个参与材料")
             _state.skipped_materials.append(label)
-            # 当前材料的候选已用尽，交给状态机换下一种（会推进 current_index）
             state.finish_material()
-            # ⚠️ `next_available_candidate()` 内部会继续 `finish_material()` 跳过
-            # 其它同样耗尽的材料 —— 那些材料名也要进收尾总结，否则用户只看到
-            # 第一种，后面的白刷了却不知道。所以先记下遍历起点，事后补全。
+            # 逐一汇总跨材料遍历时额外耗尽的材料。
             consumed_before = set(state.exhausted_names())
             next_candidate = state.next_available_candidate()
             for name in state.exhausted_names():
@@ -1371,7 +1223,6 @@ class DepotMaintainPlan(CustomAction):
                 DROP_REPORT_NODE: {"enabled": reportable},
             }
         )
-        # 记下本次选关寻找的开始时刻：寻找目标关卡的总预算（两分钟）从此刻算起
         planner().begin_stage_lookup(stage_code)
         # 上一批就地结束时游戏停在关卡页（「复现」按钮可见）：同关卡就原地重选次数续刷；
         # 换关卡必须先回主界面 —— `Combat` 靠主界面的「进入」按钮（`EnterTheShow`）导航，
@@ -1511,14 +1362,10 @@ class DepotMaintainDone(CustomAction):
         else:
             logger.info("库存保持结束：本次无需刷取")
 
-        # 候选关卡全部不可用导致的失败材料要记到日志里（用户需求：记录失败的材料）
         if _state.skipped_materials:
             unique_skipped = list(dict.fromkeys(_state.skipped_materials))
             logger.warning(f"以下材料因候选关卡均不可用而未能刷取: {'、'.join(unique_skipped)}")
 
-        # 收尾清理：关掉顺延状态。`_planner` 是模块级单例，跨任务存活；
-        # 不清理的话本任务结束后，同一 agent 进程里其它任务的 `StageLookupBudget`
-        # 识别仍会介入（`active` 还是 True）。
         finish_planner()
 
         # 续刷批次就地在关卡页结束时不会经过 TargetCountFinish，收尾在此补掉落总结与回主界面；
