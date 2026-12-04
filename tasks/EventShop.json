@@ -9,93 +9,117 @@
                 "standalone"
             ],
             "option": [
+                "起始位置",
                 "限时贩卖商品"
             ]
         }
     ],
     "option": {
+        "起始位置": {
+            "type": "select",
+            "label": "$Option.EventShop.StartPosition",
+            "description": "$Option.EventShop.StartPosition.desc",
+            "cases": [
+                {
+                    "name": "当前页面",
+                    "label": "$Option.EventShop.StartPosition.Current",
+                    "pipeline_override": {}
+                },
+                {
+                    "name": "从顶部",
+                    "label": "$Option.EventShop.StartPosition.Top",
+                    "pipeline_override": {
+                        "EventShopStart": {
+                            "next": [
+                                "EventShopTop"
+                            ]
+                        }
+                    }
+                }
+            ],
+            "default_case": "当前页面"
+        },
         "限时贩卖商品": {
             "type": "select",
             "label": "$Option.EventShop.DumpItem",
             "description": "$Option.EventShop.DumpItem.desc",
             "cases": [
                 {
-                    "name": "旧旅票",
-                    "label": "$Option.EventShop.DumpItem.Ticket",
+                    "name": "不处理",
+                    "label": "$Option.EventShop.DumpItem.None",
+                    "pipeline_override": {
+                        "EventShopDump": {
+                            "enabled": false
+                        }
+                    }
+                },
+                {
+                    "name": "第1个",
+                    "label": "$Option.EventShop.DumpItem.First",
                     "pipeline_override": {
                         "EventShopDump": {
                             "recognition": {
                                 "param": {
-                                    "expected": [
-                                        "旧旅票"
-                                    ]
+                                    "index": 0
                                 }
                             }
                         }
                     }
                 },
                 {
-                    "name": "翼造门匙",
-                    "label": "$Option.EventShop.DumpItem.Key",
+                    "name": "第2个",
+                    "label": "$Option.EventShop.DumpItem.Second",
                     "pipeline_override": {
                         "EventShopDump": {
                             "recognition": {
                                 "param": {
-                                    "expected": [
-                                        "翼造门匙"
-                                    ]
+                                    "index": 1
                                 }
                             }
                         }
                     }
                 },
                 {
-                    "name": "精磨苦盐",
-                    "label": "$Option.EventShop.DumpItem.Salt",
+                    "name": "第3个",
+                    "label": "$Option.EventShop.DumpItem.Third",
                     "pipeline_override": {
                         "EventShopDump": {
                             "recognition": {
                                 "param": {
-                                    "expected": [
-                                        "精磨苦盐"
-                                    ]
+                                    "index": 2
                                 }
                             }
                         }
                     }
                 },
                 {
-                    "name": "利齿子儿",
-                    "label": "$Option.EventShop.DumpItem.Teeth",
+                    "name": "第4个",
+                    "label": "$Option.EventShop.DumpItem.Fourth",
                     "pipeline_override": {
                         "EventShopDump": {
                             "recognition": {
                                 "param": {
-                                    "expected": [
-                                        "利齿子儿"
-                                    ]
+                                    "index": 3
                                 }
                             }
                         }
                     }
                 },
                 {
-                    "name": "微尘",
-                    "label": "$Option.EventShop.DumpItem.Dust",
+                    "name": "第5个",
+                    "label": "$Option.EventShop.DumpItem.Fifth",
                     "pipeline_override": {
                         "EventShopDump": {
                             "recognition": {
                                 "param": {
-                                    "expected": [
-                                        "微尘"
-                                    ]
+                                    "index": 4
                                 }
                             }
                         }
                     }
                 }
             ],
-            "default_case": "旧旅票"
+            "default_case": "第1个"
         }
     }
 }

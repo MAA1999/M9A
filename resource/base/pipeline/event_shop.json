@@ -127,7 +127,16 @@
                 ]
             }
         },
-        "next": ["EventShopTop"]
+        "next": ["EventShopStart"]
+    },
+    "EventShopStart": {
+        "desc": "起始位置：默认从当前页面向下清（任务选项「起始位置」可改为从顶部）",
+        "next": [
+            "EventShopFind",
+            "EventShopScroll",
+            "EventShopDump",
+            "EventShopDone"
+        ]
     },
     "EventShopTop": {
         "desc": "回到商店顶部：向下滑 10 次（内容向下），重复动作由 repeat 执行；之后交给 Find/Scroll/Dump/Done",
@@ -416,18 +425,19 @@
         ]
     },
     "EventShopDump": {
-        "desc": "限时贩卖：底部一行按名称找所选项并点开。ROI 只盖底部一行，避免命中上方同名限购卡（微尘）；期望名称由任务选项覆盖",
+        "desc": "限时贩卖：底部一行按位置取第 N 个（任务选项覆盖 index），点开。ROI 只盖底部一行，避免命中上方同名限购卡",
         "recognition": {
             "type": "OCR",
             "param": {
                 "roi": [
                     40,
-                    400,
+                    500,
                     1240,
-                    260
+                    160
                 ],
-                "expected": ["旧旅票"],
-                "order_by": "Vertical"
+                "expected": "[一-龥]+",
+                "order_by": "Horizontal",
+                "index": 0
             }
         },
         "action": {
