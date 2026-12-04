@@ -1,0 +1,101 @@
+{
+    "task": [
+        {
+            "name": "清空活动商店",
+            "label": "$Task.EventShop",
+            "entry": "EventShopInit",
+            "description": "$Task.EventShop.desc",
+            "group": [
+                "standalone"
+            ],
+            "option": [
+                "限时贩卖商品"
+            ]
+        }
+    ],
+    "option": {
+        "限时贩卖商品": {
+            "type": "select",
+            "label": "$Option.EventShop.DumpItem",
+            "description": "$Option.EventShop.DumpItem.desc",
+            "cases": [
+                {
+                    "name": "旧旅票",
+                    "label": "$Option.EventShop.DumpItem.Ticket",
+                    "pipeline_override": {
+                        "EventShopDump": {
+                            "recognition": {
+                                "param": {
+                                    "expected": [
+                                        "旧旅票"
+                                    ]
+                                }
+                            }
+                        }
+                    }
+                },
+                {
+                    "name": "翼造门匙",
+                    "label": "$Option.EventShop.DumpItem.Key",
+                    "pipeline_override": {
+                        "EventShopDump": {
+                            "recognition": {
+                                "param": {
+                                    "expected": [
+                                        "翼造门匙"
+                                    ]
+                                }
+                            }
+                        }
+                    }
+                },
+                {
+                    "name": "精磨苦盐",
+                    "label": "$Option.EventShop.DumpItem.Salt",
+                    "pipeline_override": {
+                        "EventShopDump": {
+                            "recognition": {
+                                "param": {
+                                    "expected": [
+                                        "精磨苦盐"
+                                    ]
+                                }
+                            }
+                        }
+                    }
+                },
+                {
+                    "name": "利齿子儿",
+                    "label": "$Option.EventShop.DumpItem.Teeth",
+                    "pipeline_override": {
+                        "EventShopDump": {
+                            "recognition": {
+                                "param": {
+                                    "expected": [
+                                        "利齿子儿"
+                                    ]
+                                }
+                            }
+                        }
+                    }
+                },
+                {
+                    "name": "微尘",
+                    "label": "$Option.EventShop.DumpItem.Dust",
+                    "pipeline_override": {
+                        "EventShopDump": {
+                            "recognition": {
+                                "param": {
+                                    "expected": [
+                                        "微尘"
+                                    ]
+                                }
+                            }
+                        }
+                    }
+                }
+            ],
+            "default_case": "旧旅票"
+        }
+    }
+}
