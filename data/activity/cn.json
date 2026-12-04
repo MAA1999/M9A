@@ -1222,5 +1222,17 @@
                 "end_time": 1796590799000
             }
         }
+    },
+    "4.2": {
+        "version_name": "荒野或仙境",
+        "start_time": 1796868000000,
+        "end_time": 1800478799000,
+        "activity": {
+            "combat": {
+                "event_type": "MainStory",
+                "start_time": 1796868000000,
+                "end_time": 1800219599000
+            }
+        }
     }
 }
