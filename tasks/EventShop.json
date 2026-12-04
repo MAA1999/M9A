@@ -1,7 +1,7 @@
 {
     "task": [
         {
-            "name": "清空活动商店",
+            "name": "清空商店限购",
             "label": "$Task.EventShop",
             "entry": "EventShopInit",
             "description": "$Task.EventShop.desc",
@@ -10,7 +10,7 @@
             ],
             "option": [
                 "起始位置",
-                "限时贩卖商品"
+                "无限池"
             ]
         }
     ],
@@ -39,13 +39,13 @@
             ],
             "default_case": "当前页面"
         },
-        "限时贩卖商品": {
+        "无限池": {
             "type": "select",
             "label": "$Option.EventShop.DumpItem",
             "description": "$Option.EventShop.DumpItem.desc",
             "cases": [
                 {
-                    "name": "不处理",
+                    "name": "不买",
                     "label": "$Option.EventShop.DumpItem.None",
                     "pipeline_override": {
                         "EventShopDump": {
@@ -58,6 +58,7 @@
                     "label": "$Option.EventShop.DumpItem.First",
                     "pipeline_override": {
                         "EventShopDump": {
+                            "enabled": true,
                             "recognition": {
                                 "param": {
                                     "index": 0
@@ -71,6 +72,7 @@
                     "label": "$Option.EventShop.DumpItem.Second",
                     "pipeline_override": {
                         "EventShopDump": {
+                            "enabled": true,
                             "recognition": {
                                 "param": {
                                     "index": 1
@@ -84,6 +86,7 @@
                     "label": "$Option.EventShop.DumpItem.Third",
                     "pipeline_override": {
                         "EventShopDump": {
+                            "enabled": true,
                             "recognition": {
                                 "param": {
                                     "index": 2
@@ -97,6 +100,7 @@
                     "label": "$Option.EventShop.DumpItem.Fourth",
                     "pipeline_override": {
                         "EventShopDump": {
+                            "enabled": true,
                             "recognition": {
                                 "param": {
                                     "index": 3
@@ -110,6 +114,7 @@
                     "label": "$Option.EventShop.DumpItem.Fifth",
                     "pipeline_override": {
                         "EventShopDump": {
+                            "enabled": true,
                             "recognition": {
                                 "param": {
                                     "index": 4
@@ -119,7 +124,7 @@
                     }
                 }
             ],
-            "default_case": "第1个"
+            "default_case": "不买"
         }
     }
 }
