@@ -219,6 +219,7 @@
         "tasks/CharUpgrade.json",
         "tasks/TrustReward.json",
         "tasks/WarehouseInventory.json",
-        "tasks/CritterBluff.json"
+        "tasks/CritterBluff.json",
+        "tasks/EventShop.json"
     ]
 }
