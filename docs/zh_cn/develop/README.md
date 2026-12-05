@@ -31,3 +31,4 @@ dir:
 - [文档编写](doc.md) —— 本站文档的 MarkdownLint 规范与 VuePress 容器用法。
 - [Bug 排查](fix.md) —— 定位、分析与解决 bug 的一般流程。
 - [外服适配](overseas-client-adaptation.md) —— 国际服与国际服 PC 端的功能适配要点。
+- [均衡刷材料维护指南](balanced-farming.md) —— 账号归属、选关顺延、库存结算与回归验证。

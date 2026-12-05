@@ -1,8 +1,11 @@
 import json
+import os
 import re
+import sys
 import tempfile
 import types
 from datetime import datetime, timedelta
+from functools import partial
 from pathlib import Path
 from typing import Any
 
@@ -192,11 +195,11 @@ class _PlanHarness:
         # 用例用 set_battles() 按真实拓扑逐步推进，而不是给个固定值掩盖时序。
         self.battles = 4
         sample = raw or _SAMPLE_RAW
-        # 快照写回一律落临时目录，避免用例覆盖仓库 config/warehouse_inventory.json
+        # 把快照写到仓库外，避免覆盖实际库存或干扰格式检查。
         monkeypatch.setattr(
             depot_maintain,
             "SNAPSHOT_PATH",
-            Path(tempfile.mkdtemp(prefix="m9a-depot-test-")) / "warehouse_inventory.json",
+            Path(tempfile.gettempdir()) / f"m9a-depot-test-{os.getpid()}" / "warehouse_inventory.json",
         )
         monkeypatch.setattr(depot_maintain, "read_snapshot", lambda path=None: snapshot)
         monkeypatch.setattr(depot_maintain, "load_catalog", lambda path=None: build_catalog(sample, source="unit-test"))
@@ -204,6 +207,12 @@ class _PlanHarness:
         monkeypatch.setattr(depot_maintain, "battles_done", lambda: self.battles)
         # 账号解析要有主界面才能做，与本脚手架驱动的流程无关；单独有用例覆盖它
         monkeypatch.setattr(depot_maintain, "_ensure_account_id", lambda _context: True)
+        # 通用规划桩默认登记关卡可用，顺延用例单独覆盖真实判定。
+        monkeypatch.setattr(
+            depot_maintain,
+            "_resolve_available_stage",
+            lambda _context, entry, _catalog: (entry.stage.code, entry.level),
+        )
         DepotMaintainInit().run(self.context, _FAKE_ARGV)  # pyright: ignore[reportArgumentType]
         # 入口节点会抬 ReturnMain 的命中上限（见 RETURN_MAIN_MAX_HIT），它不属于「规划」，
         # 清掉以免干扰下面按索引取规划覆盖的断言；该行为由 test_init_raises_return_main_limit 覆盖。
@@ -349,6 +358,38 @@ def test_write_snapshot_counts_keeps_other_accounts(tmp_path: Path) -> None:
     raw = json.loads(path.read_text(encoding="utf-8"))
     assert raw[SNAPSHOT_KEY]["other-account"] == {"updated_at": "x", "counts": {"110103": 5}}
     assert raw[SNAPSHOT_KEY][DEFAULT_ACCOUNT_KEY]["counts"] == {"205": 100}
+
+
+def test_currency_merge_uses_confirmed_bucket_before_first_combat(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    path = tmp_path / "warehouse_inventory.json"
+    buckets = {"A": {"counts": {"material": 3}}, "B": {"counts": {"material": 9}}}
+    path.write_text(json.dumps({SNAPSHOT_KEY: buckets}), encoding="utf-8")
+    monkeypatch.setattr(depot_maintain.planner(), "account_id", "A")
+    monkeypatch.setattr(depot_maintain, "current_account_id", lambda: "B")
+    assert write_snapshot_counts({"205": 100}, path)
+    saved = json.loads(path.read_text(encoding="utf-8"))[SNAPSHOT_KEY]
+    assert saved["A"]["counts"] == {"material": 3, "205": 100}
+    assert saved["B"] == buckets["B"]
+
+
+@pytest.mark.parametrize("cached", ["B", ""])
+def test_empty_resample_rejects_single_frame_uid(cached: str, monkeypatch: pytest.MonkeyPatch) -> None:
+    from utils import uid_sampler
+
+    class Context(_FakeContext):
+        def run_task(self, entry: str, *args: Any, **kwargs: Any) -> Any:
+            depot_maintain.RecordID.global_id = "A"
+            return super().run_task(entry)
+
+    monkeypatch.setattr(depot_maintain.RecordID, "global_id", cached)
+    monkeypatch.setattr(depot_maintain.planner(), "account_id", "A")
+    monkeypatch.setattr(uid_sampler, "sample_uid", lambda context: "")
+    context = Context()
+    assert not depot_maintain.ensure_account_id(context)  # pyright: ignore[reportArgumentType]
+    assert context.run_tasks == [depot_maintain.HOME_ENTRY]
+    assert not depot_maintain.current_account_id()
 
 
 def test_write_snapshot_counts_keeps_timestamp_when_incomplete(tmp_path: Path) -> None:
@@ -1247,6 +1288,66 @@ def test_estimate_commit_is_incremental_across_batches(monkeypatch: pytest.Monke
     assert harness.plan(targets).success
     assert snapshot["counts"]["110203"] == 8
 
+    harness.set_battles(0)
+    assert harness.accumulate().success
+    assert snapshot["counts"]["110203"] == 10
+
+
+def test_estimate_retries_after_account_guard(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
+    snapshot = _snapshot({"110103": 10, "110203": 0})
+    harness = _PlanHarness(monkeypatch, snapshot=snapshot)
+    monkeypatch.setattr(depot_maintain, "DROP_TEMPLATE_DIR", tmp_path)
+    harness.set_battles(0)
+    assert harness.plan().success
+    monkeypatch.setattr(depot_maintain.planner(), "account_id", "A")
+    monkeypatch.setattr(depot_maintain, "current_account_id", lambda: "B")
+    assert harness.accumulate().success
+    assert depot_maintain._state.estimate_committed_battles == 0
+    monkeypatch.setattr(depot_maintain, "current_account_id", lambda: "A")
+    assert harness.accumulate().success
+    assert snapshot["counts"]["110203"] == 4
+    assert depot_maintain._state.estimate_committed_battles == 2
+
+
+@pytest.mark.parametrize("retarget", [False, True])
+def test_flush_last_observed_drop_before_switch(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path, retarget: bool
+) -> None:
+    read_snapshot = depot_maintain.read_snapshot
+    ensure_uid = depot_maintain._ensure_account_id
+    harness = _PlanHarness(monkeypatch, snapshot=None)
+    monkeypatch.setattr(depot_maintain, "SNAPSHOT_PATH", tmp_path / "inventory.json")
+    monkeypatch.setattr(depot_maintain, "read_snapshot", read_snapshot)
+    monkeypatch.setattr(depot_maintain, "_ensure_account_id", ensure_uid)
+    monkeypatch.setattr(depot_maintain.RecordID, "global_id", "B")
+    assert depot_maintain.save_snapshot(_snapshot({"110103": 8, "110203": 8}))
+    depot_maintain.RecordID.global_id = "A"
+    monkeypatch.setattr(depot_maintain.planner(), "account_id", "A")
+    assert depot_maintain.save_snapshot(_snapshot({"110103": 10, "110203": 0}))
+    fake = harness.install_drop_core(monkeypatch)
+    assert harness.plan().success
+    fake.total_drops = {110203: 2}
+    assert harness.accumulate().success
+    depot_maintain.RecordID.global_id = "B"
+    fake.total_drops = {110203: 12}
+    assert harness.accumulate().success
+    assert depot_maintain._state.persisted == 2
+
+    def confirm(_context: object) -> str:
+        depot_maintain.RecordID.global_id = "A"
+        return "A"
+
+    monkeypatch.setattr(depot_maintain, "_resample_account_id", confirm)
+    if retarget:
+        assert depot_maintain.retarget_material(harness.context, "110103", "7-26", "Hard")  # pyright: ignore[reportArgumentType]
+    else:
+        assert harness.plan().success
+    assert depot_maintain._state.item_id == "110103"
+    assert depot_maintain.snapshot_counts(read_snapshot()) == {"110103": 10, "110203": 12}
+    monkeypatch.setattr(depot_maintain.planner(), "account_id", "")
+    depot_maintain.RecordID.global_id = "B"
+    assert depot_maintain.snapshot_counts(read_snapshot()) == {"110103": 8, "110203": 8}
+
 
 def test_estimate_commit_does_not_double_count(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
     """收尾节点不会把已经回写过的进度再写一遍。"""
@@ -1306,3 +1407,121 @@ def test_round_loop_stops_when_all_satisfied(monkeypatch: pytest.MonkeyPatch) ->
     ]
     result = DepotMaintainDone().run(harness.context, _FAKE_ARGV)  # pyright: ignore[reportArgumentType]
     assert result.success
+
+
+# 关卡可用性与顺延
+def _all_candidates(*item_ids: str) -> dict[str, str]:
+    # 复用已加载的模块，避免重复注册 MaaFW 自定义动作。
+    state_mod = sys.modules.get("agent.utils.balanced_state") or sys.modules.get("utils.balanced_state")
+    assert state_mod is not None, "balanced_state 应已被 depot_maintain 导入"
+
+    catalog = build_catalog(_SAMPLE_RAW, source="unit-test")
+    index = state_mod.load_drop_index()
+    out: dict[str, str] = {}
+    for item_id in item_ids:
+        entry = catalog[item_id]
+        got = state_mod.candidates_for_material(
+            item_id,
+            level=entry.level,
+            registered_stage=entry.stage.code,
+            drop_index=index,
+        )
+        out.update({c.stage: "2026-01-01 00:00:00" for c in got})
+    return out
+
+
+def _plan_with_unavailable(
+    monkeypatch: pytest.MonkeyPatch,
+    *,
+    snapshot: dict[str, Any],
+    unavailable: dict[str, str],
+    targets: dict[str, int],
+) -> tuple[depot_maintain.DepotMaintainPlan, _FakeContext]:
+    """保留真实的关卡可用性判定。"""
+    context = _FakeContext()
+    monkeypatch.setattr(depot_maintain, "read_snapshot", lambda path=None: snapshot)
+    monkeypatch.setattr(depot_maintain, "_ensure_account_id", lambda _c: True)
+
+    # 初始化共享状态，避免上个用例的轮次上限使本用例提前结束。
+    DepotMaintainInit().run(context, _FAKE_ARGV)  # pyright: ignore[reportArgumentType]
+    monkeypatch.setattr(depot_maintain, "request_combat_stop", lambda *a, **k: None)
+    monkeypatch.setattr(depot_maintain, "battles_done", lambda: 4)
+
+    # 两个模块各自导入了 unavailable_stages，需要分别替换。
+    blocked = set(unavailable)
+    fallback_mod = sys.modules.get("agent.custom.action.balanced_fallback") or sys.modules.get(
+        "custom.action.balanced_fallback"
+    )
+    patched_modules = [depot_maintain]
+    if fallback_mod is not None:
+        patched_modules.append(fallback_mod)
+    for module in patched_modules:
+        monkeypatch.setattr(module, "unavailable_stages", lambda account_id=None: set(blocked))
+
+    attach = {f"target_{item_id}": str(value) for item_id, value in targets.items()}
+    context.attach = attach  # type: ignore[attr-defined]
+    planner_action = depot_maintain.DepotMaintainPlan()
+    return planner_action, context
+
+
+def test_plan_skips_unavailable_stage_and_advances_within_material(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    # 固定候选，使顺序和难度断言独立于掉落表版本。
+    monkeypatch.setattr(
+        depot_maintain,
+        "candidates_for_material",
+        partial(depot_maintain.candidates_for_material, drop_index={"5-19E": [110103], "6-6E": [110103]}),
+    )
+    snapshot = _snapshot({"110103": 0})
+    plan, context = _plan_with_unavailable(
+        monkeypatch,
+        snapshot=snapshot,
+        unavailable={"7-26": "2026-01-01 00:00:00"},
+        targets={"110103": 100},
+    )
+
+    result = plan.run(context, _FAKE_ARGV)  # pyright: ignore[reportArgumentType]
+
+    assert result.success is True
+    override = context.pipeline_overrides[-1].get("SelectCombatStage") or {}
+    assert override["action"]["param"]["custom_action_param"]["stage"] == "6-6"
+    assert override["attach"]["level"] == "Hard"
+
+
+def test_plan_advances_to_next_material_when_all_candidates_unavailable(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    snapshot = _snapshot({"110103": 0, "110203": 0})
+    plan, context = _plan_with_unavailable(
+        monkeypatch,
+        snapshot=snapshot,
+        unavailable={stage: "2026-01-01 00:00:00" for stage in _all_candidates("110103")},
+        targets={"110103": 100, "110203": 100},
+    )
+
+    result = plan.run(context, _FAKE_ARGV)  # pyright: ignore[reportArgumentType]
+
+    assert result.success is True
+    material = depot_maintain._state.item_id
+    assert material == "110203", f"应顺延到第二个材料，实际 {material}"
+
+
+def test_plan_routes_to_done_when_every_material_exhausted(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    targets = {"110103": 100, "110203": 100}
+    snapshot = _snapshot({item_id: 0 for item_id in targets})
+    blocked = _all_candidates(*targets.keys())
+    plan, context = _plan_with_unavailable(
+        monkeypatch,
+        snapshot=snapshot,
+        unavailable=blocked,
+        targets=targets,
+    )
+
+    result = plan.run(context, _FAKE_ARGV)  # pyright: ignore[reportArgumentType]
+
+    assert result.success is True
+    last_next = context.next_overrides[-1] if context.next_overrides else []
+    assert "BF_Done" in last_next, f"全部候选不可用应转 BF_Done，实际 {last_next}"

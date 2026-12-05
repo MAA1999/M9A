@@ -11,6 +11,15 @@ from utils.maa_types import best_box, ocr_text
 from utils.material_catalog import SOURCE_WAREHOUSE, CatalogError, MaterialEntry, load_catalog
 from utils.runtime_paths import get_runtime_paths
 
+from .balanced_fallback import build_material_candidates, finish_planner, planner
+
+# 本模块要跳转的 pipeline 节点（名字与 resource/base/pipeline/balanced_farming.json 一致）
+ANALYZE_NODE = "BF_Analyze"
+SKIPPED_NODE = "BF_Skipped"
+SELECT_STAGE_NODE = "SelectCombatStage"
+# 回主界面：原版共享的回家链（ResetReturnMain → ReturnMain），与 balanced_fallback 用同一个
+HOME_ENTRY = "ResetReturnMain"
+
 
 def balanced_candidates(catalog: Mapping[str, MaterialEntry]) -> dict[str, MaterialEntry]:
     """旧「均衡取最少」流程（`BalancedFarmingAnalyze`）的候选材料。
@@ -114,17 +123,58 @@ class BalancedFarmingAnalyze(CustomAction):
         logger.info(f"仓库材料数量: {summary}")
 
         target_id = min(sorted(counts), key=lambda item_id: counts[item_id])
-        target = materials[target_id]
-        logger.info(f"数量最少的材料: {target.name}({counts[target_id]})，目标关卡: {target.stage.code} {target.level}")
+        target: MaterialEntry = materials[target_id]
+
+        # 只有读到数量的材料参与顺延。
+        candidates = build_material_candidates(materials, counts)
+        planner().begin(candidates)
+        # 跨材料检查全部候选，以免单个材料耗尽时停用任务。
+        target_candidate = planner().next_available_candidate()
+        active_material = planner().current_material()
+        if active_material is not None:
+            target = active_material.entry
+            target_id = active_material.entry.item_id
+
+        # 日志使用 planner 实际选中的材料和关卡。
+        if target_candidate is not None and active_material is not None:
+            registered = f"{target.stage.code} {target.level}"
+            actual = f"{target_candidate.stage} {target_candidate.level}"
+            pick = "数量最少的材料" if target_id == min(sorted(counts), key=lambda k: counts[k]) else "顺延到的材料"
+            if actual != registered:
+                logger.info(
+                    f"{pick}: {target.name}({counts[target_id]})，登记关卡 {registered} 不可用，顺延到 {actual}"
+                )
+            else:
+                logger.info(f"{pick}: {target.name}({counts[target_id]})，目标关卡: {actual}")
+
+        if target_candidate is None:
+            # 先从仓库返回主页，成功后才写停用标记。BF_Skipped 不负责导航。
+            detail = context.run_task(HOME_ENTRY)
+            if detail is None or detail.status.failed:
+                logger.error("跳过均衡任务前未能回到主界面，本次按失败结束（避免把游戏留在仓库页）")
+                finish_planner()
+                return CustomAction.RunResult(success=False)
+
+            logger.warning("所有参与材料的候选关卡此前都被记录为不可用，结束本任务")
+            outcome = planner().persist_skip_flag()
+            if outcome == "saved":
+                logger.warning("已标记「跳过均衡刷材料任务」，下次运行直接跳过")
+            elif outcome == "memory_only":
+                logger.warning("本次未保存停用标记，下次运行会重新尝试")
+            else:
+                logger.error("停用标记保存失败，下次运行不会自动跳过")
+            context.override_next(ANALYZE_NODE, [SKIPPED_NODE])
+            return CustomAction.RunResult(success=True)
 
         context.override_pipeline(
             {
                 "SelectCombatStage": {
-                    "action": {"param": {"custom_action_param": {"stage": target.stage.code}}},
-                    "attach": {"level": target.level},
+                    "action": {"param": {"custom_action_param": {"stage": target_candidate.stage}}},
+                    "attach": {"level": target_candidate.level},
                 }
             }
         )
+        planner().begin_stage_lookup(target_candidate.stage)
 
         return CustomAction.RunResult(success=True)
 
