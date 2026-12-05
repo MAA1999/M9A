@@ -27,7 +27,7 @@
             "path": "tools/schema/pipeline.schema.json",
             "upstreamPath": "tools/pipeline.schema.json",
             "url": "https://raw.githubusercontent.com/MaaXYZ/MaaFramework/main/tools/pipeline.schema.json",
-            "sha256": "36f92a79517fceee2af0f8da7dab7521dab0709ab915c2c6cbda93626b020d16"
+            "sha256": "5ce03edcf2410c27b7681419d7f53805835e688115a0d45f9b8d626cad931703"
         }
     ]
 }
