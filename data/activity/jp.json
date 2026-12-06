@@ -855,5 +855,17 @@
                 "end_time": 1797191999000
             }
         }
+    },
+    "4.0": {
+        "version_name": "門番は何者か？",
+        "start_time": 1797469200000,
+        "end_time": 1801339199000,
+        "activity": {
+            "combat": {
+                "event_type": "MainStory",
+                "start_time": 1797469200000,
+                "end_time": 1801079999000
+            }
+        }
     }
 }
