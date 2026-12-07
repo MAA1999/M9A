@@ -670,5 +670,17 @@
                 "end_time": 1797195599000
             }
         }
+    },
+    "4.0": {
+        "version_name": "應門者",
+        "start_time": 1797472800000,
+        "end_time": 1801083599000,
+        "activity": {
+            "combat": {
+                "event_type": "SideStory",
+                "start_time": 1797472800000,
+                "end_time": 1800824399000
+            }
+        }
     }
 }
