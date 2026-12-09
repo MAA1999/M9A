@@ -857,12 +857,12 @@
     "4.0": {
         "version_name": "Pa gur yv y porthaur?",
         "start_time": 1797519600000,
-        "end_time": 1801389599000,
+        "end_time": 1801130399000,
         "activity": {
             "combat": {
                 "event_type": "MainStory",
                 "start_time": 1797519600000,
-                "end_time": 1801130399000
+                "end_time": 1800871199000
             }
         }
     }

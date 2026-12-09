@@ -83,103 +83,7 @@ def analyzeContent(resource: str, content: Any):
                 continue
         return activity
     elif resource == "en":
-        lines = _extract_html_text_lines(content)
-
-        main_compelete_flag = False
-
-        for text in lines:
-            if "New Main Story" in text:
-                activity["combat"] = {}
-                activity["combat"]["event_type"] = "MainStory"
-                break
-            elif "Main Event" in text:
-                activity["combat"] = {}
-                activity["combat"]["event_type"] = "SideStory"
-                break
-
-        for i, text in enumerate(lines):
-            combat_event_type = activity.get("combat", {}).get("event_type")
-            if not main_compelete_flag and combat_event_type == "MainStory":
-                if "After the version update on" in text:
-                    main_compelete_flag = True
-                    combat_duration = process_combat_duration_en(text)
-                    try:
-                        (
-                            activity["combat"]["start_time"],
-                            activity["combat"]["end_time"],
-                        ) = convert_to_timestamps(combat_duration)
-                    except ValueError:
-                        pass
-
-            if "Story Mode" in text:
-                activity.setdefault("combat", {})
-                activity["combat"].setdefault("event_type", "SideStory")
-                duration_text = text
-                if "UTC" not in duration_text:
-                    duration_text = _find_following_line_with(lines, i + 1, ["UTC"], 4)
-                if not duration_text:
-                    continue
-
-                combat_duration = process_combat_duration_en(duration_text)
-                try:
-                    (
-                        activity["combat"]["start_time"],
-                        activity["combat"]["end_time"],
-                    ) = convert_to_timestamps(combat_duration)
-                except ValueError:
-                    continue
-
-            if "Main Event" in text and "start_time" not in activity.get("combat", {}):
-                activity.setdefault("combat", {})
-                activity["combat"].setdefault("event_type", "SideStory")
-                duration_text = _find_following_line_with(
-                    lines,
-                    i + 1,
-                    ["[Duration]", "UTC"],
-                    10,
-                )
-                if not duration_text:
-                    continue
-
-                combat_duration = process_combat_duration_en(duration_text)
-                try:
-                    (
-                        activity["combat"]["start_time"],
-                        activity["combat"]["end_time"],
-                    ) = convert_to_timestamps(combat_duration)
-                except ValueError:
-                    continue
-
-            if "[Event Stages]" in text:
-                activity["re-release"] = {}
-                duration_text = text
-                if "UTC" not in duration_text:
-                    duration_text = _find_following_line_with(lines, i + 1, ["UTC"], 4)
-                if not duration_text:
-                    continue
-
-                re_release_duration = process_combat_duration_en(duration_text)
-                try:
-                    (
-                        activity["re-release"]["start_time"],
-                        activity["re-release"]["end_time"],
-                    ) = convert_to_timestamps(re_release_duration)
-                except ValueError:
-                    continue
-                continue
-
-        if "combat" in activity and "start_time" not in activity["combat"]:
-            for text in lines:
-                if "[Duration]" in text and "UTC" in text:
-                    combat_duration = process_combat_duration_en(text)
-                    try:
-                        (
-                            activity["combat"]["start_time"],
-                            activity["combat"]["end_time"],
-                        ) = convert_to_timestamps(combat_duration)
-                        break
-                    except ValueError:
-                        continue
+        return _analyze_en_lines(_extract_html_text_lines(content))
 
     elif resource == "jp":
         return _analyze_jp_lines(_extract_html_text_lines(content))
@@ -199,45 +103,173 @@ def analyzeContent(resource: str, content: Any):
                 base_year = int(news_time_match.group(1))
                 base_month = int(news_time_match.group(2))
 
-        lines = _extract_html_text_lines(content)
-        current_section = None
+        return _analyze_tw_lines(_extract_html_text_lines(content), base_year, base_month)
 
-        for text in lines:
-            if not text:
+    return activity
+
+
+def _analyze_en_lines(lines: list[str]) -> dict[str, Any]:
+    activity: dict[str, Any] = {}
+
+    main_compelete_flag = False
+
+    for text in lines:
+        if "New Main Story" in text:
+            activity["combat"] = {}
+            activity["combat"]["event_type"] = "MainStory"
+            break
+        elif "Main Event" in text:
+            activity["combat"] = {}
+            activity["combat"]["event_type"] = "SideStory"
+            break
+
+    for i, text in enumerate(lines):
+        combat_event_type = activity.get("combat", {}).get("event_type")
+        if not main_compelete_flag and combat_event_type == "MainStory":
+            if "After the version update on" in text:
+                main_compelete_flag = True
+                combat_duration = process_combat_duration_en(text)
+                try:
+                    (
+                        activity["combat"]["start_time"],
+                        activity["combat"]["end_time"],
+                    ) = convert_to_timestamps(combat_duration)
+                except ValueError:
+                    pass
+
+        if "Story Mode" in text:
+            activity.setdefault("combat", {})
+            activity["combat"].setdefault("event_type", "SideStory")
+            duration_text = text
+            if "UTC" not in duration_text:
+                duration_text = _find_following_line_with(lines, i + 1, ["UTC"], 4)
+            if not duration_text:
                 continue
 
-            if "全新主線" in text:
-                activity.setdefault("combat", {})
-                activity["combat"]["event_type"] = "MainStory"
-                current_section = "combat"
+            combat_duration = process_combat_duration_en(duration_text)
+            try:
+                (
+                    activity["combat"]["start_time"],
+                    activity["combat"]["end_time"],
+                ) = convert_to_timestamps(combat_duration)
+            except ValueError:
                 continue
 
-            if "活動正篇" in text or "活動本篇" in text:
-                activity.setdefault("combat", {})
-                activity["combat"]["event_type"] = "SideStory"
-                current_section = "combat"
+        if "Main Event" in text and "start_time" not in activity.get("combat", {}):
+            activity.setdefault("combat", {})
+            activity["combat"].setdefault("event_type", "SideStory")
+            duration_text = _find_following_line_with(
+                lines,
+                i + 1,
+                ["[Duration]", "UTC"],
+                10,
+            )
+            if not duration_text:
                 continue
 
-            if "限時重映" in text and "活動" in text:
-                activity.setdefault("re-release", {})
-                current_section = "re-release"
+            combat_duration = process_combat_duration_en(duration_text)
+            try:
+                (
+                    activity["combat"]["start_time"],
+                    activity["combat"]["end_time"],
+                ) = convert_to_timestamps(combat_duration)
+            except ValueError:
                 continue
 
-            if current_section:
-                duration_text = extract_tw_duration_segment(text)
+        if "[Event Stages]" in text:
+            activity["re-release"] = {}
+            duration_text = text
+            if "UTC" not in duration_text:
+                duration_text = _find_following_line_with(lines, i + 1, ["UTC"], 4)
+            if not duration_text:
+                continue
+
+            re_release_duration = process_combat_duration_en(duration_text)
+            try:
+                (
+                    activity["re-release"]["start_time"],
+                    activity["re-release"]["end_time"],
+                ) = convert_to_timestamps(re_release_duration)
+            except ValueError:
+                continue
+            continue
+
+    # 主线版本：作战窗口应取公告 "Main Event" 段落的 [Duration]，
+    # 而不是公告开头登录福利的版本时长（否则会把商店/版本尾巴多算进来）。
+    if activity.get("combat", {}).get("event_type") == "MainStory":
+        for i, text in enumerate(lines):
+            if "Main Event" in text:
+                duration_text = _find_following_line_with(lines, i + 1, ["[Duration]", "UTC"], 10)
                 if duration_text:
+                    combat_duration = process_combat_duration_en(duration_text)
                     try:
-                        formatted = process_combat_duration_tw(duration_text, base_year, base_month)
                         (
-                            activity[current_section]["start_time"],
-                            activity[current_section]["end_time"],
-                        ) = convert_to_timestamps(formatted)
-                        if current_section == "combat":
-                            current_section = None
-                        elif current_section == "re-release":
-                            current_section = None
+                            activity["combat"]["start_time"],
+                            activity["combat"]["end_time"],
+                        ) = convert_to_timestamps(combat_duration)
                     except ValueError:
-                        continue
+                        pass
+                break
+
+    if "combat" in activity and "start_time" not in activity["combat"]:
+        for text in lines:
+            if "[Duration]" in text and "UTC" in text:
+                combat_duration = process_combat_duration_en(text)
+                try:
+                    (
+                        activity["combat"]["start_time"],
+                        activity["combat"]["end_time"],
+                    ) = convert_to_timestamps(combat_duration)
+                    break
+                except ValueError:
+                    continue
+
+    return activity
+
+
+def _analyze_tw_lines(lines: list[str], base_year: int, base_month: int | None) -> dict[str, Any]:
+    activity: dict[str, Any] = {}
+    current_section = None
+
+    for text in lines:
+        if not text:
+            continue
+
+        if "全新主線" in text:
+            activity.setdefault("combat", {})
+            activity["combat"]["event_type"] = "MainStory"
+            current_section = "combat"
+            continue
+
+        if "活動正篇" in text or "活動本篇" in text:
+            activity.setdefault("combat", {})
+            # 主线版本的公告里也会出现「XXX」活動正篇（主线章节的玩法副本），
+            # 此时不应把已识别的主线类型降级为 SideStory。
+            if activity["combat"].get("event_type") != "MainStory":
+                activity["combat"]["event_type"] = "SideStory"
+            current_section = "combat"
+            continue
+
+        if "限時重映" in text and "活動" in text:
+            activity.setdefault("re-release", {})
+            current_section = "re-release"
+            continue
+
+        if current_section:
+            duration_text = extract_tw_duration_segment(text)
+            if duration_text:
+                try:
+                    formatted = process_combat_duration_tw(duration_text, base_year, base_month)
+                    (
+                        activity[current_section]["start_time"],
+                        activity[current_section]["end_time"],
+                    ) = convert_to_timestamps(formatted)
+                    if current_section == "combat":
+                        current_section = None
+                    elif current_section == "re-release":
+                        current_section = None
+                except ValueError:
+                    continue
 
     return activity
 
@@ -315,6 +347,16 @@ def _analyze_jp_lines(lines: list[str]) -> dict[str, Any]:
                     activity["re-release"]["end_time"],
                 ) = parsed
             continue
+
+    # 主线版本：作战窗口应取 "イベント本編" 段落的期间，
+    # 而不是公告开头登录福利的イベント期間（否则会把商店/版本尾巴多算进来）。
+    if activity.get("combat", {}).get("event_type") == "MainStory":
+        for i, text in enumerate(lines):
+            if "イベント本編" in text:
+                parsed = _find_jp_date_range(lines, i, window=4)
+                if parsed is not None:
+                    activity["combat"]["start_time"], activity["combat"]["end_time"] = parsed
+                break
 
     if "combat" in activity and "start_time" not in activity["combat"]:
         for text in lines:

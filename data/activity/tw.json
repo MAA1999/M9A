@@ -677,7 +677,7 @@
         "end_time": 1801083599000,
         "activity": {
             "combat": {
-                "event_type": "SideStory",
+                "event_type": "MainStory",
                 "start_time": 1797472800000,
                 "end_time": 1800824399000
             }
