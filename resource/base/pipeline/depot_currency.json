@@ -9,10 +9,11 @@
         }
     },
     "DepotCurrencyNav": {
-        "desc": "回主界面后复用「信任奖励领取」的角色页入口链（DepotCurrencyRead 覆写沿途节点的 next）",
+        "desc": "从主界面进入角色页，复用「信任奖励领取」的导航节点",
         "next": [
             "EnterCharacter",
-            "[JumpBack]ReturnMain"
+            "[JumpBack]HomeButton",
+            "[JumpBack]BackButton"
         ]
     },
     "CI_LevelPlus": {

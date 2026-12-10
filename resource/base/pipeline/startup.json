@@ -31,7 +31,7 @@
     },
     "ReturnMain": {
         "desc": "返回主界面（专供任务开始前使用）",
-        "max_hit": 2,
+        "max_hit": 1,
         "next": [
             "EquipmentOverflowDissociate",
             "[JumpBack]StoryIntroductionBack",
@@ -625,11 +625,7 @@
             "param": {
                 "custom_action": "RecordID"
             }
-        },
-        "next": [
-            "is_default_theme",
-            "not_default_theme"
-        ]
+        }
     },
     "HomeUserName": {
         "recognition": {
@@ -706,30 +702,20 @@
     },
     "HomeFlagCloseReturnMain": {
         "recognition": {
-            "type": "TemplateMatch",
+            "type": "And",
             "param": {
-                "roi": [
-                    1022,
-                    419,
-                    194,
-                    166
-                ],
-                "template": [
-                    "StartUp/HomeFlag/"
-                ]
+                "all_of": ["RecordId"]
             }
         },
         "action": {
             "type": "Custom",
             "param": {
-                "custom_action": "DisableNode",
-                "custom_action_param": {
-                    "node_name": "ReturnMain"
-                }
+                "custom_action": "RecordID"
             }
         },
         "next": [
-            "RecordId"
+            "is_default_theme",
+            "not_default_theme"
         ]
     },
     "BackButton": {

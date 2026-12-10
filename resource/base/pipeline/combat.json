@@ -1,6 +1,7 @@
 {
     "Combat": {
         "next": [
+            "[JumpBack]ReturnMain",
             "DisableUpload"
         ]
     },
@@ -24,7 +25,8 @@
             "EnterTheShowFlag",
             "[JumpBack]EnterTheShow",
             "[JumpBack]ShowClickStory",
-            "[JumpBack]ReturnMain"
+            "[JumpBack]HomeButton",
+            "[JumpBack]BackButton"
         ]
     },
     "ReturnMainStoryChapter": {

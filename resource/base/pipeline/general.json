@@ -1,4 +1,12 @@
 {
+    "NavigateHome": {
+        "desc": "任务内返回主界面。每次点击主页键或返回键后重新识别，确认到家并记录账号后结束。",
+        "next": [
+            "RecordId",
+            "[JumpBack]HomeButton",
+            "[JumpBack]BackButton"
+        ]
+    },
     "CheckStopping": {
         "recognition": {
             "type": "Custom",

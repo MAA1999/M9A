@@ -60,6 +60,16 @@ def _arm(guard: ReturnMainGuard, context: Context) -> None:
     guard.on_node_pipeline_node(context, NotificationType.Failed, _node("ReturnMain", 10))
 
 
+def test_failed_trip_home_does_not_arm_the_next_task(guard_context: Context) -> None:
+    guard = ReturnMainGuard()
+    guard.on_node_pipeline_node(guard_context, NotificationType.Failed, _node("NavigateHome", 10))
+    guard_context.get_task_job.return_value.job_id = 11
+    guard.on_node_pipeline_node(guard_context, NotificationType.Starting, _node("ReturnMain", 11))
+
+    assert guard.failed_task_id is None
+    guard_context.run_action_direct.assert_not_called()
+
+
 def test_only_later_tasks_reaching_return_main_are_stopped(
     monkeypatch: pytest.MonkeyPatch, guard_context: Context
 ) -> None:

@@ -114,6 +114,8 @@ Review existing files and maintain consistent style.
 
 ### Writing Best Practices
 
+Use `[JumpBack]ReturnMain` only during task startup to handle popups and recover from an unexpected screen. Use `NavigateHome` during a task or at its end. It checks for the Home and Back buttons after each step and finishes when it recognises the home screen. To return to a specific page, put that page first in `next`, followed by `[JumpBack]HomeButton` and `[JumpBack]BackButton`.
+
 :::tip Node Connection Principles
 
 - **`next` field**: Place exit nodes of the current node, marking completion of staged tasks
