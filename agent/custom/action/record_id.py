@@ -58,6 +58,10 @@ class RecordID(CustomAction):
             )
             account_id = id_again if consistent else ""
             user_name = name_again or user_name
+            # 首帧没读到 UID、复读也只补回同名用户名（UID 仍漏读）时，与第 46 行同理可复用缓存：
+            # 复读用户名等于缓存用户名即证明是同一账号，不应因用户名晚一帧读到就把可复用的 UID 清掉。
+            if not account_id and consistent and cached_id and user_name and user_name == RecordID.global_user_name:
+                account_id = cached_id
             if not account_id:
                 logger.warning("主页复读仍无法确认 UID，已清除缓存 UID")
         if not user_name and account_id and account_id == cached_id:
