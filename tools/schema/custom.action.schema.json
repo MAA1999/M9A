@@ -1273,6 +1273,16 @@
                 "custom_action": {
                     "const": "RecordID",
                     "description": "记录当前用户名、id"
+                },
+                "custom_action_param": {
+                    "type": "object",
+                    "properties": {
+                        "click": {
+                            "type": "boolean",
+                            "description": "记录账号后点击节点的 target"
+                        }
+                    },
+                    "additionalProperties": false
                 }
             }
         },

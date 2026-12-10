@@ -8,7 +8,7 @@
                 "daily"
             ],
             "pipeline_override": {
-                "RecordId": {
+                "HomeFlag": {
                     "next": []
                 },
                 "HomeFlagCloseReturnMain": {
