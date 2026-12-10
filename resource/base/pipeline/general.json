@@ -1,8 +1,17 @@
 {
     "NavigateHome": {
-        "desc": "任务内返回主界面。每次点击主页键或返回键后重新识别，确认到家并记录账号后结束。",
+        "desc": "任务内返回主界面。先处理常见确认、关闭、跳过和加载弹层，再用主页键或返回键逐级退出；确认到家并记录账号后结束。",
         "next": [
             "RecordId",
+            "[JumpBack]StoryIntroductionBack",
+            "[JumpBack]Confirm",
+            "[JumpBack]ClosePage",
+            "[JumpBack]HomeLoading",
+            "[JumpBack]VictoryReturn",
+            "[JumpBack]Downloading",
+            "[JumpBack]CandyCancel",
+            "[JumpBack]ClickBlank",
+            "[JumpBack]SkipButton",
             "[JumpBack]HomeButton",
             "[JumpBack]BackButton"
         ]

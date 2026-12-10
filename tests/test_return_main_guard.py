@@ -1,3 +1,6 @@
+import json
+import re
+from pathlib import Path
 from types import SimpleNamespace
 from typing import Any
 from unittest.mock import Mock
@@ -58,6 +61,28 @@ def guard_context() -> Context:
 
 def _arm(guard: ReturnMainGuard, context: Context) -> None:
     guard.on_node_pipeline_node(context, NotificationType.Failed, _node("ReturnMain", 10))
+
+
+def test_navigate_home_handles_common_blocking_overlays() -> None:
+    """任务中途回家不能只靠主页键，常见弹层必须先能脱困。"""
+    text = Path("resource/base/pipeline/general.json").read_text(encoding="utf-8")
+    text = re.sub(r"^\s*//.*$", "", text, flags=re.MULTILINE)
+    next_nodes = json.loads(text)["NavigateHome"]["next"]
+
+    assert next_nodes[0] == "RecordId"
+    assert {
+        "[JumpBack]StoryIntroductionBack",
+        "[JumpBack]Confirm",
+        "[JumpBack]ClosePage",
+        "[JumpBack]HomeLoading",
+        "[JumpBack]VictoryReturn",
+        "[JumpBack]Downloading",
+        "[JumpBack]CandyCancel",
+        "[JumpBack]ClickBlank",
+        "[JumpBack]SkipButton",
+        "[JumpBack]HomeButton",
+        "[JumpBack]BackButton",
+    }.issubset(next_nodes)
 
 
 def test_failed_trip_home_does_not_arm_the_next_task(guard_context: Context) -> None:

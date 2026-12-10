@@ -44,8 +44,7 @@
             "AOI_NavHomeEntry",
             "AOI_NavActivityEntry",
             "AOI_OnActivityPage",
-            "[JumpBack]HomeButton",
-            "[JumpBack]BackButton"
+            "[JumpBack]NavigateHome"
         ]
     },
     "AOI_NavHomeEntry": {

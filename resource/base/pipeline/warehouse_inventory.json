@@ -8,8 +8,7 @@
     "WI_OpenWarehouse": {
         "next": [
             "WI_EnterWarehouse",
-            "[JumpBack]HomeButton",
-            "[JumpBack]BackButton"
+            "[JumpBack]NavigateHome"
         ]
     },
     "WI_EnterWarehouse": {

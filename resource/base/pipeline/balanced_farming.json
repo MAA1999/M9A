@@ -27,8 +27,7 @@
     "BF_OpenWarehouse": {
         "next": [
             "BF_EnterWarehouse",
-            "[JumpBack]HomeButton",
-            "[JumpBack]BackButton"
+            "[JumpBack]NavigateHome"
         ]
     },
     "BF_Refresh": {

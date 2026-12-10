@@ -12,8 +12,7 @@
         "desc": "从主界面进入角色页，复用「信任奖励领取」的导航节点",
         "next": [
             "EnterCharacter",
-            "[JumpBack]HomeButton",
-            "[JumpBack]BackButton"
+            "[JumpBack]NavigateHome"
         ]
     },
     "CI_LevelPlus": {
