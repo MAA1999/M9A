@@ -81,7 +81,10 @@
                                     60,
                                     68
                                 ],
-                                "template": "SwitchMenu/switch_menu_buttom1.png"
+                                "template": [
+                                    "SwitchMenu/switch_menu_buttom1.png",
+                                    "SwitchMenu/switch_menu_buttom2.png"
+                                ]
                             }
                         }
                     },
@@ -115,6 +118,37 @@
         ]
     },
     "screen_replacement": {
+        "recognition": {
+            "type": "OCR",
+            "param": {
+                "roi": [
+                    1124,
+                    89,
+                    70,
+                    29
+                ],
+                "expected": "稀有度"
+            }
+        },
+        "action": {
+            "type": "Click",
+            "param": {
+                "target": [
+                    517,
+                    34,
+                    33,
+                    16
+                ]
+            }
+        },
+        "next": [
+            "frame_art",
+            "screen_replacement_old",
+            "screen_replacement"
+        ]
+    },
+    "screen_replacement_old": {
+        // 旧布局落点（国际服尚未同步改版）：识别与 screen_replacement 完全相同，只换落点，供其点空时接手
         "recognition": {
             "type": "OCR",
             "param": {
@@ -234,26 +268,63 @@
                     },
                     {
                         "recognition": {
-                            "type": "ColorMatch",
+                            "type": "Or",
                             "param": {
-                                "roi": [
-                                    645,
-                                    38,
-                                    10,
-                                    13
-                                ],
-                                "lower": [
-                                    255,
-                                    124,
-                                    64
-                                ],
-                                "upper": [
-                                    255,
-                                    124,
-                                    64
-                                ],
-                                "connected": true,
-                                "count": 15
+                                // 页面锚点：顶部选中的标签文字为橙色 #FF7C40。
+                                // 国际服仍是旧布局，标签在 x≈645，保留原 ROI 作第一条；
+                                // 当前国服布局标签左移，橙色落在 x 498–596，第二条兜住
+                                "any_of": [
+                                    {
+                                        "recognition": {
+                                            "type": "ColorMatch",
+                                            "param": {
+                                                "roi": [
+                                                    645,
+                                                    38,
+                                                    10,
+                                                    13
+                                                ],
+                                                "lower": [
+                                                    255,
+                                                    124,
+                                                    64
+                                                ],
+                                                "upper": [
+                                                    255,
+                                                    124,
+                                                    64
+                                                ],
+                                                "connected": true,
+                                                "count": 15
+                                            }
+                                        }
+                                    },
+                                    {
+                                        "recognition": {
+                                            "type": "ColorMatch",
+                                            "param": {
+                                                "roi": [
+                                                    478,
+                                                    20,
+                                                    136,
+                                                    38
+                                                ],
+                                                "lower": [
+                                                    243,
+                                                    112,
+                                                    52
+                                                ],
+                                                "upper": [
+                                                    255,
+                                                    136,
+                                                    76
+                                                ],
+                                                "connected": true,
+                                                "count": 15
+                                            }
+                                        }
+                                    }
+                                ]
                             }
                         }
                     }
