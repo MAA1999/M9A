@@ -1,8 +1,21 @@
 {
     "WarehouseInventory": {
         "next": [
+            "[JumpBack]ReturnMain",
+            "WI_OpenWarehouse"
+        ]
+    },
+    "WI_OpenWarehouse": {
+        "anchor": {"WarehouseHomeRetry": "WI_ReturnHomeOnce"},
+        "next": [
             "WI_EnterWarehouse",
-            "[JumpBack]ReturnMain"
+            "[JumpBack][Anchor]WarehouseHomeRetry"
+        ]
+    },
+    "WI_ReturnHomeOnce": {
+        "anchor": {"WarehouseHomeRetry": ""},
+        "next": [
+            "NavigateHome"
         ]
     },
     "WI_EnterWarehouse": {
@@ -57,50 +70,7 @@
             }
         },
         "next": [
-            "WI_ExitWarehouse"
-        ]
-    },
-    "WI_ExitWarehouse": {
-        "desc": "点击返回键退出仓库",
-        "recognition": {
-            "type": "TemplateMatch",
-            "param": {
-                "roi": [
-                    0,
-                    0,
-                    134,
-                    138
-                ],
-                "template": "StartUp/BackButton.png",
-                "green_mask": true
-            }
-        },
-        "action": {
-            "type": "Click"
-        },
-        "post_delay": 2000,
-        "next": [
-            "WI_AtMain",
-            "WI_ExitWarehouse"
-        ]
-    },
-    "WI_AtMain": {
-        "desc": "确认已回到主界面（左侧栏出现仓库入口）",
-        "recognition": {
-            "type": "OCR",
-            "param": {
-                "roi": [
-                    57,
-                    372,
-                    42,
-                    22
-                ],
-                "expected": "仓库",
-                "only_rec": true
-            }
-        },
-        "next": [
-            "ResetReturnMain"
+            "NavigateHome"
         ]
     }
 }

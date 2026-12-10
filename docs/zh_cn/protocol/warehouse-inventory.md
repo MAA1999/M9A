@@ -26,12 +26,11 @@ icon: ri:archive-line
 
 ```text
 WarehouseInventory（入口）
-  └─ WI_EnterWarehouse    OCR「仓库」→ 点击进入仓库（未找到则重试）
-       └─ WI_WarehouseFlag  OCR「素材」页签 → 确认已进入素材页
-            └─ WI_Scan     Custom action: WarehouseInventoryScan（核心扫描）
-                 └─ WI_ExitWarehouse  TemplateMatch 返回键 → 退出仓库
-                      └─ WI_AtMain     OCR「仓库」入口 → 确认回到主界面
-                           └─ [JumpBack]ReturnMain
+  ├─ [JumpBack]ReturnMain  启动准备，记录当前账号
+  └─ WI_OpenWarehouse → WI_EnterWarehouse  找到并点击仓库入口
+       └─ WI_WarehouseFlag  确认素材页签
+            └─ WI_Scan  扫描材料并保存快照
+                 └─ NavigateHome  点击主页键或返回键，确认到家
 ```
 
 ## 扫描机制（WarehouseInventoryScan）

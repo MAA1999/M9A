@@ -27,12 +27,11 @@ icon: ri:archive-line
 
 ```text
 WarehouseInventory (entry)
-  └─ WI_EnterWarehouse    OCR「仓库」→ click to enter warehouse (retry if not found)
-       └─ WI_WarehouseFlag  OCR「素材」tab → confirm material page
-            └─ WI_Scan     Custom action: WarehouseInventoryScan (core scan)
-                 └─ WI_ExitWarehouse  TemplateMatch back button → exit warehouse
-                      └─ WI_AtMain     OCR「仓库」entry → confirm main screen
-                           └─ [JumpBack]ReturnMain
+  ├─ [JumpBack]ReturnMain  Prepare the task and record the current account
+  └─ WI_OpenWarehouse → WI_EnterWarehouse  Find and click the warehouse entrance
+       └─ WI_WarehouseFlag  Confirm the material tab
+            └─ WI_Scan  Scan materials and save the snapshot
+                 └─ NavigateHome  Use Home or Back until the home screen is recognised
 ```
 
 ## Scan Mechanism (WarehouseInventoryScan)

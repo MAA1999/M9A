@@ -29,7 +29,7 @@
             }
         },
         "next": [
-            "ResetReturnMain"
+            "NavigateHome"
         ]
     },
     "FlagInLucidscape": {
@@ -67,7 +67,7 @@
             }
         },
         "next": [
-            "ResetReturnMain"
+            "NavigateHome"
         ],
         "focus": {
             "Node.Recognition.Succeeded": "$Focus.Lucidscape.Locked"

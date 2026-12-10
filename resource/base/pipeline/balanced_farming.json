@@ -8,6 +8,7 @@
             }
         },
         "next": [
+            "[JumpBack]ReturnMain",
             "BF_Plan"
         ]
     },
@@ -20,8 +21,14 @@
             }
         },
         "next": [
+            "BF_OpenWarehouse"
+        ]
+    },
+    "BF_OpenWarehouse": {
+        "anchor": {"WarehouseHomeRetry": "WI_ReturnHomeOnce"},
+        "next": [
             "BF_EnterWarehouse",
-            "[JumpBack]ReturnMain"
+            "[JumpBack][Anchor]WarehouseHomeRetry"
         ]
     },
     "BF_Refresh": {
@@ -134,7 +141,7 @@
         ]
     },
     "BF_ExitWarehouse": {
-        "desc": "点击返回键退出仓库（不占用 ReturnMain 配额）",
+        "desc": "点击返回键退出仓库",
         "recognition": {
             "type": "TemplateMatch",
             "param": {
@@ -173,7 +180,7 @@
             }
         },
         "next": [
-            "Combat"
+            "DisableUpload"
         ]
     },
     "BF_ItemIcon": {

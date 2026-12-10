@@ -44,9 +44,9 @@ _FAKE_ARGV = CustomAction.RunArg(None, "", "", "", None, None)  # pyright: ignor
 
 
 def _bucket(path: Path) -> dict[str, Any]:
-    """读出快照文件里当前账号桶的内容（测试里账号 id 为空 → 落到默认桶）。"""
+    """读出快照文件里当前账号桶的内容。"""
     data = json.loads(path.read_text(encoding="utf-8"))
-    return data[SNAPSHOT_KEY][DEFAULT_ACCOUNT_KEY]
+    return data[SNAPSHOT_KEY][depot_maintain.current_account_id() or DEFAULT_ACCOUNT_KEY]
 
 
 _SAMPLE_RAW: dict[str, Any] = {
@@ -202,12 +202,8 @@ class _PlanHarness:
         monkeypatch.setattr(depot_maintain, "load_catalog", lambda path=None: build_catalog(sample, source="unit-test"))
         monkeypatch.setattr(depot_maintain, "request_combat_stop", self._record_stop)
         monkeypatch.setattr(depot_maintain, "battles_done", lambda: self.battles)
-        # 账号解析要有主界面才能做，与本脚手架驱动的流程无关；单独有用例覆盖它
-        monkeypatch.setattr(depot_maintain, "_ensure_account_id", lambda _context: True)
+        monkeypatch.setattr(depot_maintain.RecordID, "global_id", "103889857")
         DepotMaintainInit().run(self.context, _FAKE_ARGV)  # pyright: ignore[reportArgumentType]
-        # 入口节点会抬 ReturnMain 的命中上限（见 RETURN_MAIN_MAX_HIT），它不属于「规划」，
-        # 清掉以免干扰下面按索引取规划覆盖的断言；该行为由 test_init_raises_return_main_limit 覆盖。
-        self.context.pipeline_overrides.clear()
 
     def set_battles(self, count: int) -> None:
         """模拟 `TargetCountInit`（每轮清零）与 `TargetCountProgress`（批次收尾并入本批局数）。"""
@@ -425,14 +421,14 @@ def test_plan_all_targets_blank_or_zero_falls_back_to_legacy(monkeypatch: pytest
     """所有目标留空或填 0 时，退回原有均衡流程。"""
     harness = _PlanHarness(monkeypatch, snapshot=_snapshot({"110103": 1}))
     assert harness.plan('{"target_110103": "", "target_110203": "0"}').success
-    assert harness.context.next_overrides == [["BF_EnterWarehouse", "[JumpBack]ReturnMain"]]
+    assert harness.context.next_overrides == [["BF_OpenWarehouse"]]
 
 
 def test_plan_depot_disabled_falls_back_to_legacy(monkeypatch: pytest.MonkeyPatch) -> None:
     """GUI「库存保持」开关关闭时直接退回原有均衡流程，目标与缺口都不看。"""
     harness = _PlanHarness(monkeypatch, snapshot=_snapshot({"110103": 1}))
     assert harness.plan('{"depot_disabled": true, "target_110103": "500"}').success
-    assert harness.context.next_overrides == [["BF_EnterWarehouse", "[JumpBack]ReturnMain"]]
+    assert harness.context.next_overrides == [["BF_OpenWarehouse"]]
     assert harness.context.pipeline_overrides == []
 
 
@@ -459,7 +455,7 @@ def test_plan_selected_material_with_zero_target_is_skipped(monkeypatch: pytest.
     snapshot = _snapshot({"110103": 10, "110203": 10})
     harness = _PlanHarness(monkeypatch, snapshot=snapshot, attach={"mat_110103": True, "mat_110203": True})
     assert harness.plan('{"target_110103": "0", "target_110203": "0"}').success
-    assert harness.context.next_overrides == [["BF_EnterWarehouse", "[JumpBack]ReturnMain"]]
+    assert harness.context.next_overrides == [["BF_OpenWarehouse"]]
 
 
 # ---------- 仓库快照 ----------
@@ -542,7 +538,7 @@ def test_plan_without_target_falls_back_to_legacy(monkeypatch: pytest.MonkeyPatc
     """所有目标都没设置（默认）时退回原有均衡流程。"""
     harness = _PlanHarness(monkeypatch, snapshot=_snapshot({"110103": 1}))
     assert harness.plan("{}").success
-    assert harness.context.next_overrides == [["BF_EnterWarehouse", "[JumpBack]ReturnMain"]]
+    assert harness.context.next_overrides == [["BF_OpenWarehouse"]]
     assert not harness.context.pipeline_overrides
 
 
@@ -550,7 +546,7 @@ def test_plan_ignores_invalid_material_target(monkeypatch: pytest.MonkeyPatch) -
     """非法目标值只忽略该条并告警，余额为 0 时仍退回原有流程。"""
     harness = _PlanHarness(monkeypatch, snapshot=None)
     assert harness.plan('{"target_110103": "-1"}').success
-    assert harness.context.next_overrides == [["BF_EnterWarehouse", "[JumpBack]ReturnMain"]]
+    assert harness.context.next_overrides == [["BF_OpenWarehouse"]]
 
 
 def test_plan_refreshes_stale_snapshot_once_then_falls_back(monkeypatch: pytest.MonkeyPatch) -> None:
@@ -562,14 +558,15 @@ def test_plan_refreshes_stale_snapshot_once_then_falls_back(monkeypatch: pytest.
     assert harness.context.next_overrides == [["BF_Refresh"]]
 
     assert harness.plan().success
-    assert harness.context.next_overrides == [["BF_Refresh"], ["BF_EnterWarehouse", "[JumpBack]ReturnMain"]]
+    assert harness.context.next_overrides == [["BF_Refresh"], ["BF_OpenWarehouse"]]
 
 
 def test_plan_enters_combat_with_stage_and_runs(monkeypatch: pytest.MonkeyPatch) -> None:
     """快照新鲜且有缺口：挑缺口最大者（110203 缺 100 > 110103 缺 90），覆盖关卡与次数后进入战斗。"""
     harness = _PlanHarness(monkeypatch, snapshot=_snapshot({"110103": 10, "110203": 0}))
     assert harness.plan().success
-    assert harness.context.next_overrides == [["Combat"]]
+    assert harness.context.next_overrides == [["DisableUpload"]]
+    assert harness.context.run_tasks == []
 
     pipeline = harness.context.pipeline_overrides[0]
     assert pipeline["SelectCombatStage"]["action"]["param"]["custom_action_param"]["stage"] == "3-13"
@@ -745,60 +742,18 @@ def test_currency_read_skips_when_panel_not_ready(monkeypatch: pytest.MonkeyPatc
     assert snapshot_counts(depot_maintain.read_snapshot(snapshot)) == {}  # 一个都不许写
 
 
-def test_ensure_account_id_skips_home_when_already_known(monkeypatch: pytest.MonkeyPatch) -> None:
-    """已有账号 id 就不必回主界面。"""
-    monkeypatch.setattr(depot_maintain, "current_account_id", lambda: "103889857")
+def test_plan_stops_when_account_id_unreadable(monkeypatch: pytest.MonkeyPatch) -> None:
+    harness = _PlanHarness(monkeypatch, snapshot=None)
+    monkeypatch.setattr(depot_maintain.RecordID, "global_id", "")
+    assert not harness.plan().success
+    assert harness.context.run_tasks == []
+    assert harness.context.next_overrides == []
+
+
+def test_init_leaves_entry_guard_limits_alone() -> None:
     context = _FakeContext()
-
-    assert depot_maintain._ensure_account_id(context)
-    assert context.run_tasks == []
-
-
-def test_ensure_account_id_reads_account_via_home(monkeypatch: pytest.MonkeyPatch) -> None:
-    """账号 id 为空时先回主界面读出来 —— 到家后 HomeFlagCloseReturnMain → RecordId 会顺带跑。"""
-    account = {"id": ""}
-    context = _FakeContext()
-    monkeypatch.setattr(depot_maintain, "current_account_id", lambda: account["id"])
-
-    def _run_task(entry: str, *args: Any, **kwargs: Any) -> Any:
-        context.run_tasks.append(entry)
-        if entry == depot_maintain.HOME_ENTRY:
-            account["id"] = "103889857"
-        return types.SimpleNamespace(status=types.SimpleNamespace(failed=False))
-
-    monkeypatch.setattr(context, "run_task", _run_task)
-
-    assert depot_maintain._ensure_account_id(context)
-    assert context.run_tasks == [depot_maintain.HOME_ENTRY]
-
-
-def test_plan_falls_back_when_account_id_unreadable(monkeypatch: pytest.MonkeyPatch) -> None:
-    """读不到账号就退回原有均衡流程：否则快照落默认桶、与后续按账号桶的读写错位。"""
-    monkeypatch.setattr(depot_maintain, "current_account_id", lambda: "")
-    context = _FakeContext()
-    DepotMaintainInit().run(context, _FAKE_ARGV)  # pyright: ignore[reportArgumentType]
-
-    result = DepotMaintainPlan().run(context, _argv('{"target_110103": "100"}'))  # pyright: ignore[reportArgumentType]
-
-    assert result.success
-    assert context.run_tasks == [depot_maintain.HOME_ENTRY, depot_maintain.RECORD_ID_ENTRY]
-    assert context.next_overrides == [[depot_maintain.LEGACY_ENTRY_NODE, "[JumpBack]ReturnMain"]]
-
-
-def test_init_raises_return_main_limit() -> None:
-    """任务入口就抬 ReturnMain 的命中上限。
-
-    base 的 max_hit 只有 2，而命中计数在整个 task run 内按节点名累计、只有 post_task 才清零
-    （`ResetReturnMain` 只重置 enabled、不管计数）。库存保持要回主界面好几次 —— 读账号、
-    仓库扫描收尾、角色页读数收尾 —— 而且它们全排在规划节点之前，所以必须在入口就抬好。
-    实测放到「选好材料」之后才抬时，角色页读数收尾的回家撞上配额：`ReturnMain` 被静默跳过、
-    空转 20 秒后报「从角色页返回主界面未完成」。
-    """
-    context = _FakeContext()
-
-    DepotMaintainInit().run(context, _FAKE_ARGV)  # pyright: ignore[reportArgumentType]
-
-    assert context.pipeline_overrides == [{"ReturnMain": {"max_hit": depot_maintain.RETURN_MAIN_MAX_HIT}}]
+    assert DepotMaintainInit().run(context, _FAKE_ARGV).success  # pyright: ignore[reportArgumentType]
+    assert context.pipeline_overrides == []
 
 
 def test_refresh_runs_currency_scan_for_character_items(monkeypatch: pytest.MonkeyPatch) -> None:
@@ -822,7 +777,7 @@ def test_plan_refreshes_currency_when_timestamp_missing(monkeypatch: pytest.Monk
 
     snapshot["currency_updated_at"] = datetime.now().strftime(depot_maintain.SNAPSHOT_TS_FORMAT)
     assert harness.plan('{"target_205": "10000000"}').success
-    assert harness.context.next_overrides[-1] == ["Combat"]
+    assert harness.context.next_overrides[-1] == ["DisableUpload"]
 
 
 def test_plan_marks_completed_when_all_satisfied_after_round(monkeypatch: pytest.MonkeyPatch) -> None:
@@ -831,7 +786,7 @@ def test_plan_marks_completed_when_all_satisfied_after_round(monkeypatch: pytest
     harness = _PlanHarness(monkeypatch, snapshot=snapshot)
 
     assert harness.plan().success
-    assert harness.context.next_overrides == [["Combat"]]
+    assert harness.context.next_overrides == [["DisableUpload"]]
 
     snapshot["counts"]["110203"] = 100  # 估算/自读回写后已达标
     assert harness.plan().success
@@ -862,7 +817,7 @@ def test_plan_continues_in_place_when_replay_ui_visible(monkeypatch: pytest.Monk
     targets = '{"target_110103": "200", "target_110203": "200"}'
 
     assert harness.plan(targets).success
-    assert harness.context.next_overrides[-1] == ["Combat"]  # 第一轮还没在关卡页
+    assert harness.context.next_overrides[-1] == ["DisableUpload"]  # 第一轮还没在关卡页
     assert harness.context.run_tasks == []  # 不在关卡页就不用先回家
 
     harness.context.ocr_texts = {"TargetCountWaitReplay": "复现"}
@@ -874,9 +829,7 @@ def test_plan_continues_in_place_when_replay_ui_visible(monkeypatch: pytest.Monk
 def test_plan_returns_home_when_switching_stage(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
     """换材料即换关卡：上一批停在关卡页时先回主界面再导航。
 
-    `Combat` 靠主界面的「进入」按钮（`EnterTheShow`）导航，停在关卡页时它那四个候选
-    （EnterTheShowFlag / EnterTheShow / ShowClickStory / ReturnMain）一个都认不出，
-    会一直空转到父节点超时。
+    关卡导航从主界面的「进入」按钮开始。
     """
     (tmp_path / "Item-110103.png").write_bytes(b"")
     monkeypatch.setattr(depot_maintain, "DROP_TEMPLATE_DIR", tmp_path)
@@ -886,7 +839,7 @@ def test_plan_returns_home_when_switching_stage(monkeypatch: pytest.MonkeyPatch,
 
     # 第一轮：缺口最大的是 110103（7-26），此时在主界面，直接导航
     assert harness.plan(targets).success
-    assert harness.context.next_overrides[-1] == ["Combat"]
+    assert harness.context.next_overrides[-1] == ["DisableUpload"]
     assert harness.context.run_tasks == []
 
     # 打完一批停在关卡页（「复现」按钮可见），110103 已补齐 → 换 110203（3-13）
@@ -894,7 +847,7 @@ def test_plan_returns_home_when_switching_stage(monkeypatch: pytest.MonkeyPatch,
     harness.context.ocr_texts = {"TargetCountWaitReplay": "复现"}
     assert harness.plan(targets).success
     assert harness.context.run_tasks == [depot_maintain.HOME_ENTRY]
-    assert harness.context.next_overrides[-1] == ["Combat"]
+    assert harness.context.next_overrides[-1] == ["DisableUpload"]
 
 
 def test_plan_returns_home_when_starting_at_stage_page(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
@@ -906,7 +859,7 @@ def test_plan_returns_home_when_starting_at_stage_page(monkeypatch: pytest.Monke
 
     assert harness.plan('{"target_110103": "200"}').success
     assert harness.context.run_tasks == [depot_maintain.HOME_ENTRY]
-    assert harness.context.next_overrides[-1] == ["Combat"]
+    assert harness.context.next_overrides[-1] == ["DisableUpload"]
 
 
 def test_plan_reenters_stage_when_replay_ui_missing(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
@@ -918,7 +871,7 @@ def test_plan_reenters_stage_when_replay_ui_missing(monkeypatch: pytest.MonkeyPa
 
     assert harness.plan(targets).success
     assert harness.plan(targets).success
-    assert harness.context.next_overrides[-1] == ["Combat"]
+    assert harness.context.next_overrides[-1] == ["DisableUpload"]
 
 
 def test_plan_fails_when_catalog_broken(monkeypatch: pytest.MonkeyPatch) -> None:
@@ -946,7 +899,7 @@ def test_refresh_follows_plan_flags(monkeypatch: pytest.MonkeyPatch) -> None:
 
 
 def test_done_action_succeeds_after_plan(monkeypatch: pytest.MonkeyPatch) -> None:
-    """收尾动作在规划后正常返回，并经 ResetReturnMain 用共享的 ReturnMain 回主界面。"""
+    """收尾动作在规划后正常返回，并经普通返程节点回主界面。"""
     harness = _PlanHarness(monkeypatch, snapshot=_snapshot({"110103": 10, "110203": 0}))
     harness.plan()
     result = DepotMaintainDone().run(harness.context, _FAKE_ARGV)  # pyright: ignore[reportArgumentType]
@@ -1111,7 +1064,7 @@ def test_accumulate_fails_explicitly_when_reading_raises(monkeypatch: pytest.Mon
     """累计抛异常时显式返回失败（不吞），点掉结算页交给节点的 on_error 接管。"""
     harness = _PlanHarness(monkeypatch, snapshot=_snapshot({"110103": 10, "110203": 0}))
     assert harness.plan().success
-    assert harness.context.next_overrides[-1] == ["Combat"]
+    assert harness.context.next_overrides[-1] == ["DisableUpload"]
 
     def _boom(context: object, item_id: str, label: str = "") -> int:
         raise RuntimeError("截图失败")
@@ -1119,7 +1072,7 @@ def test_accumulate_fails_explicitly_when_reading_raises(monkeypatch: pytest.Mon
     monkeypatch.setattr(depot_maintain, "read_battle_drops", _boom)
     assert not harness.accumulate().success
     # 失败路径不覆写 next：引擎轮询的是节点的 on_error（见下一条用例）
-    assert harness.context.next_overrides[-1] == ["Combat"]
+    assert harness.context.next_overrides[-1] == ["DisableUpload"]
 
 
 def test_accumulate_node_wires_failure_path() -> None:

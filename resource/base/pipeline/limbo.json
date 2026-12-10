@@ -175,23 +175,7 @@
             }
         },
         "next": [
-            "ResetReturnMain"
-        ]
-    },
-    "ResetReturnMain": {
-        "action": {
-            "type": "Custom",
-            "param": {
-                "custom_action": "NodeOverride",
-                "custom_action_param": {
-                    "ReturnMain": {
-                        "enabled": true
-                    }
-                }
-            }
-        },
-        "next": [
-            "ReturnMain"
+            "NavigateHome"
         ]
     },
     "LimboStageRightest": {
