@@ -748,12 +748,6 @@ class DepotMaintainPlan(CustomAction):
             context.override_next(PLAN_NODE, [LEGACY_ENTRY_NODE])
             return CustomAction.RunResult(success=True)
 
-        # 读不到账号就退回原有流程：否则快照会落默认桶，与后续按账号桶的读写错位
-        if not current_account_id():
-            logger.error("未能读取账号信息，库存快照无法与账号对应，本轮按原有均衡逻辑刷取")
-            context.override_next(PLAN_NODE, [LEGACY_ENTRY_NODE])
-            return CustomAction.RunResult(success=True)
-
         try:
             catalog = load_catalog()
         except CatalogError as exc:
@@ -772,6 +766,10 @@ class DepotMaintainPlan(CustomAction):
             logger.debug("逐材料目标均为空或 0")
             context.override_next(PLAN_NODE, [LEGACY_ENTRY_NODE])
             return CustomAction.RunResult(success=True)
+
+        if not current_account_id():
+            logger.error("无法确认当前账号 UID，已停止本次库存保持")
+            return CustomAction.RunResult(success=False)
 
         if _state.rounds > 0:
             _commit_estimate_progress()

@@ -1280,6 +1280,10 @@
                         "click": {
                             "type": "boolean",
                             "description": "记录账号后点击节点的 target"
+                        },
+                        "clear": {
+                            "type": "boolean",
+                            "description": "清除已缓存的账号信息"
                         }
                     },
                     "additionalProperties": false

@@ -7,20 +7,7 @@ from maa.define import AndRecognitionResult, OCRResult, OrRecognitionResult, Rec
 from agent.custom.action.record_id import RecordID
 
 
-@pytest.mark.parametrize(
-    ("cached_uid", "name", "uid", "expected_name", "expected_uid"),
-    [
-        ("987654321", "新账号", "123456789", "新账号", "123456789"),
-        ("987654321", "司辰", "", "司辰", "987654321"),
-        ("987654321", "", "", "司辰", "987654321"),
-        ("987654321", "新账号", "", "新账号", ""),
-        ("987654321", "", "123456789", "", "123456789"),
-        ("", "司辰", "", "司辰", ""),
-    ],
-)
-def test_record_id_uses_home_match_and_account_cache(
-    cached_uid: str, name: str, uid: str, expected_name: str, expected_uid: str, monkeypatch: pytest.MonkeyPatch
-) -> None:
+def _home_match(name: str, uid: str) -> Mock:
     box = Rect(0, 0, 1, 1)
     username = Mock(
         spec=RecognitionDetail, reco_id=1, hit=bool(name), best_result=OCRResult(box, 1, name) if name else None
@@ -34,11 +21,50 @@ def test_record_id_uses_home_match_and_account_cache(
     optional_id.name = "OptionalId"
     match = Mock(spec=RecognitionDetail, reco_id=4, best_result=AndRecognitionResult([username, optional_id]))
     match.name = "HomeFlag"
-    argv = Mock(spec=CustomAction.RunArg, reco_detail=match, custom_action_param="null")
-    context = Mock(spec_set=[])
-    monkeypatch.setattr(RecordID, "global_id", cached_uid)
-    monkeypatch.setattr(RecordID, "global_user_name", "司辰" if cached_uid else "")
+    match.hit = True
+    return match
+
+
+@pytest.mark.parametrize(
+    ("cached_name", "name", "uid", "retry", "expected_uid"),
+    [
+        ("司辰", "司辰", "", None, "987654321"),
+        ("司辰", "司辰", "987654321", None, "987654321"),
+        ("", "新账号", "", ("新账号", ""), ""),
+        ("", "新账号", "", ("新账号", "123456789"), "123456789"),
+        ("司辰", "新账号", "123456789", ("新账号", "123456789"), "123456789"),
+        ("司辰", "", "123456789", ("", "123456780"), ""),
+        ("司辰", "", "", ("", ""), ""),
+    ],
+)
+def test_record_id_uses_home_match_and_account_cache(
+    cached_name: str,
+    name: str,
+    uid: str,
+    retry: tuple[str, str] | None,
+    expected_uid: str,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    argv = Mock(spec=CustomAction.RunArg, reco_detail=_home_match(name, uid), custom_action_param="null")
+    context = Mock()
+    if retry:
+        context.run_recognition.return_value = _home_match(*retry)
+    monkeypatch.setattr(RecordID, "global_id", "987654321")
+    monkeypatch.setattr(RecordID, "global_user_name", cached_name)
 
     assert RecordID().run(context, argv).success
-    assert RecordID.global_user_name == expected_name
+    if retry:
+        context.tasker.controller.post_screencap.assert_called_once_with()
+        context.run_recognition.assert_called_once_with(
+            "RecordId", context.tasker.controller.post_screencap.return_value.wait.return_value.get.return_value
+        )
+    else:
+        context.tasker.controller.post_screencap.assert_not_called()
     assert RecordID.current_account_id() == expected_uid
+
+
+def test_switch_clears_identity(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr(RecordID, "global_id", "987654321")
+    monkeypatch.setattr(RecordID, "global_user_name", "司辰")
+    assert RecordID().run(Mock(), Mock(custom_action_param='{"clear":true}')).success
+    assert (RecordID.global_user_name, RecordID.current_account_id()) == ("", "")

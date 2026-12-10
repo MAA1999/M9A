@@ -742,17 +742,12 @@ def test_currency_read_skips_when_panel_not_ready(monkeypatch: pytest.MonkeyPatc
     assert snapshot_counts(depot_maintain.read_snapshot(snapshot)) == {}  # 一个都不许写
 
 
-def test_plan_falls_back_when_account_id_unreadable(monkeypatch: pytest.MonkeyPatch) -> None:
-    """读不到账号就退回原有均衡流程：否则快照落默认桶、与后续按账号桶的读写错位。"""
+def test_plan_stops_when_account_id_unreadable(monkeypatch: pytest.MonkeyPatch) -> None:
+    harness = _PlanHarness(monkeypatch, snapshot=None)
     monkeypatch.setattr(depot_maintain.RecordID, "global_id", "")
-    context = _FakeContext()
-    DepotMaintainInit().run(context, _FAKE_ARGV)  # pyright: ignore[reportArgumentType]
-
-    result = DepotMaintainPlan().run(context, _argv('{"target_110103": "100"}'))  # pyright: ignore[reportArgumentType]
-
-    assert result.success
-    assert context.run_tasks == []
-    assert context.next_overrides == [[depot_maintain.LEGACY_ENTRY_NODE]]
+    assert not harness.plan().success
+    assert harness.context.run_tasks == []
+    assert harness.context.next_overrides == []
 
 
 def test_init_leaves_entry_guard_limits_alone() -> None:
