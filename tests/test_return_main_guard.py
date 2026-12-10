@@ -85,6 +85,20 @@ def test_navigate_home_handles_common_blocking_overlays() -> None:
     }.issubset(next_nodes)
 
 
+def test_no_ungated_jumpback_navigate_home() -> None:
+    """NavigateHome 无识别（DirectHit）且无 max_hit，裸放进 [JumpBack] 会无限空转。
+
+    每个调用点都必须经 anchor 一次性门控（回跳后 anchor 已清空，不再重试），
+    不允许再出现裸的 `[JumpBack]NavigateHome`。
+    """
+    offenders = [
+        str(path)
+        for path in Path("resource/base/pipeline").rglob("*.json")
+        if "[JumpBack]NavigateHome" in re.sub(r"^\s*//.*$", "", path.read_text(encoding="utf-8"), flags=re.MULTILINE)
+    ]
+    assert offenders == []
+
+
 def test_failed_trip_home_does_not_arm_the_next_task(guard_context: Context) -> None:
     guard = ReturnMainGuard()
     guard.on_node_pipeline_node(guard_context, NotificationType.Failed, _node("NavigateHome", 10))

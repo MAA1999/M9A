@@ -10,9 +10,19 @@
     },
     "DepotCurrencyNav": {
         "desc": "从主界面进入角色页，复用「信任奖励领取」的导航节点",
+        // 不在主界面时经 anchor 一次性门控回主界面，回跳后 anchor 已清空、不再重试 NavigateHome，
+        // 避免恒命中的 DirectHit 落在 [JumpBack] 里空转。
+        "anchor": {"CurrencyNavHomeRetry": "CurrencyNavReturnHome"},
         "next": [
             "EnterCharacter",
-            "[JumpBack]NavigateHome"
+            "[JumpBack][Anchor]CurrencyNavHomeRetry"
+        ]
+    },
+    "CurrencyNavReturnHome": {
+        "desc": "进角色页兜底：回主界面一次，交给 NavigateHome；清空 anchor 保证只兜一次",
+        "anchor": {"CurrencyNavHomeRetry": ""},
+        "next": [
+            "NavigateHome"
         ]
     },
     "CI_LevelPlus": {

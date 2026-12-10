@@ -39,12 +39,21 @@
     "ArtOfIllumination": {
         "desc": "光影栖身处刮卡（入口：首页 → 活动枢纽 → 光影栖身处 → 领奖 → 刮卡）",
         // 三选一按 next 顺序识别：在首页点活动入口、在枢纽页点「光影栖身处」卡片、已在活动页直接去领奖。
-        // 从其它界面逐级返回，每次点击后重新识别这三个入口。
+        // 三条都不命中（停在别的界面）时经 anchor 一次性门控回主界面；回跳后 anchor 已清空、
+        // 不再重试 NavigateHome，避免恒命中的 DirectHit 落在 [JumpBack] 里空转。
+        "anchor": {"AOIHomeRetry": "AOI_ReturnHomeOnce"},
         "next": [
             "AOI_NavHomeEntry",
             "AOI_NavActivityEntry",
             "AOI_OnActivityPage",
-            "[JumpBack]NavigateHome"
+            "[JumpBack][Anchor]AOIHomeRetry"
+        ]
+    },
+    "AOI_ReturnHomeOnce": {
+        "desc": "入口兜底：回主界面一次，交给 NavigateHome；清空 anchor 保证只兜一次",
+        "anchor": {"AOIHomeRetry": ""},
+        "next": [
+            "NavigateHome"
         ]
     },
     "AOI_NavHomeEntry": {
