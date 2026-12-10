@@ -6,9 +6,16 @@
         ]
     },
     "WI_OpenWarehouse": {
+        "anchor": {"WarehouseHomeRetry": "WI_ReturnHomeOnce"},
         "next": [
             "WI_EnterWarehouse",
-            "[JumpBack]NavigateHome"
+            "[JumpBack][Anchor]WarehouseHomeRetry"
+        ]
+    },
+    "WI_ReturnHomeOnce": {
+        "anchor": {"WarehouseHomeRetry": ""},
+        "next": [
+            "NavigateHome"
         ]
     },
     "WI_EnterWarehouse": {

@@ -25,9 +25,10 @@
         ]
     },
     "BF_OpenWarehouse": {
+        "anchor": {"WarehouseHomeRetry": "WI_ReturnHomeOnce"},
         "next": [
             "BF_EnterWarehouse",
-            "[JumpBack]NavigateHome"
+            "[JumpBack][Anchor]WarehouseHomeRetry"
         ]
     },
     "BF_Refresh": {
