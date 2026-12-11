@@ -388,7 +388,7 @@
     "Task.Bank": "银行购物",
     "Task.Bank.desc": "<span style=\"color:tomato;font-size:15px\">会根据当前账号自动跳过当前周期执行过的任务</span>",
     "Task.CharUpgrade": "角色升级(beta)",
-    "Task.CharUpgrade.desc": "老登专用，进入角色详情页后自动升级（共鸣+角色），直至材料不足或升满（洞3/共9），仅支持刷取属性突破材料，直接吃糖。",
+    "Task.CharUpgrade.desc": "老登专用，进入角色详情页后自动升级（共鸣+角色），直至材料不足或升满（洞3/共9）。洞悉突破后角色从下一洞悉的 1 级继续升级（洞1 1→30、洞2 1→40……），任务在最后一次突破后的 1/60 处结束，不继续升等级，等级需手动提升。仅支持刷取属性突破材料，直接吃糖。",
     "Task.Close1999": "关闭游戏",
     "Task.Colosseum": "匣中交流赛（拓片杂技赛）",
     "Task.Colosseum.desc": "<span style=\"color:darkgray;font-size:15px\">本功能仅完成“角斗场”第一层扫荡，本功能更新版本为3.8</span><br><span style=\"color:red;font-size:15px\">请手动打开角斗场页面</span>",
