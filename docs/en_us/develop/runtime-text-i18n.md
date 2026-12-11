@@ -169,7 +169,8 @@ When to re-evaluate: if the agent ever needs to push messages to the user proact
 - Template images and initial ROIs still require real emulator screenshots (1280x720 baseline); the tool only widens existing ROIs;
 - The mapping covers texts that have appeared; new text is blocked by the check until the mapping is extended — this is intended;
 - Server-authoritative data such as drop rates is out of scope; the mapping and item names cover names and declarative data only;
-- Context disambiguation (same word, different translation) is resolved by the maintainer when updating the mapping; if a translation does not match the actual screen, fix it via `node_overrides`.
+- Context disambiguation (same word, different translation) is resolved by the maintainer when updating the mapping; if a translation does not match the actual screen, fix it via `node_overrides`;
+- **Overseas versions lag behind**: new text that has shipped on the CN client but not yet on overseas clients has no translation in the unpacked language tables, so it is first registered as `untranslatable` (CN only); once an overseas build containing it is released, decrypt that build's language tables and run `m9a-sync --lang-dir <new-lang-dir>` to promote it to a five-language mapping automatically — no manual translation needed.
 
 ## Status
 
