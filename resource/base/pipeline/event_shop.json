@@ -288,8 +288,8 @@
         }
     },
     "EventShopNewItem": {
-        "desc": "NEW ITEM 套装展示页（「获得XX组合」）：点卡下空白处，进入普通获得物品页；多页时最多连点 5 次",
-        "max_hit": 5,
+        "desc": "NEW ITEM 套装展示页（「获得XX组合」）：点卡下空白处，进入普通获得物品页；本次任务累计最多处理 10 次展示页",
+        "max_hit": 10,
         "recognition": {
             "type": "OCR",
             "param": {
