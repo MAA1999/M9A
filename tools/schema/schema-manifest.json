@@ -9,7 +9,7 @@
             "path": "tools/schema/interface.schema.json",
             "upstreamPath": "tools/interface.schema.json",
             "url": "https://raw.githubusercontent.com/MaaXYZ/MaaFramework/main/tools/interface.schema.json",
-            "sha256": "24bd78b1b3193733d0351a974c5524a5e34abd4c071468c0a2d4e5c0d7d2d95c"
+            "sha256": "b2cafd958567f56042de24bc96a6d6e6f9856295d2a517adb9b847af7273f1e8"
         },
         {
             "path": "tools/schema/interface_import.schema.json",
