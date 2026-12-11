@@ -11,7 +11,7 @@ description: >-
 
 ## 中英双语同步
 
-`docs/zh_cn/**` 与 `docs/en_us/**` 按相同路径一一对应，都由人工维护，没有自动翻译。
+`docs/zh_cn/**` 与 `docs/en_us/**` 原则上按相同路径一一对应，都由人工维护，没有自动翻译。少数文档暂无英文版（如 `protocol/auto-promotion.md`），新增或修改时按需补齐。
 
 - 新增、修改、删除文档时，在同一个改动里把中英文两份都改好；错字、链接、格式这类小改也一样。
 - 根目录 `README.md` 与 `README.en.md` 同理。
@@ -33,7 +33,7 @@ icon: mdi:format-align-left
 
 ## VuePress Theme Plume 语法
 
-文档由 [VuePress Theme Plume](https://theme-plume.vuejs.press) 构建，完整写法见 [文档编写](../develop/doc.md)。
+文档由 [VuePress Theme Plume](https://theme-plume.vuejs.press) 构建，完整写法见 [文档编写](../../../docs/zh_cn/develop/doc.md)（英文版 [Documentation Writing](../../../docs/en_us/develop/doc.md)）。
 
 - 提示框用容器 `::: note|info|tip|warning|caution|details`，用 `:::` 闭合；容器尽量不互相嵌套。
 - 选项卡用 `::: tabs` + `@tab 标题`；文件树用 `::: file-tree`。
@@ -67,7 +67,7 @@ icon: mdi:format-align-left
 
 ## 提交
 
-文档改动的提交用 `docs:`；skill 与 AI 提示词用 `ai:`（与 `.github/cliff.toml` 的分组对齐）。
+文档改动的提交用 `docs:`；skill 与 AI 提示词用 `chore:`（`.github/cliff.toml` 目前没有单独的 `ai` 分组，写 `ai:` 会落进自动生成的 `Ai` 小节）。
 
 ## 编写 skill
 
