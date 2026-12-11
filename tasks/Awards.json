@@ -105,20 +105,20 @@
             "label": "$Option.Awards.WeeklyDevelopingJar",
             "cases": [
                 {
-                    "name": "No",
-                    "pipeline_override": {
-                        "WeeklyAwardsCompleted": {
-                            "enabled": false
-                        }
-                    }
-                },
-                {
                     "name": "Yes",
                     "pipeline_override": {
                         "ShowFlag": {
                             "next": [
                                 "DevelopmentTank"
                             ]
+                        }
+                    }
+                },
+                {
+                    "name": "No",
+                    "pipeline_override": {
+                        "WeeklyAwardsCompleted": {
+                            "enabled": false
                         }
                     }
                 }
