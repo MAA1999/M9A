@@ -24,10 +24,13 @@ Collect wasteland production, including the following options:
 
 ## Daily Psychube (Will Analysis)
 
-Farm daily free Will Analysis attempts, including the following options:
+Farm Will Analysis 07 — defaults to daily free attempts only, with options to drain stamina or run a custom battle count:
 
-- **Double Analysis Bonus Battle**: Use stamina for combat when double analysis bonus is available
-- **Consume Candy**: Automatically use psychube candy
+- **Farming Mode**:
+    - **Daily Free Only** (default): Runs only the 2 daily free attempts; enable **Double Analysis Bonus Battle** to also spend stamina on bonus attempts when active
+    - **Drain Stamina**: Farms Will Analysis 07 until stamina runs out (consumes any remaining daily free attempts first)
+    - **Custom Count**: Specify **Combat Count** for the total number of Will Analysis 07 battles to run (remaining daily free attempts count toward the total before spending stamina)
+- **Consume Candy**: Automatically use candy to restore stamina across the farming modes above
 
 ## Smart Balanced Material Farming
 

@@ -8,14 +8,18 @@ from maa.define import OCRResult, RecognitionDetail, RecognitionResult, Rect
 
 import agent.custom.action.combat as combat_module
 from agent.custom.action.combat import (
+    _PSYCHUBE_DAILY_FREE_LIMIT,
     RecordNoFreePsychube,
     SelectChapter,
     SelectCombatStage,
     SSReopenReplay,
     StartReplayCandyRoute,
+    TargetCountAbort,
     TargetCountCandyRoute,
     TargetCountDetermine,
     TargetCountEatCandy,
+    TargetCountFinish,
+    TargetCountInit,
     TargetCountProgress,
     TargetCountSelectTimes,
     _TargetCountPage,
@@ -178,6 +182,8 @@ def _reset_target_count_state(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setattr(_TargetCountState, "candy_attempts", 0)
     monkeypatch.setattr(_TargetCountState, "free_used", False)
     monkeypatch.setattr(_TargetCountState, "candy_page_hits", 0)
+    monkeypatch.setattr(_TargetCountState, "psychube_free_cap", _PSYCHUBE_DAILY_FREE_LIMIT)
+    monkeypatch.setattr(SelectCombatStage, "stage", None)
 
 
 def test_calculate_available_count_distinguishes_zero_and_invalid_values() -> None:
@@ -599,8 +605,55 @@ def test_determine_psychube_keeps_fixed_times_when_free_attempts_remain(
 
     assert result.success
     assert context.override == ("TargetCountDetermine", ["TargetCountOpenPanel"])
-    assert _TargetCountState.current_times == 4
+    assert _TargetCountState.current_times == 2
     assert context.calls == []
+
+
+def test_determine_psychube_respects_custom_target_count_smaller_than_free_cap(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    _reset_target_count_state(monkeypatch)
+    monkeypatch.setattr(SelectCombatStage, "stage", "Psychube-07")
+    monkeypatch.setattr(_TargetCountState, "target_count", 1)
+    context = _RecognitionContext({})
+
+    result = TargetCountDetermine().run(context, None)  # type: ignore[arg-type]
+
+    assert result.success
+    assert context.override == ("TargetCountDetermine", ["TargetCountOpenPanel"])
+    assert _TargetCountState.current_times == 1
+    assert context.calls == []
+
+
+def test_progress_psychube_marks_free_used_after_two_runs(monkeypatch: pytest.MonkeyPatch) -> None:
+    _reset_target_count_state(monkeypatch)
+    monkeypatch.setattr(SelectCombatStage, "stage", "Psychube-07")
+    monkeypatch.setattr(_TargetCountState, "current_times", 2)
+    context = _RecognitionContext({})
+
+    result = TargetCountProgress().run(context, None)  # type: ignore[arg-type]
+
+    assert result.success
+    assert _TargetCountState.already_count == 2
+    assert _TargetCountState.free_used is True
+    assert context.override == ("TargetCountProgress", ["TargetCountDetermine"])
+
+
+def test_progress_psychube_marks_free_used_after_stepped_down_single_run(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    _reset_target_count_state(monkeypatch)
+    monkeypatch.setattr(SelectCombatStage, "stage", "Psychube-07")
+    monkeypatch.setattr(_TargetCountState, "psychube_free_cap", 1)
+    monkeypatch.setattr(_TargetCountState, "current_times", 1)
+    context = _RecognitionContext({})
+
+    result = TargetCountProgress().run(context, None)  # type: ignore[arg-type]
+
+    assert result.success
+    assert _TargetCountState.already_count == 1
+    assert _TargetCountState.free_used is True
+    assert context.override == ("TargetCountProgress", ["TargetCountDetermine"])
 
 
 def test_determine_psychube_uses_availability_when_free_used(monkeypatch: pytest.MonkeyPatch) -> None:
@@ -676,7 +729,8 @@ def test_determine_psychube_falls_back_to_fixed_times_when_unknown(monkeypatch: 
     assert _TargetCountState.current_times == 4
 
 
-def test_candy_route_finishes_when_eat_candy_disabled() -> None:
+def test_candy_route_finishes_when_eat_candy_disabled(monkeypatch: pytest.MonkeyPatch) -> None:
+    _reset_target_count_state(monkeypatch)
     context = _RouteContext(eat_candy_enabled=False)
 
     result = TargetCountCandyRoute().run(context, None)  # type: ignore[arg-type]
@@ -709,6 +763,49 @@ def test_candy_route_finishes_gracefully_on_repeated_candy_page(monkeypatch: pyt
     assert result.success
     assert context.tasks == ["QuitEatCandyPage"]
     assert context.override == ("TargetCountCandyPage", ["TargetCountFinish"])
+
+
+def test_candy_route_psychube_steps_down_and_retries_when_eat_candy_disabled(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    _reset_target_count_state(monkeypatch)
+    monkeypatch.setattr(SelectCombatStage, "stage", "Psychube-07")
+    monkeypatch.setattr(_TargetCountState, "current_times", 2)
+    context = _RouteContext(eat_candy_enabled=False)
+
+    first = TargetCountCandyRoute().run(context, None)  # type: ignore[arg-type]
+
+    assert first.success
+    assert _TargetCountState.psychube_free_cap == 1
+    assert _TargetCountState.free_used is False
+    assert context.tasks == ["QuitEatCandyPage"]
+    assert context.override == ("TargetCountCandyPage", ["TargetCountDetermine"])
+
+    # 降到 1 次后仍弹吃糖页且禁用吃糖，说明 1 次免费也没有且体力不足，直接收尾结束
+    monkeypatch.setattr(_TargetCountState, "current_times", 1)
+    second_context = _RouteContext(eat_candy_enabled=False)
+    second = TargetCountCandyRoute().run(second_context, None)  # type: ignore[arg-type]
+
+    assert second.success
+    assert second_context.tasks == ["QuitEatCandyPage"]
+    assert second_context.override == ("TargetCountCandyPage", ["TargetCountFinish"])
+
+
+def test_candy_route_psychube_steps_down_when_eat_candy_enabled(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    _reset_target_count_state(monkeypatch)
+    monkeypatch.setattr(SelectCombatStage, "stage", "Psychube-07")
+    monkeypatch.setattr(_TargetCountState, "current_times", 2)
+    context = _RouteContext(eat_candy_enabled=True)
+
+    result = TargetCountCandyRoute().run(context, None)  # type: ignore[arg-type]
+
+    assert result.success
+    assert _TargetCountState.psychube_free_cap == 1
+    assert _TargetCountState.free_used is False
+    assert context.tasks == []
+    assert context.override == ("TargetCountCandyPage", ["TargetCountEatCandy"])
 
 
 def test_start_replay_candy_route_ends_task_when_disabled() -> None:
@@ -785,3 +882,82 @@ def test_select_chapter_clicks_without_swiping_when_volume_card_is_visible(monke
 
     assert result.success
     assert "SwipeRightForChapter" not in context.tasks
+
+
+def test_target_count_finish_and_abort_reset_stage_context(monkeypatch: pytest.MonkeyPatch) -> None:
+    _reset_target_count_state(monkeypatch)
+    monkeypatch.setattr(SelectCombatStage, "stage", "Psychube-07")
+    monkeypatch.setattr(SelectCombatStage, "level", "Hard")
+    monkeypatch.setattr(SelectCombatStage, "mainStoryChapter", 2)
+    monkeypatch.setattr(_TargetCountState, "free_used", True)
+    monkeypatch.setattr(_TargetCountState, "candy_page_hits", 1)
+    monkeypatch.setattr(_TargetCountState, "psychube_free_cap", 1)
+
+    finish_result = TargetCountFinish().run(_ActionContext(task_failed=False), None)  # type: ignore[arg-type]
+
+    assert finish_result.success
+    assert SelectCombatStage.stage is None
+    assert SelectCombatStage.level is None
+    assert SelectCombatStage.mainStoryChapter is None
+    assert _TargetCountState.free_used is False
+    assert _TargetCountState.candy_page_hits == 0
+    assert _TargetCountState.psychube_free_cap == _PSYCHUBE_DAILY_FREE_LIMIT
+
+    monkeypatch.setattr(SelectCombatStage, "stage", "Psychube-07")
+    monkeypatch.setattr(_TargetCountState, "free_used", True)
+    monkeypatch.setattr(_TargetCountState, "psychube_free_cap", 1)
+
+    abort_result = TargetCountAbort().run(_ActionContext(task_failed=False), None)  # type: ignore[arg-type]
+
+    assert not abort_result.success
+    assert SelectCombatStage.stage is None
+    assert _TargetCountState.free_used is False
+    assert _TargetCountState.psychube_free_cap == _PSYCHUBE_DAILY_FREE_LIMIT
+
+
+def test_target_count_init_preserves_stage_and_free_used(monkeypatch: pytest.MonkeyPatch) -> None:
+    _reset_target_count_state(monkeypatch)
+    monkeypatch.setattr(SelectCombatStage, "stage", "Psychube-07")
+    monkeypatch.setattr(_TargetCountState, "free_used", True)
+    monkeypatch.setattr(_TargetCountState, "candy_page_hits", 2)
+    monkeypatch.setattr(_TargetCountState, "psychube_free_cap", 1)
+    argv = SimpleNamespace(custom_action_param='{"target_count": 6}')
+
+    result = TargetCountInit().run(_ActionContext(task_failed=False), argv)  # type: ignore[arg-type]
+
+    assert result.success
+    assert SelectCombatStage.stage == "Psychube-07"
+    assert _TargetCountState.free_used is True
+    assert _TargetCountState.target_count == 6
+    assert _TargetCountState.candy_page_hits == 0
+    assert _TargetCountState.psychube_free_cap == _PSYCHUBE_DAILY_FREE_LIMIT
+
+
+def test_psychube_task_schema_and_farming_mode_overrides() -> None:
+    data = json.loads(Path("tasks/Psychube.json").read_text(encoding="utf-8"))
+    task = data["task"][0]
+    assert task["name"] == "每日心相（意志解析）"
+    assert task["option"][0] == "意志解析刷取模式"
+
+    mode_option = data["option"]["意志解析刷取模式"]
+    cases = {case["name"]: case for case in mode_option["cases"]}
+    assert mode_option["cases"][0]["name"] == "仅每日免费"
+    assert cases["仅每日免费"]["option"] == ["双重解析加成作战"]
+    assert cases["仅每日免费"]["pipeline_override"] == {}
+
+    drain = cases["清空体力"]["pipeline_override"]
+    assert drain["Psychube"] == {"next": ["Combat"]}
+    assert drain["SelectCombatStage"]["action"]["param"]["custom_action_param"]["stage"] == "Psychube-07"
+    assert drain["AllIn"]["action"]["param"]["custom_action_param"]["target_count"] == 114514
+
+    custom = cases["自定义次数"]
+    assert custom["option"] == ["意志解析作战次数"]
+    assert custom["pipeline_override"]["Psychube"] == {"next": ["Combat"]}
+    assert (
+        custom["pipeline_override"]["SelectCombatStage"]["action"]["param"]["custom_action_param"]["stage"]
+        == "Psychube-07"
+    )
+    count_option = data["option"]["意志解析作战次数"]
+    assert count_option["pipeline_override"]["AllIn"]["action"]["param"]["custom_action_param"]["target_count"] == (
+        "{作战次数}"
+    )
