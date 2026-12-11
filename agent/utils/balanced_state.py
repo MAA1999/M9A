@@ -2,7 +2,6 @@
 
 from __future__ import annotations
 
-import sys
 from collections.abc import Iterable
 from dataclasses import dataclass
 from pathlib import Path
@@ -160,32 +159,9 @@ def is_stage_unavailable(unavailable: Iterable[str], stage: str) -> bool:
 
 
 def account_bucket(data: dict[str, Any], account_id: str | None = None) -> dict[str, Any]:
-    """复用仓库快照的账号分桶逻辑，必要时就地建桶。"""
+    """取账号桶，必要时就地建桶。"""
     key = normalize_account_id(account_id) or DEFAULT_ACCOUNT_KEY
-    if STATE_KEY not in data:
-        # 旧格式的根级记录无 UID 归属，直接丢弃。
-        data.clear()
-        data[STATE_KEY] = {}
     return get_account_bucket(data, STATE_KEY, key)
-
-
-def current_uid() -> str:
-    """读取 `RecordID` 缓存中的 UID，缓存为空时返回空串。"""
-    # 通过任一已加载的模块名取缓存，避免重复注册动作。
-    for name in (
-        "agent.custom.action.record_id",
-        "custom.action.record_id",
-    ):
-        module = sys.modules.get(name)
-        if module is None:
-            continue
-        record_id = getattr(module, "RecordID", None)
-        if record_id is None:
-            continue
-        uid = str(record_id.current_account_id() or "").strip()
-        if uid:
-            return uid
-    return ""
 
 
 def unavailable_stages(account_id: str | None = None) -> set[str]:

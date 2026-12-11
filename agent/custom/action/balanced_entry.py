@@ -10,11 +10,9 @@ from maa.agent.agent_server import AgentServer
 from maa.context import Context
 from maa.custom_action import CustomAction
 from utils import logger
-from utils.balanced_state import (
-    STAGE_TEXT_ROI,
-    current_uid,
-    is_task_skipped,
-)
+from utils.balanced_state import STAGE_TEXT_ROI, is_task_skipped
+
+from .record_id import RecordID
 
 # pipeline 节点名
 ENTRY_NODE = "BF_Entry"
@@ -28,6 +26,11 @@ HOME_ENTRY = "NavigateHome"
 # 指向 `StageLookupTimeout`，其它作战任务保持原版行为。
 SCAN_TAIL_LEFT_NODE = "SwipeLeftForStageList"
 SCAN_TAIL_RIGHT_NODE = "SwipeRightForStageList"
+
+
+def current_uid() -> str:
+    """当前缓存的游戏内 UID（`RecordId` 未跑过时为空）。"""
+    return RecordID.current_account_id()
 
 
 @AgentServer.custom_action("BalancedTaskEntry")

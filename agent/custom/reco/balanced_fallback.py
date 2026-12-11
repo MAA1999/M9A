@@ -2,8 +2,6 @@
 
 from __future__ import annotations
 
-from typing import Any
-
 from maa.agent.agent_server import AgentServer
 from maa.context import Context
 from maa.custom_recognition import CustomRecognition
@@ -11,22 +9,7 @@ from maa.define import RectType
 from utils.balanced_state import STAGE_TEXT_ROI
 from utils.logger import logger
 
-
-def _planner() -> Any:
-    """按两个导入名复用已加载的 planner，避免状态分叉和重复注册。"""
-    import sys
-
-    for name in (
-        "custom.action.balanced_fallback",
-        "agent.custom.action.balanced_fallback",
-    ):
-        module = sys.modules.get(name)
-        if module is not None:
-            return module.planner()
-
-    from custom.action.balanced_fallback import planner as _p
-
-    return _p()
+from ..action.balanced_fallback import planner
 
 
 @AgentServer.custom_recognition("StageLookupBudget")
@@ -38,7 +21,7 @@ class StageLookupBudget(CustomRecognition):
         context: Context,
         argv: CustomRecognition.AnalyzeArg,
     ) -> CustomRecognition.AnalyzeResult | RectType | None:
-        state = _planner()
+        state = planner()
         if not state.active:
             return None
 
@@ -74,7 +57,7 @@ class StageLookupFarLeft(CustomRecognition):
         context: Context,
         argv: CustomRecognition.AnalyzeArg,
     ) -> CustomRecognition.AnalyzeResult | RectType | None:
-        state = _planner()
+        state = planner()
         if not state.active:
             return None
 

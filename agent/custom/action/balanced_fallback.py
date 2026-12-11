@@ -23,7 +23,6 @@ from utils.balanced_state import (
     unavailable_stages,
 )
 from utils.material_catalog import MaterialEntry
-from utils.params import parse_params
 
 # 单关搜索总预算（毫秒），从开始选关时计时。
 LOOKUP_BUDGET_MS = 120_000
@@ -143,7 +142,6 @@ class BalancedFallback:
 
         self.current_stage: str = ""
         """当前正在寻找的关卡（超时时记录它）。"""
-        self.retried_blank_lookup = False
 
         self.lookup_started_at: float = 0.0
         """本次选关寻找的开始时刻（用于总预算）。"""
@@ -170,15 +168,8 @@ class BalancedFallback:
         self.swipe_count = 0
         self.reached_far_left = False
 
-    def begin(
-        self,
-        materials: Sequence[MaterialCandidate],
-        *,
-        account_id: str | None = None,
-    ) -> None:
+    def begin(self, materials: Sequence[MaterialCandidate]) -> None:
         """开始本轮遍历，保留 `failed_stages` 供本任务后续规划过滤。"""
-        if account_id is not None:
-            self.account_id = account_id
         self.materials = list(materials)
         self.current_index = 0
         self.candidate_index = 0
@@ -189,10 +180,9 @@ class BalancedFallback:
         self.swipe_count = 0
         self.reached_far_left = False
 
-    def begin_stage_lookup(self, stage: str, *, retry_after_blank: bool = False) -> None:
+    def begin_stage_lookup(self, stage: str) -> None:
         """为单次选关重置预算、计数和最左命中标记。"""
         self.current_stage = stage
-        self.retried_blank_lookup = retry_after_blank
         self.lookup_started_at = time.monotonic()
         self.swipe_count = 0
         self.reached_far_left = False
@@ -377,7 +367,6 @@ class StageLookupTimeout(CustomAction):
         argv: CustomAction.RunArg,
     ) -> CustomAction.RunResult:
 
-        parse_params(argv.custom_action_param)
         state = planner()
 
         if not state.active:
@@ -411,19 +400,9 @@ class StageLookupTimeout(CustomAction):
                 finish_planner()
                 return CustomAction.RunResult(success=False)
             if visible == "blank":
-                home = context.run_task(HOME_ENTRY)
-                if home is None or not home.status.succeeded or context.tasker.stopping:
-                    finish_planner()
-                    return CustomAction.RunResult(success=False)
-                if state.retried_blank_lookup:
-                    logger.warning(f"关卡 {stage} 两轮导航均连续三帧无数字，只跳过本次均衡任务")
-                    finish_planner()
-                    context.override_next(TIMEOUT_NODE, [])
-                else:
-                    logger.warning(f"关卡 {stage} 连续三帧无数字，从主页重新寻找同一关卡")
-                    state.begin_stage_lookup(stage, retry_after_blank=True)
-                    context.override_next(TIMEOUT_NODE, [COMBAT_ENTRY_NODE])
-                return CustomAction.RunResult(success=True)
+                logger.warning(f"关卡 {stage} 连续三帧无数字，无法确认，本次不记录不可用")
+                finish_planner()
+                return CustomAction.RunResult(success=False)
             if visible:
                 logger.warning(f"关卡 {stage} 仍未找到，但它此刻就在屏幕上（识别到目标），本次不记录不可用")
                 return CustomAction.RunResult(success=False)
@@ -506,7 +485,6 @@ class BalancedTaskSkip(CustomAction):
         argv: CustomAction.RunArg,
     ) -> CustomAction.RunResult:
 
-        parse_params(argv.custom_action_param)
         finish_planner()
         logger.info("本次任务结束")
         return CustomAction.RunResult(success=True)
