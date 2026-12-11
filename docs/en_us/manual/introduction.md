@@ -353,7 +353,7 @@ The first entry into the mode forces a tutorial. Finish it by hand once before u
 
 ### Character Upgrade (beta)
 
-Automatically upgrade the character (resonance + level) when entering the character detail page, until materials are insufficient or the cap (Insight 3 / Resonance 9) is reached, including the following options:
+Automatically upgrade the character (resonance + level) when entering the character detail page, until materials are insufficient or the cap (Insight 3 / Resonance 9) is reached. After each Insight breakthrough the character starts again at level 1 of the next Insight tier (Insight 1: 1→30, Insight 2: 1→40, ...); the task ends at 1/60 after the final breakthrough and does not keep leveling — that part is left to you. It includes the following options:
 
 - **Consume Candy**: Automatically use candy when stamina is insufficient
 
