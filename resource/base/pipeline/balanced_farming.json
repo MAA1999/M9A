@@ -8,19 +8,7 @@
             }
         },
         "next": [
-            "BF_Entry",
-            "BF_Plan"
-        ]
-    },
-    "BF_Entry": {
-        "desc": "均衡刷材料入口：确认游戏内 UID；读不到时照常刷取但不保存记录",
-        "action": {
-            "type": "Custom",
-            "param": {
-                "custom_action": "BalancedTaskEntry"
-            }
-        },
-        "next": [
+            "[JumpBack]ReturnMain",
             "BF_Plan"
         ]
     },

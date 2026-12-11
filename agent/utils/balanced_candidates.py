@@ -1,39 +1,17 @@
-"""均衡刷材料的关卡候选与按 UID 分桶的持久状态。"""
+"""均衡刷材料的关卡候选：从掉落索引反查同一材料的其他关卡。"""
 
 from __future__ import annotations
 
-from collections.abc import Iterable
 from dataclasses import dataclass
 from pathlib import Path
-from typing import Any
 
-from utils.account_store import (
-    DEFAULT_ACCOUNT_KEY,
-    config_read_path,
-    config_write_path,
-    get_account_bucket,
-    load_json_object,
-    normalize_account_id,
-    save_json_object,
-)
-from utils.logger import logger
+from utils.account_store import load_json_object
 from utils.runtime_paths import get_runtime_paths
 
-# 均衡刷材料的状态文件（与仓库快照同目录）
-BALANCED_STATE_REL_PATH = "config/balanced_state.json"
-# 账号桶在文件里的键名
-STATE_KEY = "accounts"
-# 时间戳格式（与 warehouse_snapshot.SNAPSHOT_TS_FORMAT 保持一致）
-TS_FORMAT = "%Y-%m-%d %H:%M:%S"
-
-# 掉落索引（关卡→材料），反查「材料→关卡」用
 DROP_INDEX_REL_PATH = "data/combat/drop_index.json"
 
-# 难度后缀：E=厄险（对应材料的 level=Hard），G=故事（对应 level=Story）
+# 难度后缀：E=厄险（对应 level=Hard），G=故事（对应 level=Story）
 LEVEL_SUFFIX = {"Hard": "E", "Story": "G", "None": ""}
-
-# 找目标、判断最左和复核目标可见性共用扫描范围（1280x720 基准）。
-STAGE_TEXT_ROI: tuple[int, int, int, int] = (0, 520, 1280, 108)
 
 _RESOURCE_CHAPTER = 9999
 
@@ -43,20 +21,15 @@ class StageCandidate:
     """一个可掉落某材料的关卡候选。"""
 
     stage: str
-    """关卡代码，形如 `7-26`（主线）或 `MA-06`（资源族）。"""
-
     level: str
-    """难度：`Hard` / `Story` / `None`。"""
-
     order: tuple[int, int]
-    """数字顺序键（章节号, 关卡号）。"""
 
     def __str__(self) -> str:
         return f"{self.stage} {self.level}"
 
 
 def parse_stage_order(stage: str) -> tuple[int, int]:
-    """解析关卡的数字顺序键，资源族关卡用固定值代替章节号。"""
+    """解析关卡的数字顺序键；资源族关卡用固定章节号。"""
     parts = stage.split("-")
     if len(parts) < 2:
         return (_RESOURCE_CHAPTER, 0)
@@ -133,17 +106,15 @@ def candidates_for_material(
     return head + rest
 
 
-def is_stage_unavailable(unavailable: Iterable[str], stage: str) -> bool:
-    """主线记录覆盖同关及数字顺序更晚的主线关卡，资源族只按代码精确匹配。"""
+def is_stage_unavailable(failed: set[str], stage: str) -> bool:
+    """同一章节里已确认不可用的关卡，连同编号更大的关卡一起跳过；资源族只按代码精确匹配。"""
     parts = stage.split("-")
     if len(parts) < 2 or not parts[0].isdigit() or not parts[1].isdigit():
-        return stage in set(unavailable)
+        return stage in failed
 
     chapter = int(parts[0])
     stage_no = int(parts[1])
-    recorded_set = set(unavailable)
-
-    for recorded in recorded_set:
+    for recorded in failed:
         rec_parts = str(recorded).split("-")
         if len(rec_parts) < 2 or not rec_parts[0].isdigit() or not rec_parts[1].isdigit():
             if recorded == stage:
@@ -151,62 +122,6 @@ def is_stage_unavailable(unavailable: Iterable[str], stage: str) -> bool:
             continue
         rec_chapter = int(rec_parts[0])
         rec_no = int(rec_parts[1])
-        if chapter > rec_chapter:
-            return True
-        if chapter == rec_chapter and stage_no >= rec_no:
+        if chapter > rec_chapter or (chapter == rec_chapter and stage_no >= rec_no):
             return True
     return False
-
-
-def account_bucket(data: dict[str, Any], account_id: str | None = None) -> dict[str, Any]:
-    """取账号桶，必要时就地建桶。"""
-    key = normalize_account_id(account_id) or DEFAULT_ACCOUNT_KEY
-    return get_account_bucket(data, STATE_KEY, key)
-
-
-def unavailable_stages(account_id: str | None = None) -> set[str]:
-    """查询账号已记录的不可用关卡，UID 为空时返回空集。"""
-    if not normalize_account_id(account_id):
-        return set()
-    data = load_json_object(config_read_path(BALANCED_STATE_REL_PATH), {})
-    bucket = account_bucket(data, account_id)
-    raw = bucket.get("unavailable")
-    if not isinstance(raw, dict):
-        return set()
-    return {str(key) for key in raw}
-
-
-def record_unavailable(account_id: str | None, stage: str, *, now: str | None = None) -> bool:
-    """记录不可用关卡并返回是否成功落盘，UID 为空时仅由调用方在内存记录。"""
-    if not normalize_account_id(account_id):
-        logger.debug(f"账号未知，不写入关卡记录 {stage}（只记在本次运行内存）")
-        return False
-
-    data = load_json_object(config_read_path(BALANCED_STATE_REL_PATH), {})
-    bucket = account_bucket(data, account_id)
-    raw = bucket.get("unavailable")
-    if not isinstance(raw, dict):
-        raw = {}
-        bucket["unavailable"] = raw
-    stamp = now or _now_str()
-    raw[str(stage)] = stamp
-    bucket["updated_at"] = stamp
-    try:
-        save_json_object(config_write_path(BALANCED_STATE_REL_PATH), data)
-    except OSError:
-        return False
-    return True
-
-
-def format_unavailable_summary(stages: Iterable[str]) -> str:
-    """把不可用关卡格式化成一行日志。"""
-    items = sorted(stages)
-    if not items:
-        return "（尚无记录）"
-    return "、".join(items)
-
-
-def _now_str() -> str:
-    from datetime import datetime
-
-    return datetime.now().strftime(TS_FORMAT)

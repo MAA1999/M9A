@@ -13,12 +13,6 @@ from utils.runtime_paths import get_runtime_paths
 
 from .balanced_fallback import build_material_candidates, finish_planner, planner
 
-# 本模块要跳转的 pipeline 节点（名字与 resource/base/pipeline/balanced_farming.json 一致）
-ANALYZE_NODE = "BF_Analyze"
-SELECT_STAGE_NODE = "SelectCombatStage"
-# 回主界面：统一返程链（general.json），与 balanced_fallback 用同一个
-HOME_ENTRY = "NavigateHome"
-
 
 def balanced_candidates(catalog: Mapping[str, MaterialEntry]) -> dict[str, MaterialEntry]:
     """旧「均衡取最少」流程（`BalancedFarmingAnalyze`）的候选材料。
@@ -121,53 +115,29 @@ class BalancedFarmingAnalyze(CustomAction):
         summary = ", ".join(f"{materials[item_id].name}x{counts[item_id]}" for item_id in sorted(counts))
         logger.info(f"仓库材料数量: {summary}")
 
-        target_id = min(sorted(counts), key=lambda item_id: counts[item_id])
-        target: MaterialEntry = materials[target_id]
-
-        # 只有读到数量的材料参与顺延。
         candidates = build_material_candidates(materials, counts)
-        planner().begin(candidates)
-        # 跨材料检查全部候选，以免单个材料耗尽时停用任务。
-        target_candidate = planner().next_available_candidate()
-        active_material = planner().current_material()
-        if active_material is not None:
-            target = active_material.entry
-            target_id = active_material.entry.item_id
+        state = planner()
+        state.begin(candidates)
+        candidate = state.next_available_candidate()
+        material = state.current_material()
+        if candidate is None or material is None:
+            logger.error("没有任何可用的候选关卡，终止任务")
+            finish_planner()
+            return CustomAction.RunResult(success=False)
 
-        # 日志使用 planner 实际选中的材料和关卡。
-        if target_candidate is not None and active_material is not None:
-            registered = f"{target.stage.code} {target.level}"
-            actual = f"{target_candidate.stage} {target_candidate.level}"
-            pick = "数量最少的材料" if target_id == min(sorted(counts), key=lambda k: counts[k]) else "顺延到的材料"
-            if actual != registered:
-                logger.info(
-                    f"{pick}: {target.name}({counts[target_id]})，登记关卡 {registered} 不可用，顺延到 {actual}"
-                )
-            else:
-                logger.info(f"{pick}: {target.name}({counts[target_id]})，目标关卡: {actual}")
-
-        if target_candidate is None:
-            # 先从仓库返回主页，再结束本次任务。
-            detail = context.run_task(HOME_ENTRY)
-            if detail is None or detail.status.failed:
-                logger.error("结束均衡任务前未能回到主界面，本次按失败结束（避免把游戏留在仓库页）")
-                finish_planner()
-                return CustomAction.RunResult(success=False)
-
-            logger.warning("所有参与材料的候选关卡此前都被记录为不可用，结束本次均衡刷材料任务")
-            context.override_next(ANALYZE_NODE, [])
-            return CustomAction.RunResult(success=True)
-
+        state.current_stage = candidate.stage
+        logger.info(
+            f"刷取材料: {material.entry.name}({counts.get(material.entry.item_id, 0)})，"
+            f"目标关卡: {candidate.stage} {candidate.level}"
+        )
         context.override_pipeline(
             {
                 "SelectCombatStage": {
-                    "action": {"param": {"custom_action_param": {"stage": target_candidate.stage}}},
-                    "attach": {"level": target_candidate.level},
+                    "action": {"param": {"custom_action_param": {"stage": candidate.stage}}},
+                    "attach": {"level": candidate.level},
                 }
             }
         )
-        planner().begin_stage_lookup(target_candidate.stage)
-
         return CustomAction.RunResult(success=True)
 
     def _recognize_item(self, context: Context, img: Any, item_id: str, name: str = "") -> tuple[bool, int | None]:

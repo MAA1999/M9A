@@ -77,8 +77,7 @@
                 "CUB_StartAllIn",
                 "WarehouseInventoryScan",
                 "ArtOfIlluminationScratch",
-                "BalancedTaskEntry",
-                "StageLookupTimeout"
+                "StageNotFound"
             ]
         }
     },
@@ -306,10 +305,7 @@
             "$ref": "#/$defs/ArtOfIlluminationScratch"
         },
         {
-            "$ref": "#/$defs/BalancedTaskEntry"
-        },
-        {
-            "$ref": "#/$defs/StageLookupTimeout"
+            "$ref": "#/$defs/StageNotFound"
         }
     ],
     "$defs": {
@@ -1455,19 +1451,11 @@
                 }
             }
         },
-        "BalancedTaskEntry": {
+        "StageNotFound": {
             "properties": {
                 "custom_action": {
-                    "const": "BalancedTaskEntry",
-                    "description": "均衡刷材料入口：确认游戏内 UID 后检查停用标记，已停用则跳过本任务；UID 未知时照常刷取但不保存记录"
-                }
-            }
-        },
-        "StageLookupTimeout": {
-            "properties": {
-                "custom_action": {
-                    "const": "StageLookupTimeout",
-                    "description": "寻找目标关卡超时：记录该关不可用并顺延到下一个候选"
+                    "const": "StageNotFound",
+                    "description": "扫描轮数用尽仍没找到目标关卡：记录该关不可用并换下一个候选"
                 }
             }
         }

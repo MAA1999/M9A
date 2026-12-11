@@ -693,8 +693,6 @@
         "max_hit": 30,
         "next": [
             "TargetStageName",
-            // 均衡入口启用；最左命中后直接进入 StageLookupTimeout。
-            "StageLookupFarLeft",
             "TheFarLeftOfStageList",
             "SwipeLeftForStageList"
         ]
@@ -797,14 +795,12 @@
             }
         },
         "post_delay": 0,
-        // SwipeLeftAndFindStage 的 max_hit 用尽后，本节点的 next 不再命中：2s 内没有命中
-        // 即判定“关卡列表里没有目标关卡”，任务以失败收场（issue #990）。
-        // 不给 on_error 兜底：静默回主界面会被当成正常结束。
+        // SwipeLeftAndFindStage 的 max_hit 用尽后本节点被跳过，同列表里的 StageNotFound
+        // 立即命中（仅均衡任务启用），由它记录并换下一个候选。其他任务里该节点 disabled。
         "timeout": 2000,
-        // 均衡入口单独启用总预算识别并覆盖此共享节点的 on_error。
         "next": [
-            "StageLookupBudget",
-            "SwipeLeftAndFindStage"
+            "SwipeLeftAndFindStage",
+            "StageNotFound"
         ],
         "focus": {
             "Node.PipelineNode.Failed": "$Focus.Combat.StageNotFound"
@@ -844,12 +840,11 @@
                 ]
             }
         },
-        // 见 SwipeLeftForStageList：右向扫完后 2s 无命中即失败并报错，不静默回主界面。
+        // 同 SwipeLeftForStageList：扫描轮数用尽后由 StageNotFound 接管。
         "timeout": 2000,
-        // 同 SwipeLeftForStageList，由均衡入口配置预算识别与 on_error。
         "next": [
-            "StageLookupBudget",
-            "SwipeRightAndFindStage"
+            "SwipeRightAndFindStage",
+            "StageNotFound"
         ],
         "focus": {
             "Node.PipelineNode.Failed": "$Focus.Combat.StageNotFound"
