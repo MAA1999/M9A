@@ -45,23 +45,3 @@ jobs:
             git push
             echo "changed=true" >> "$GITHUB_OUTPUT"
           fi
-
-      # GITHUB_TOKEN 产生的 push 不会触发其它 workflow，
-      # 因此这里显式向 M9A-API 发送 repository_dispatch 触发数据同步。
-      - name: Trigger M9A-API Sync
-        if: steps.commit.outputs.changed == 'true'
-        uses: actions/github-script@v9
-        with:
-          github-token: ${{ secrets.DISPATCH_TOKEN }}
-          script: |
-            await github.rest.repos.createDispatchEvent({
-              owner: 'MAA1999',
-              repo: 'M9A-API',
-              event_type: 'sync-resource-data',
-              client_payload: {
-                source_repo: context.repo.repo,
-                source_ref: context.ref,
-                triggered_by: context.actor
-              }
-            });
-            console.log('已触发 M9A-API 仓库的数据同步');
