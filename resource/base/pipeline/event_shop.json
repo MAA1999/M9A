@@ -425,7 +425,7 @@
             "type": "DoNothing"
         },
         "focus": {
-            "Node.PipelineNode.Succeeded": "$Focus.EventShop.Done"
+            "Node.Action.Succeeded": "$Focus.EventShop.Done"
         }
     }
 }
