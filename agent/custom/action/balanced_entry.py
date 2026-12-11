@@ -12,15 +12,12 @@ from maa.custom_action import CustomAction
 from utils import logger
 from utils.balanced_state import (
     STAGE_TEXT_ROI,
-    clear_all,
     current_uid,
     is_task_skipped,
 )
-from utils.params import parse_params
 
 # pipeline 节点名
 ENTRY_NODE = "BF_Entry"
-RESET_NODE = "BF_ResetRecords"
 SKIPPED_NODE = "BF_Skipped"
 PLAN_NODE = "BF_Plan"
 
@@ -33,42 +30,6 @@ SCAN_TAIL_LEFT_NODE = "SwipeLeftForStageList"
 SCAN_TAIL_RIGHT_NODE = "SwipeRightForStageList"
 
 
-def _bool_param(value: object, default: bool = False) -> bool:
-    """把 GUI 传下来的开关值解析成布尔（true/false/"true"/"1" 都认）。"""
-    if isinstance(value, bool):
-        return value
-    if value is None:
-        return default
-    if isinstance(value, (int, float)):
-        return bool(value)
-    return str(value).strip().lower() in ("1", "true", "yes", "on")
-
-
-@AgentServer.custom_action("BalancedResetRecords")
-class BalancedResetRecords(CustomAction):
-    """`reset_stage_records` 为真时，清空所有账号的关卡不可用记录与停用标记。"""
-
-    def run(
-        self,
-        context: Context,
-        argv: CustomAction.RunArg,
-    ) -> CustomAction.RunResult:
-
-        params = parse_params(argv.custom_action_param)
-        if not _bool_param(params.get("reset_stage_records")):
-            logger.debug("未勾选「重置全部记录」，保留已有的关卡记录与停用标记")
-            context.override_next(RESET_NODE, [ENTRY_NODE])
-            return CustomAction.RunResult(success=True)
-
-        if clear_all():
-            logger.info("已清空所有逻辑账号的关卡不可用记录与均衡停用标记")
-        else:
-            logger.error("清空关卡记录失败（文件不可写），记录与停用标记保持原样")
-            return CustomAction.RunResult(success=False)
-        context.override_next(RESET_NODE, [ENTRY_NODE])
-        return CustomAction.RunResult(success=True)
-
-
 @AgentServer.custom_action("BalancedTaskEntry")
 class BalancedTaskEntry(CustomAction):
     """确认游戏内 UID 后检查停用记录，再进入收尾或规划。"""
@@ -78,8 +39,6 @@ class BalancedTaskEntry(CustomAction):
         context: Context,
         argv: CustomAction.RunArg,
     ) -> CustomAction.RunResult:
-
-        parse_params(argv.custom_action_param)
 
         # 仅本任务启用自定义识别和扫描失败出口。目标、最左与落盘前复核共用 ROI。
         context.override_pipeline(

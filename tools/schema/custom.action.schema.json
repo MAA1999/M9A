@@ -77,7 +77,6 @@
                 "CUB_StartAllIn",
                 "WarehouseInventoryScan",
                 "ArtOfIlluminationScratch",
-                "BalancedResetRecords",
                 "BalancedTaskEntry",
                 "BalancedTaskSkip",
                 "StageLookupTimeout"
@@ -306,9 +305,6 @@
         },
         {
             "$ref": "#/$defs/ArtOfIlluminationScratch"
-        },
-        {
-            "$ref": "#/$defs/BalancedResetRecords"
         },
         {
             "$ref": "#/$defs/BalancedTaskEntry"
@@ -1460,14 +1456,6 @@
                 "custom_action": {
                     "const": "CCSticker",
                     "description": "翻斗棋：专属贴纸箱（点开箱子并把贴纸拖到空位）"
-                }
-            }
-        },
-        "BalancedResetRecords": {
-            "properties": {
-                "custom_action": {
-                    "const": "BalancedResetRecords",
-                    "description": "按 GUI「重置全部记录」清空所有逻辑账号的关卡不可用记录与均衡停用标记"
                 }
             }
         },

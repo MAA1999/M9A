@@ -110,11 +110,9 @@ def test_timeout_node_is_action(fallback: dict[str, Any]) -> None:
     assert node["action"]["param"]["custom_action"] == "StageLookupTimeout"
 
 
-def test_entry_order_reset_before_skip(balanced: dict[str, Any]) -> None:
-    assert balanced["BalancedFarming"]["next"][0] == "BF_ResetRecords"
-    assert balanced["BF_ResetRecords"]["next"] == ["BF_Entry"]
+def test_entry_wired_before_plan(balanced: dict[str, Any]) -> None:
+    assert balanced["BalancedFarming"]["next"][0] == "BF_Entry"
     assert balanced["BF_Entry"]["action"]["param"]["custom_action"] == "BalancedTaskEntry"
-    assert balanced["BF_ResetRecords"]["action"]["param"]["custom_action"] == "BalancedResetRecords"
 
 
 def test_skip_node_does_not_navigate(balanced: dict[str, Any]) -> None:
@@ -122,12 +120,6 @@ def test_skip_node_does_not_navigate(balanced: dict[str, Any]) -> None:
     assert node["action"]["type"] == "Custom"
     assert node["action"]["param"]["custom_action"] == "BalancedTaskSkip"
     assert node.get("next") == [], "跳过后不应再往下走"
-
-
-def test_reset_option_label_exists() -> None:
-    for locale in ("zh_cn.json", "en_us.json"):
-        text = (ROOT / "locales" / locale).read_text(encoding="utf-8")
-        assert "Option.BalancedFarming.ResetStageRecords" in text, f"{locale} 缺少重置选项的文案"
 
 
 def test_far_left_node_wired_before_original(combat: dict[str, Any]) -> None:

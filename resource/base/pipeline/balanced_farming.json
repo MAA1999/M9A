@@ -8,20 +8,8 @@
             }
         },
         "next": [
-            "BF_ResetRecords",
+            "BF_Entry",
             "BF_Plan"
-        ]
-    },
-    "BF_ResetRecords": {
-        "desc": "按 GUI「重置全部记录」选项清空所有逻辑账号的关卡不可用记录与均衡停用标记；清完进入入口检查（顺序保证已停用时仍能执行重置）",
-        "action": {
-            "type": "Custom",
-            "param": {
-                "custom_action": "BalancedResetRecords"
-            }
-        },
-        "next": [
-            "BF_Entry"
         ]
     },
     "BF_Entry": {

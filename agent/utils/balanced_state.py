@@ -249,16 +249,6 @@ def set_task_skipped(account_id: str | None, value: bool, *, now: str | None = N
     return True
 
 
-def clear_all() -> bool:
-    """清除所有账号的不可用记录与跳过标记，返回是否成功落盘。"""
-    data: dict[str, Any] = {STATE_KEY: {}}
-    try:
-        save_json_object(config_write_path(BALANCED_STATE_REL_PATH), data)
-    except OSError:
-        return False
-    return True
-
-
 def format_unavailable_summary(stages: Iterable[str]) -> str:
     """把不可用关卡格式化成一行日志。"""
     items = sorted(stages)
