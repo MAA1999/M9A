@@ -341,3 +341,11 @@ jobs:
           gh api --method POST "repos/$GITHUB_REPOSITORY/dispatches" \
             -f event_type=mirrorchyan-release-note \
             -f client_payload[tag]="$GITHUB_REF_NAME"
+
+      - name: Dispatch M9A-API release sync
+        env:
+          GH_TOKEN: ${{ secrets.DISPATCH_TOKEN }}
+        run: |
+          gh api --method POST "repos/MAA1999/M9A-API/dispatches" \
+            -f event_type=release-published \
+            -f client_payload[tag]="$GITHUB_REF_NAME"
