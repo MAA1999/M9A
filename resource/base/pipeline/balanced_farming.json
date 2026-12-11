@@ -13,7 +13,7 @@
         ]
     },
     "BF_Entry": {
-        "desc": "均衡刷材料入口：确认游戏内 UID 后检查停用标记，已停用则跳过本任务；UID 未知时照常刷取但不保存记录",
+        "desc": "均衡刷材料入口：确认游戏内 UID；读不到时照常刷取但不保存记录",
         "action": {
             "type": "Custom",
             "param": {
@@ -23,16 +23,6 @@
         "next": [
             "BF_Plan"
         ]
-    },
-    "BF_Skipped": {
-        "desc": "均衡刷材料跳过时的公共收尾，结束本次任务并继续后续任务",
-        "action": {
-            "type": "Custom",
-            "param": {
-                "custom_action": "BalancedTaskSkip"
-            }
-        },
-        "next": []
     },
     "BF_Plan": {
         "desc": "库存保持规划：读仓库快照与目标库存，决定刷取目标、刷新快照或退回原有流程",

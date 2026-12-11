@@ -163,7 +163,6 @@ _state = _PlanState()
 def reset_depot_state(context: Context | None = None) -> None:
     """退回默认均衡前清库存状态并还原覆盖。"""
     finish_planner()
-    planner().depot_mode = False
     _state.refreshed = False
     _state.refresh_warehouse = False
     _state.refresh_currency = False
@@ -1064,7 +1063,6 @@ class DepotMaintainPlan(CustomAction):
         if candidates:
             state.begin(candidates)
             # 仅检查正缺口材料，耗尽时不写账号级停用标记。
-            state.depot_mode = True
             for index, candidate in enumerate(candidates):
                 if candidate.entry.item_id == entry.item_id:
                     state.current_index = index

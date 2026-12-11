@@ -15,7 +15,6 @@ from .balanced_fallback import build_material_candidates, finish_planner, planne
 
 # 本模块要跳转的 pipeline 节点（名字与 resource/base/pipeline/balanced_farming.json 一致）
 ANALYZE_NODE = "BF_Analyze"
-SKIPPED_NODE = "BF_Skipped"
 SELECT_STAGE_NODE = "SelectCombatStage"
 # 回主界面：统一返程链（general.json），与 balanced_fallback 用同一个
 HOME_ENTRY = "NavigateHome"
@@ -148,22 +147,15 @@ class BalancedFarmingAnalyze(CustomAction):
                 logger.info(f"{pick}: {target.name}({counts[target_id]})，目标关卡: {actual}")
 
         if target_candidate is None:
-            # 先从仓库返回主页，成功后才写停用标记。BF_Skipped 不负责导航。
+            # 先从仓库返回主页，再结束本次任务。
             detail = context.run_task(HOME_ENTRY)
             if detail is None or detail.status.failed:
-                logger.error("跳过均衡任务前未能回到主界面，本次按失败结束（避免把游戏留在仓库页）")
+                logger.error("结束均衡任务前未能回到主界面，本次按失败结束（避免把游戏留在仓库页）")
                 finish_planner()
                 return CustomAction.RunResult(success=False)
 
-            logger.warning("所有参与材料的候选关卡此前都被记录为不可用，结束本任务")
-            outcome = planner().persist_skip_flag()
-            if outcome == "saved":
-                logger.warning("已标记「跳过均衡刷材料任务」，下次运行直接跳过")
-            elif outcome == "memory_only":
-                logger.warning("本次未保存停用标记，下次运行会重新尝试")
-            else:
-                logger.error("停用标记保存失败，下次运行不会自动跳过")
-            context.override_next(ANALYZE_NODE, [SKIPPED_NODE])
+            logger.warning("所有参与材料的候选关卡此前都被记录为不可用，结束本次均衡刷材料任务")
+            context.override_next(ANALYZE_NODE, [])
             return CustomAction.RunResult(success=True)
 
         context.override_pipeline(

@@ -25,8 +25,6 @@ from agent.utils.balanced_state import (
     StageCandidate,
     candidates_for_material,
     is_stage_unavailable,
-    is_task_skipped,
-    set_task_skipped,
     unavailable_stages,
 )
 from agent.utils.material_catalog import MaterialEntry, parse_stage_code
@@ -272,19 +270,6 @@ def test_finish_planner_clears_active_state(tmp_path: Path) -> None:
     assert state.budget_exceeded() is False
 
 
-def test_entry_skips_when_cached_uid_is_marked(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
-    set_task_skipped(TEST_UID, True)
-
-    context = _FakeContext()
-    monkeypatch.setattr(balanced_entry, "current_uid", lambda: TEST_UID)
-
-    result = balanced_entry.BalancedTaskEntry().run(context, _FAKE_ARGV)
-
-    assert result.success is True
-    assert context.next_overrides[-1][1] == ["BF_Skipped"]
-    assert context.run_tasks == [], "缓存已有 UID 时不应额外回主页"
-
-
 def test_entry_navigates_once_to_read_uid(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
     cache = [""]
     tasks: list[str] = []
@@ -364,7 +349,6 @@ def test_timeout_clears_planner_when_home_fails(tmp_path: Path) -> None:
 
     assert result.success is False, "回不了主页就该按失败结束"
     assert planner().active is False, "异常退出前必须清掉 planner 状态"
-    assert not is_task_skipped(TEST_UID), "回主页失败不能给账号写入停用标记"
 
 
 class _TextResult:

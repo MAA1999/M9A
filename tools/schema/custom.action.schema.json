@@ -78,7 +78,6 @@
                 "WarehouseInventoryScan",
                 "ArtOfIlluminationScratch",
                 "BalancedTaskEntry",
-                "BalancedTaskSkip",
                 "StageLookupTimeout"
             ]
         }
@@ -308,9 +307,6 @@
         },
         {
             "$ref": "#/$defs/BalancedTaskEntry"
-        },
-        {
-            "$ref": "#/$defs/BalancedTaskSkip"
         },
         {
             "$ref": "#/$defs/StageLookupTimeout"
@@ -1464,14 +1460,6 @@
                 "custom_action": {
                     "const": "BalancedTaskEntry",
                     "description": "均衡刷材料入口：确认游戏内 UID 后检查停用标记，已停用则跳过本任务；UID 未知时照常刷取但不保存记录"
-                }
-            }
-        },
-        "BalancedTaskSkip": {
-            "properties": {
-                "custom_action": {
-                    "const": "BalancedTaskSkip",
-                    "description": "均衡刷材料任务被标记停用时的收尾（不导航、不点选关卡）"
                 }
             }
         },

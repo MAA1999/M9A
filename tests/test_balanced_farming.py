@@ -238,15 +238,11 @@ def test_analyze_reads_shipped_catalog_without_name_field() -> None:
 
 
 @pytest.mark.parametrize("home_ok", [False, True])
-def test_analyze_exhausted_waits_for_home_before_persist(monkeypatch: pytest.MonkeyPatch, home_ok: bool) -> None:
+def test_analyze_exhausted_returns_home_before_finish(monkeypatch: pytest.MonkeyPatch, home_ok: bool) -> None:
     state = balanced_fallback.BalancedFallback()
     monkeypatch.setattr(balanced_fallback, "_planner", state)
     monkeypatch.setattr(state, "next_available_candidate", lambda: None)
     calls: list[str] = []
-
-    def persist() -> str:
-        calls.append("persist")
-        return "saved"
 
     class Context(_AnalyzeContext):
         def run_task(self, entry: str) -> SimpleNamespace:
@@ -257,9 +253,8 @@ def test_analyze_exhausted_waits_for_home_before_persist(monkeypatch: pytest.Mon
             assert node == "BF_Analyze"
             calls.extend(nodes)
 
-    monkeypatch.setattr(state, "persist_skip_flag", persist)
     result = _analyze().run(Context(), None)  # pyright: ignore[reportArgumentType]
     assert result.success == home_ok
-    assert calls == (["NavigateHome", "persist", "BF_Skipped"] if home_ok else ["NavigateHome"])
+    assert calls == ["NavigateHome"]
     if not home_ok:
         assert not state.active

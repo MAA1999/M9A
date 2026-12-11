@@ -198,33 +198,6 @@ def record_unavailable(account_id: str | None, stage: str, *, now: str | None = 
     return True
 
 
-def is_task_skipped(account_id: str | None = None) -> bool:
-    """查询账号的跳过标记，UID 为空时返回 `False`。"""
-    if not normalize_account_id(account_id):
-        return False
-    data = load_json_object(config_read_path(BALANCED_STATE_REL_PATH), {})
-    bucket = account_bucket(data, account_id)
-    return bool(bucket.get("skip_balanced"))
-
-
-def set_task_skipped(account_id: str | None, value: bool, *, now: str | None = None) -> bool:
-    """设置账号的跳过标记并返回是否成功落盘，UID 为空时返回 `False`。"""
-    if not normalize_account_id(account_id):
-        logger.debug("账号未知，不写入停用标记")
-        return False
-
-    data = load_json_object(config_read_path(BALANCED_STATE_REL_PATH), {})
-    bucket = account_bucket(data, account_id)
-    stamp = now or _now_str()
-    bucket["skip_balanced"] = bool(value)
-    bucket["updated_at"] = stamp
-    try:
-        save_json_object(config_write_path(BALANCED_STATE_REL_PATH), data)
-    except OSError:
-        return False
-    return True
-
-
 def format_unavailable_summary(stages: Iterable[str]) -> str:
     """把不可用关卡格式化成一行日志。"""
     items = sorted(stages)

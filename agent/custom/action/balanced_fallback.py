@@ -2,24 +2,19 @@
 
 from __future__ import annotations
 
-import re
 import time
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass, field
-from itertools import pairwise
-from typing import Literal
 
 from maa.agent.agent_server import AgentServer
 from maa.context import Context
 from maa.custom_action import CustomAction
 from utils import logger
 from utils.balanced_state import (
-    STAGE_TEXT_ROI,
     StageCandidate,
     candidates_for_material,
     is_stage_unavailable,
     record_unavailable,
-    set_task_skipped,
     unavailable_stages,
 )
 from utils.material_catalog import MaterialEntry
@@ -31,7 +26,6 @@ LOOKUP_BUDGET_MS = 120_000
 COMBAT_ENTRY_NODE = "Combat"
 SELECT_STAGE_NODE = "SelectCombatStage"
 TIMEOUT_NODE = "StageLookupTimeout"
-SKIPPED_NODE = "BF_Skipped"
 # 回主界面：统一返程链（general.json），末尾会读并缓存 UID
 HOME_ENTRY = "NavigateHome"
 
@@ -41,13 +35,8 @@ class MaterialCandidate:
     """一种参与本次均衡刷取的材料及其候选关卡。"""
 
     entry: MaterialEntry
-    """材料目录里的登记信息（关卡、难度、每局掉落等）。"""
-
     count: int
-    """仓库里的数量（决定「从少到多」的顺延顺序）。"""
-
     candidates: list[StageCandidate] = field(default_factory=list)
-    """候选关卡：原登记关卡优先，其余按数字 `(章节, 关卡)` 降序。"""
 
 
 def build_material_candidates(
@@ -117,47 +106,22 @@ class BalancedFallback:
 
     def __init__(self) -> None:
         self.account_id: str = ""
-        """入口确认的游戏 UID（来自 `RecordID` 缓存）；为空时仅使用任务内记录。"""
-
         self.active: bool = False
-        """本轮是否启用均衡顺延。"""
-
         self.materials: list[MaterialCandidate] = []
-        """参与本轮的材料：第 0 个是本次先刷的，其余按库存数量从少到多。"""
-
         self.current_index: int = 0
-        """外层遍历位置。"""
-
         self.candidate_index: int = 0
-        """内层遍历位置。"""
-
         self.failed_materials: set[str] = set()
-        """本轮已确认「全部候选不可用」的材料，不重复尝试。"""
-
         self.failed_stages: set[str] = set()
-        """本次任务确认不可用的关卡，包括未能持久保存的记录。"""
-
-        self.depot_mode: bool = False
-        """库存保持只检查部分材料，耗尽候选时不写账号级停用标记。"""
-
         self.current_stage: str = ""
-        """当前正在寻找的关卡（超时时记录它）。"""
-
         self.lookup_started_at: float = 0.0
-        """本次选关寻找的开始时刻（用于总预算）。"""
-
         self.swipe_count: int = 0
-        """本次选关触发预算检查的扫描次数，用于日志。"""
-
         self.reached_far_left: bool = False
-        """本次寻找命中过本章第一关后，才可以复核目标是否缺失。"""
 
     # ---------------------------------------------------------------- 生命周期
     def reset(self) -> None:
         """任务入口重置（每个任务各自一份）。"""
         self.account_id = ""
         self.active = False
-        self.depot_mode = False
         self.materials = []
         self.current_index = 0
         self.candidate_index = 0
@@ -272,20 +236,6 @@ class BalancedFallback:
         """按遍历顺序列出耗尽的材料，供库存保持增量汇总。"""
         return [material.entry.name for material in self.materials if material.entry.item_id in self.failed_materials]
 
-    def persist_skip_flag(self) -> str:
-        """返回 `saved`（已持久化）、`memory_only`（本次收尾）或 `failed`（写入失败）。"""
-        if self.depot_mode:
-            logger.info("库存保持的参与材料候选已用尽，本次结束；不写「跳过均衡刷材料任务」标记（其它材料可能仍可刷）")
-            return "memory_only"
-
-        if not self.account_id:
-            logger.warning("账号未知，停用标记不会保存 —— 下次运行会重新尝试")
-            return "memory_only"
-        if set_task_skipped(self.account_id, True):
-            return "saved"
-        logger.error("「跳过均衡刷材料任务」标记保存失败，下次运行不会自动跳过")
-        return "failed"
-
 
 # 模块级单例：一个任务一份，跨 pipeline 节点共享
 _planner = BalancedFallback()
@@ -307,54 +257,6 @@ def finish_planner() -> None:
     _planner.current_stage = ""
     _planner.lookup_started_at = 0.0
     _planner.swipe_count = 0
-
-
-def _target_visible_on_screen(context: Context, stage: str) -> bool | None | Literal["blank"]:
-    """用原图在共享 ROI 复核目标，只有明确缺失（`False`）才允许记录。
-
-    `True` 表示目标可见，`None` 表示无法确认，`blank` 表示连续三帧没有数字。
-    """
-    from maa.pipeline import JOCR, JRecognitionType
-    from utils.maa_types import ocr_text
-
-    for _ in range(3):
-        if context.tasker.stopping:
-            return None
-        capture = context.tasker.controller.post_screencap().wait()
-        if not capture.succeeded:
-            return None
-        detail = context.run_recognition_direct(
-            JRecognitionType.OCR, JOCR(roi=STAGE_TEXT_ROI, only_rec=False), capture.get()
-        )
-        if detail is None:
-            return None
-        texts = [getattr(result, "text", "") or "" for result in detail.all_results]
-        texts.append(ocr_text(detail))
-        if any(re.search(r"[0-9]", text) for text in texts):
-            return _match_stage_number(texts, stage)
-    return "blank"
-
-
-def _match_stage_number(texts: list[str], stage: str) -> bool | None:
-    number = stage.rsplit("-", 1)[-1]
-    if not number.isdigit():
-        return any(stage in text for text in texts)
-
-    expected = number.zfill(2)
-    ambiguous = False
-    for text in texts:
-        # 完整关卡名只取连字符右侧的序号，避免章节号被当成目标。
-        for digits in re.findall(r"(?:[0-9]+-)?([0-9]+)", text):
-            if len(digits) % 2:
-                ambiguous = True
-                continue
-            pairs = [digits[i : i + 2] for i in range(0, len(digits), 2)]
-            if any(int(right) != int(left) + 1 for left, right in pairwise(pairs)):
-                ambiguous = True
-                continue
-            if expected in pairs:
-                return True
-    return None if ambiguous else False
 
 
 @AgentServer.custom_action("StageLookupTimeout")
@@ -388,25 +290,6 @@ class StageLookupTimeout(CustomAction):
 
         stage = state.current_stage
         if stage:
-            # 最左命中仍可能漏掉同屏目标，落盘前独立复核。
-            try:
-                visible = _target_visible_on_screen(context, stage)
-            except Exception as exc:
-                logger.warning(f"关卡 {stage} 的可见性复核未完成：{exc}，不记录不可用")
-                finish_planner()
-                return CustomAction.RunResult(success=False)
-            if visible is None or context.tasker.stopping:
-                logger.warning(f"关卡 {stage} 的可见性无法确认，不记录不可用")
-                finish_planner()
-                return CustomAction.RunResult(success=False)
-            if visible == "blank":
-                logger.warning(f"关卡 {stage} 连续三帧无数字，无法确认，本次不记录不可用")
-                finish_planner()
-                return CustomAction.RunResult(success=False)
-            if visible:
-                logger.warning(f"关卡 {stage} 仍未找到，但它此刻就在屏幕上（识别到目标），本次不记录不可用")
-                return CustomAction.RunResult(success=False)
-
             logger.warning(
                 f"关卡 {stage} 找不到（已滑到本章第一关，共滑动 {state.swipe_count} 次），标记为不可用并顺延"
             )
@@ -415,24 +298,15 @@ class StageLookupTimeout(CustomAction):
         candidate = state.next_available_candidate()
 
         if candidate is None:
-            # 先从关卡页回主页，再写停用标记。已确认的关卡记录保留。
+            # 先从关卡页回主页，再结束本次任务。
             detail = context.run_task(HOME_ENTRY)
             if detail is None or detail.status.failed:
-                logger.error("跳过均衡任务前未能回到主界面，本次按失败结束（避免把游戏留在关卡列表页）")
+                logger.error("结束均衡任务前未能回到主界面，本次按失败结束（避免把游戏留在关卡列表页）")
                 finish_planner()
                 return CustomAction.RunResult(success=False)
 
-            names = state.failed_names()
-            outcome = state.persist_skip_flag()
-            if outcome == "saved":
-                logger.warning(
-                    f"所有参与材料的候选关卡都不可用（{names}），已标记「跳过均衡刷材料任务」，下次运行直接跳过"
-                )
-            elif outcome == "memory_only":
-                logger.warning(f"所有参与材料的候选关卡都不可用（{names}）。本次未保存停用标记，下次运行会重新尝试")
-            else:
-                logger.error(f"所有参与材料的候选关卡都不可用（{names}），但停用标记保存失败，下次运行不会自动跳过")
-            context.override_next(TIMEOUT_NODE, [SKIPPED_NODE])
+            logger.warning(f"所有参与材料的候选关卡都不可用（{state.failed_names()}），结束本次均衡刷材料任务")
+            context.override_next(TIMEOUT_NODE, [])
             return CustomAction.RunResult(success=True)
 
         material = state.current_material()
@@ -472,19 +346,4 @@ class StageLookupTimeout(CustomAction):
         )
         state.begin_stage_lookup(candidate.stage)
         context.override_next(TIMEOUT_NODE, [COMBAT_ENTRY_NODE])
-        return CustomAction.RunResult(success=True)
-
-
-@AgentServer.custom_action("BalancedTaskSkip")
-class BalancedTaskSkip(CustomAction):
-    """清理顺延状态并结束本次均衡刷材料任务。具体原因由进入收尾的分支记录。"""
-
-    def run(
-        self,
-        context: Context,
-        argv: CustomAction.RunArg,
-    ) -> CustomAction.RunResult:
-
-        finish_planner()
-        logger.info("本次任务结束")
         return CustomAction.RunResult(success=True)

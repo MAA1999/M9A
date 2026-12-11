@@ -115,13 +115,6 @@ def test_entry_wired_before_plan(balanced: dict[str, Any]) -> None:
     assert balanced["BF_Entry"]["action"]["param"]["custom_action"] == "BalancedTaskEntry"
 
 
-def test_skip_node_does_not_navigate(balanced: dict[str, Any]) -> None:
-    node = balanced["BF_Skipped"]
-    assert node["action"]["type"] == "Custom"
-    assert node["action"]["param"]["custom_action"] == "BalancedTaskSkip"
-    assert node.get("next") == [], "跳过后不应再往下走"
-
-
 def test_far_left_node_wired_before_original(combat: dict[str, Any]) -> None:
     nxt = combat["SwipeLeftAndFindStage"]["next"]
     assert "StageLookupFarLeft" in nxt

@@ -10,13 +10,12 @@ from maa.agent.agent_server import AgentServer
 from maa.context import Context
 from maa.custom_action import CustomAction
 from utils import logger
-from utils.balanced_state import STAGE_TEXT_ROI, is_task_skipped
+from utils.balanced_state import STAGE_TEXT_ROI
 
 from .record_id import RecordID
 
 # pipeline 节点名
 ENTRY_NODE = "BF_Entry"
-SKIPPED_NODE = "BF_Skipped"
 PLAN_NODE = "BF_Plan"
 
 # 统一的回主界面链（general.json），末尾会跑 `RecordId` 并把 UID 写进缓存。
@@ -78,13 +77,5 @@ class BalancedTaskEntry(CustomAction):
             return CustomAction.RunResult(success=True)
 
         state.account_id = uid
-        if is_task_skipped(uid):
-            logger.warning(
-                f"账号 {uid} 此前所有参与材料的候选关卡都不可用，本次跳过均衡刷材料任务。"
-                f"若主线进度已推进，请在 GUI 勾选「重置记录」后重跑一次以解除"
-            )
-            context.override_next(ENTRY_NODE, [SKIPPED_NODE])
-            return CustomAction.RunResult(success=True)
-
         context.override_next(ENTRY_NODE, [PLAN_NODE])
         return CustomAction.RunResult(success=True)
