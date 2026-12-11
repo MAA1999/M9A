@@ -142,6 +142,24 @@
                     }
                 },
                 {
+                    "name": "盒子：15-3 厄险",
+                    "label": "$Option.Combat.StageMain.BitingBox_15_3",
+                    "pipeline_override": {
+                        "SelectCombatStage": {
+                            "action": {
+                                "param": {
+                                    "custom_action_param": {
+                                        "stage": "15-3"
+                                    }
+                                }
+                            },
+                            "attach": {
+                                "level": "Hard"
+                            }
+                        }
+                    }
+                },
+                {
                     "name": "曼德拉(狂人絮语)：3-13 厄险",
                     "label": "$Option.Combat.StageMain.Mandrake_3_13",
                     "pipeline_override": {
@@ -186,6 +204,24 @@
                                 "param": {
                                     "custom_action_param": {
                                         "stage": "13-3"
+                                    }
+                                }
+                            },
+                            "attach": {
+                                "level": "Hard"
+                            }
+                        }
+                    }
+                },
+                {
+                    "name": "曼德拉：15-1 厄险",
+                    "label": "$Option.Combat.StageMain.Mandrake_15_1",
+                    "pipeline_override": {
+                        "SelectCombatStage": {
+                            "action": {
+                                "param": {
+                                    "custom_action_param": {
+                                        "stage": "15-1"
                                     }
                                 }
                             },
@@ -276,6 +312,24 @@
                                 "param": {
                                     "custom_action_param": {
                                         "stage": "14-6"
+                                    }
+                                }
+                            },
+                            "attach": {
+                                "level": "Hard"
+                            }
+                        }
+                    }
+                },
+                {
+                    "name": "骨架：15-9 厄险",
+                    "label": "$Option.Combat.StageMain.Skeleton_15_9",
+                    "pipeline_override": {
+                        "SelectCombatStage": {
+                            "action": {
+                                "param": {
+                                    "custom_action_param": {
+                                        "stage": "15-9"
                                     }
                                 }
                             },
@@ -466,6 +520,24 @@
                     }
                 },
                 {
+                    "name": "百灵鸟：15-7 厄险",
+                    "label": "$Option.Combat.StageMain.Lark_15_7",
+                    "pipeline_override": {
+                        "SelectCombatStage": {
+                            "action": {
+                                "param": {
+                                    "custom_action_param": {
+                                        "stage": "15-7"
+                                    }
+                                }
+                            },
+                            "attach": {
+                                "level": "Hard"
+                            }
+                        }
+                    }
+                },
+                {
                     "name": "钥匙(微光蛾翼灯)：9-15 厄险",
                     "label": "$Option.Combat.StageMain.Key_9_15",
                     "pipeline_override": {
@@ -528,6 +600,24 @@
                                 "param": {
                                     "custom_action_param": {
                                         "stage": "14-9"
+                                    }
+                                }
+                            },
+                            "attach": {
+                                "level": "Hard"
+                            }
+                        }
+                    }
+                },
+                {
+                    "name": "钥匙：15-18 厄险",
+                    "label": "$Option.Combat.StageMain.Key_15_18",
+                    "pipeline_override": {
+                        "SelectCombatStage": {
+                            "action": {
+                                "param": {
+                                    "custom_action_param": {
+                                        "stage": "15-18"
                                     }
                                 }
                             },
@@ -610,6 +700,24 @@
                     }
                 },
                 {
+                    "name": "鹅颈：15-12 厄险",
+                    "label": "$Option.Combat.StageMain.Gooseneck_15_12",
+                    "pipeline_override": {
+                        "SelectCombatStage": {
+                            "action": {
+                                "param": {
+                                    "custom_action_param": {
+                                        "stage": "15-12"
+                                    }
+                                }
+                            },
+                            "attach": {
+                                "level": "Hard"
+                            }
+                        }
+                    }
+                },
+                {
                     "name": "焚香：4-4 故事",
                     "label": "$Option.Combat.StageMain.Incense_4_4",
                     "pipeline_override": {
@@ -672,6 +780,24 @@
                                 "param": {
                                     "custom_action_param": {
                                         "stage": "14-20"
+                                    }
+                                }
+                            },
+                            "attach": {
+                                "level": "Hard"
+                            }
+                        }
+                    }
+                },
+                {
+                    "name": "焚香(金钟灵质瓶)：15-19 厄险",
+                    "label": "$Option.Combat.StageMain.Incense_15_19",
+                    "pipeline_override": {
+                        "SelectCombatStage": {
+                            "action": {
+                                "param": {
+                                    "custom_action_param": {
+                                        "stage": "15-19"
                                     }
                                 }
                             },
@@ -754,6 +880,24 @@
                     }
                 },
                 {
+                    "name": "泥板(翡翠石板)：15-14 厄险",
+                    "label": "$Option.Combat.StageMain.ClayTablet_15_14",
+                    "pipeline_override": {
+                        "SelectCombatStage": {
+                            "action": {
+                                "param": {
+                                    "custom_action_param": {
+                                        "stage": "15-14"
+                                    }
+                                }
+                            },
+                            "attach": {
+                                "level": "Hard"
+                            }
+                        }
+                    }
+                },
+                {
                     "name": "灵摆：5-14 厄险",
                     "label": "$Option.Combat.StageMain.Pendulum_5_14",
                     "pipeline_override": {
@@ -816,6 +960,24 @@
                                 "param": {
                                     "custom_action_param": {
                                         "stage": "14-1"
+                                    }
+                                }
+                            },
+                            "attach": {
+                                "level": "Hard"
+                            }
+                        }
+                    }
+                },
+                {
+                    "name": "灵摆：15-16 厄险",
+                    "label": "$Option.Combat.StageMain.Pendulum_15_16",
+                    "pipeline_override": {
+                        "SelectCombatStage": {
+                            "action": {
+                                "param": {
+                                    "custom_action_param": {
+                                        "stage": "15-16"
                                     }
                                 }
                             },
@@ -978,6 +1140,24 @@
                                 "param": {
                                     "custom_action_param": {
                                         "stage": "14-19"
+                                    }
+                                }
+                            },
+                            "attach": {
+                                "level": "Hard"
+                            }
+                        }
+                    }
+                },
+                {
+                    "name": "彩蛋：15-6 厄险",
+                    "label": "$Option.Combat.StageMain.EasterEgg_15_6",
+                    "pipeline_override": {
+                        "SelectCombatStage": {
+                            "action": {
+                                "param": {
+                                    "custom_action_param": {
+                                        "stage": "15-6"
                                     }
                                 }
                             },

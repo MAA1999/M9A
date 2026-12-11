@@ -1,6 +1,7 @@
 {
     "Combat": {
         "next": [
+            "[JumpBack]ReturnMain",
             "DisableUpload"
         ]
     },
@@ -20,11 +21,21 @@
                 "custom_action_param_code": "stage&level"
             }
         },
+        // 选关前一帧不在选关界面时的兜底：经 anchor 一次性门控回主界面，回跳后 anchor 已清空、
+        // 不再重试 NavigateHome，避免恒命中的 DirectHit 落在 [JumpBack] 里空转（timeout 不累计）。
+        "anchor": {"CombatStageHomeRetry": "SelectCombatStageReturnHome"},
         "next": [
             "EnterTheShowFlag",
             "[JumpBack]EnterTheShow",
             "[JumpBack]ShowClickStory",
-            "[JumpBack]ReturnMain"
+            "[JumpBack][Anchor]CombatStageHomeRetry"
+        ]
+    },
+    "SelectCombatStageReturnHome": {
+        "desc": "选关兜底：回主界面一次，交给 NavigateHome；清空 anchor 保证只兜一次",
+        "anchor": {"CombatStageHomeRetry": ""},
+        "next": [
+            "NavigateHome"
         ]
     },
     "ReturnMainStoryChapter": {

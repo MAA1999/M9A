@@ -180,7 +180,7 @@ def recognition_results(detail: RecognitionDetail | None) -> list[RecognitionRes
     return detail.filtered_results
 
 
-def _iter_details(detail: RecognitionDetail) -> Iterator[RecognitionDetail]:
+def iter_details(detail: RecognitionDetail) -> Iterator[RecognitionDetail]:
     """Yield a detail and every nested sub-detail of combined And / Or results."""
     pending = [detail]
     seen: set[int] = set()
@@ -213,7 +213,7 @@ def custom_result_dict(detail: RecognitionDetail | None) -> dict[str, Any] | Non
     """
     if detail is None or not detail.hit:
         return None
-    for current in _iter_details(detail):
+    for current in iter_details(detail):
         best = current.best_result
         if not isinstance(best, CustomRecognitionResult):
             continue
@@ -245,7 +245,7 @@ def filtered_result_dicts(detail: RecognitionDetail | None) -> list[dict[str, An
         return []
 
     results: list[dict[str, Any]] = []
-    for current in _iter_details(detail):
+    for current in iter_details(detail):
         # And / Or details carry a list here even though the binding types it as dict.
         raw: Any = current.raw_detail
         if not isinstance(raw, dict):

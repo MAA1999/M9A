@@ -1,12 +1,7 @@
-"""均衡刷材料的关卡候选与按 UID 分桶的持久状态。
-
-候选顺序、不可用判定和状态格式见 docs/zh_cn/develop/balanced-farming.md。
-"""
+"""均衡刷材料的关卡候选与按 UID 分桶的持久状态。"""
 
 from __future__ import annotations
 
-import json
-import os
 import sys
 from collections.abc import Iterable
 from dataclasses import dataclass
@@ -15,21 +10,25 @@ from typing import Any
 
 from utils.account_store import (
     DEFAULT_ACCOUNT_KEY,
+    config_read_path,
+    config_write_path,
     get_account_bucket,
     load_json_object,
     normalize_account_id,
+    save_json_object,
 )
 from utils.logger import logger
+from utils.runtime_paths import get_runtime_paths
 
 # 均衡刷材料的状态文件（与仓库快照同目录）
-BALANCED_STATE_PATH = Path("config/balanced_state.json")
+BALANCED_STATE_REL_PATH = "config/balanced_state.json"
 # 账号桶在文件里的键名
 STATE_KEY = "accounts"
 # 时间戳格式（与 warehouse_snapshot.SNAPSHOT_TS_FORMAT 保持一致）
 TS_FORMAT = "%Y-%m-%d %H:%M:%S"
 
 # 掉落索引（关卡→材料），反查「材料→关卡」用
-DROP_INDEX_PATH = Path("data/combat/drop_index.json")
+DROP_INDEX_REL_PATH = "data/combat/drop_index.json"
 
 # 难度后缀：E=厄险（对应材料的 level=Hard），G=故事（对应 level=Story）
 LEVEL_SUFFIX = {"Hard": "E", "Story": "G", "None": ""}
@@ -68,9 +67,9 @@ def parse_stage_order(stage: str) -> tuple[int, int]:
     return (int(chapter), int(raw_no) if raw_no.isdigit() else 0)
 
 
-def load_drop_index(path: Path = DROP_INDEX_PATH) -> dict[str, list[int]]:
+def load_drop_index(path: Path | None = None) -> dict[str, list[int]]:
     """读取掉落索引（关卡→材料 id 列表）；文件缺失/损坏时返回空表。"""
-    raw = load_json_object(path, {})
+    raw = load_json_object(path or get_runtime_paths().resolve(DROP_INDEX_REL_PATH), {})
     index: dict[str, list[int]] = {}
     for key, items in raw.items():
         if not isinstance(items, list):
@@ -160,33 +159,6 @@ def is_stage_unavailable(unavailable: Iterable[str], stage: str) -> bool:
     return False
 
 
-def _path(path: Path | None = None) -> Path:
-    """调用时读取当前模块的默认路径，允许调用方或测试覆盖。"""
-    return path if path is not None else BALANCED_STATE_PATH
-
-
-def load_state(path: Path | None = None) -> dict[str, Any]:
-    """读取整个状态文件；文件缺失/损坏时返回空对象。"""
-    return load_json_object(_path(path), {})
-
-
-def save_state(data: dict[str, Any], path: Path | None = None) -> bool:
-    """经同目录临时文件原子替换，返回是否成功落盘。"""
-    target = _path(path)
-    try:
-        target.parent.mkdir(parents=True, exist_ok=True)
-        tmp_path = target.with_suffix(".json.tmp")
-        try:
-            tmp_path.write_text(json.dumps(data, ensure_ascii=False, indent=4), encoding="utf-8")
-            os.replace(tmp_path, target)
-        except BaseException:
-            tmp_path.unlink(missing_ok=True)
-            raise
-    except OSError:
-        return False
-    return True
-
-
 def account_bucket(data: dict[str, Any], account_id: str | None = None) -> dict[str, Any]:
     """复用仓库快照的账号分桶逻辑，必要时就地建桶。"""
     key = normalize_account_id(account_id) or DEFAULT_ACCOUNT_KEY
@@ -216,31 +188,25 @@ def current_uid() -> str:
     return ""
 
 
-def unavailable_stages(account_id: str | None = None, path: Path | None = None) -> set[str]:
+def unavailable_stages(account_id: str | None = None) -> set[str]:
     """查询账号已记录的不可用关卡，UID 为空时返回空集。"""
     if not normalize_account_id(account_id):
         return set()
-    bucket = account_bucket(load_state(_path(path)), account_id)
+    data = load_json_object(config_read_path(BALANCED_STATE_REL_PATH), {})
+    bucket = account_bucket(data, account_id)
     raw = bucket.get("unavailable")
     if not isinstance(raw, dict):
         return set()
     return {str(key) for key in raw}
 
 
-def record_unavailable(
-    account_id: str | None,
-    stage: str,
-    path: Path | None = None,
-    *,
-    now: str | None = None,
-) -> bool:
+def record_unavailable(account_id: str | None, stage: str, *, now: str | None = None) -> bool:
     """记录不可用关卡并返回是否成功落盘，UID 为空时仅由调用方在内存记录。"""
     if not normalize_account_id(account_id):
         logger.debug(f"账号未知，不写入关卡记录 {stage}（只记在本次运行内存）")
         return False
-    target = _path(path)
 
-    data = load_state(target)
+    data = load_json_object(config_read_path(BALANCED_STATE_REL_PATH), {})
     bucket = account_bucket(data, account_id)
     raw = bucket.get("unavailable")
     if not isinstance(raw, dict):
@@ -249,44 +215,48 @@ def record_unavailable(
     stamp = now or _now_str()
     raw[str(stage)] = stamp
     bucket["updated_at"] = stamp
-    return save_state(data, target)
+    try:
+        save_json_object(config_write_path(BALANCED_STATE_REL_PATH), data)
+    except OSError:
+        return False
+    return True
 
 
-def is_task_skipped(account_id: str | None = None, path: Path | None = None) -> bool:
+def is_task_skipped(account_id: str | None = None) -> bool:
     """查询账号的跳过标记，UID 为空时返回 `False`。"""
     if not normalize_account_id(account_id):
         return False
-    bucket = account_bucket(load_state(_path(path)), account_id)
+    data = load_json_object(config_read_path(BALANCED_STATE_REL_PATH), {})
+    bucket = account_bucket(data, account_id)
     return bool(bucket.get("skip_balanced"))
 
 
-def set_task_skipped(
-    account_id: str | None,
-    value: bool,
-    path: Path | None = None,
-    *,
-    now: str | None = None,
-) -> bool:
+def set_task_skipped(account_id: str | None, value: bool, *, now: str | None = None) -> bool:
     """设置账号的跳过标记并返回是否成功落盘，UID 为空时返回 `False`。"""
     if not normalize_account_id(account_id):
         logger.debug("账号未知，不写入停用标记")
         return False
-    target = _path(path)
 
-    data = load_state(target)
+    data = load_json_object(config_read_path(BALANCED_STATE_REL_PATH), {})
     bucket = account_bucket(data, account_id)
     stamp = now or _now_str()
     bucket["skip_balanced"] = bool(value)
     bucket["updated_at"] = stamp
-    return save_state(data, target)
+    try:
+        save_json_object(config_write_path(BALANCED_STATE_REL_PATH), data)
+    except OSError:
+        return False
+    return True
 
 
-def clear_all(path: Path | None = None) -> bool:
+def clear_all() -> bool:
     """清除所有账号的不可用记录与跳过标记，返回是否成功落盘。"""
-    target = _path(path)
-    data = load_state(target)
-    data[STATE_KEY] = {}
-    return save_state(data, target)
+    data: dict[str, Any] = {STATE_KEY: {}}
+    try:
+        save_json_object(config_write_path(BALANCED_STATE_REL_PATH), data)
+    except OSError:
+        return False
+    return True
 
 
 def format_unavailable_summary(stages: Iterable[str]) -> str:

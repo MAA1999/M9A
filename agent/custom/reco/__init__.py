@@ -3,6 +3,7 @@ from importlib import import_module
 RECO_MODULES = (
     "general",
     "bank",
+    "event_shop",
     "activity",
     "auto_promotion",
     "auto_trail",

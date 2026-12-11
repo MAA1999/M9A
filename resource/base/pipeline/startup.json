@@ -31,7 +31,7 @@
     },
     "ReturnMain": {
         "desc": "返回主界面（专供任务开始前使用）",
-        "max_hit": 2,
+        "max_hit": 1,
         "next": [
             "EquipmentOverflowDissociate",
             "[JumpBack]StoryIntroductionBack",
@@ -565,22 +565,16 @@
     },
     "HomeFlag": {
         "recognition": {
-            "type": "TemplateMatch",
+            "type": "And",
             "param": {
-                "roi": [
-                    1022,
-                    419,
-                    194,
-                    166
-                ],
-                "template": [
-                    "StartUp/HomeFlag/"
-                ]
+                "all_of": ["RecordId"]
             }
         },
         "action": {
-            "type": "Click",
+            "type": "Custom",
             "param": {
+                "custom_action": "RecordID",
+                "custom_action_param": {"click": true},
                 "target": [
                     576,
                     298,
@@ -590,22 +584,39 @@
             }
         },
         "next": [
-            "RecordId"
+            "is_default_theme",
+            "not_default_theme"
         ]
     },
     "RecordId": {
-        "desc": "记录ID",
+        "desc": "在主界面命中的同一帧读取账号信息；文本缺失时仍允许回家流程继续",
         "recognition": {
-            "type": "TemplateMatch",
+            "type": "And",
             "param": {
-                "roi": [
-                    1022,
-                    419,
-                    194,
-                    166
-                ],
-                "template": [
-                    "StartUp/HomeFlag/"
+                "all_of": [
+                    "HomeFlagFirst",
+                    {
+                        "recognition": {
+                            "type": "Or",
+                            "param": {
+                                "any_of": [
+                                    "HomeUserName",
+                                    {"recognition": "DirectHit"}
+                                ]
+                            }
+                        }
+                    },
+                    {
+                        "recognition": {
+                            "type": "Or",
+                            "param": {
+                                "any_of": [
+                                    "HomeUserId",
+                                    {"recognition": "DirectHit"}
+                                ]
+                            }
+                        }
+                    }
                 ]
             }
         },
@@ -614,11 +625,35 @@
             "param": {
                 "custom_action": "RecordID"
             }
-        },
-        "next": [
-            "is_default_theme",
-            "not_default_theme"
-        ]
+        }
+    },
+    "HomeUserName": {
+        "recognition": {
+            "type": "OCR",
+            "param": {
+                "roi": [
+                    29,
+                    99,
+                    115,
+                    20
+                ],
+                "only_rec": true
+            }
+        }
+    },
+    "HomeUserId": {
+        "recognition": {
+            "type": "OCR",
+            "param": {
+                "roi": [
+                    54,
+                    116,
+                    92,
+                    20
+                ],
+                "only_rec": true
+            }
+        }
     },
     "HomeFlagFirst": {
         "recognition": {
@@ -667,30 +702,20 @@
     },
     "HomeFlagCloseReturnMain": {
         "recognition": {
-            "type": "TemplateMatch",
+            "type": "And",
             "param": {
-                "roi": [
-                    1022,
-                    419,
-                    194,
-                    166
-                ],
-                "template": [
-                    "StartUp/HomeFlag/"
-                ]
+                "all_of": ["RecordId"]
             }
         },
         "action": {
             "type": "Custom",
             "param": {
-                "custom_action": "DisableNode",
-                "custom_action_param": {
-                    "node_name": "ReturnMain"
-                }
+                "custom_action": "RecordID"
             }
         },
         "next": [
-            "RecordId"
+            "is_default_theme",
+            "not_default_theme"
         ]
     },
     "BackButton": {

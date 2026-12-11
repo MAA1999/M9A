@@ -100,28 +100,16 @@ EAT_CANDY_START_NODE = "EatCandyStart"
 UNLIMITED_CANDY = 114514
 # 一轮 = 补齐一种材料的一次作战；硬上限防异常打转
 MAX_ROUNDS_PER_TASK = 50
-LEGACY_ENTRY_NODE = "BF_EnterWarehouse"
-WAREHOUSE_SCAN_ENTRY = "WarehouseInventory"
+LEGACY_ENTRY_NODE = "BF_OpenWarehouse"
+WAREHOUSE_SCAN_ENTRY = "WI_OpenWarehouse"
 # 角色升级页读数（微尘/利齿子儿等不在仓库页的货币）
 CURRENCY_SCAN_ENTRY = "DepotCurrencyInspect"
-# 复用「信任奖励领取」的角色页入口链：沿用它的「先回主界面」守卫（[JumpBack]ReturnMain）
+# 复用「信任奖励领取」的角色页入口链
 CURRENCY_NAV_ENTRY = "DepotCurrencyNav"
 CURRENCY_NUMBER_NODES: Mapping[str, str] = {"205": "CI_DustNumber", "203": "CI_CoinNumber"}
 # 升级面板就绪标志：读数前必须先确认它命中（见 DepotCurrencyRead）
 CURRENCY_PANEL_NODE = "CI_PanelReady"
-# 回主界面统一走共享的 ReturnMain（startup.json）；它到家后会用 DisableNode 把自己关掉，
-# 所以二次使用必须经 ResetReturnMain 重新启用——与 warehouse_inventory.json 的 WI_AtMain 同一形状
-HOME_ENTRY = "ResetReturnMain"
-# 账号 id 的读取节点：自带主界面 HomeFlag 模板识别，只在主界面才触发
-RECORD_ID_ENTRY = "RecordId"
-# ReturnMain 在 startup.json 里 max_hit 只有 2，而命中计数在整个 task run 内按节点名累计、
-# 只有 post_task 才清零；ResetReturnMain 又只重置 enabled、不管计数。库存保持整轮要多次回主界面
-# （读账号前一次 + 仓库扫描收尾一次 + 角色页读数收尾一次 + 每换一种材料一次），
-# 不自己把上限抬起来就会被 run_next 静默跳过、空转到节点超时。
-# 抬升必须在**任务入口**就做（见 DepotMaintainInit）：原先放在「选好材料」之后，而读账号、
-# 仓库扫描收尾、角色页读数收尾的回家都排在它前面，照样撞上 base 的 2 次配额
-# （实测空转 20 秒后报「从角色页返回主界面未完成」）。
-RETURN_MAIN_MAX_HIT = 114514
+HOME_ENTRY = "NavigateHome"
 # 面板数字单位：K/M（游戏不用中文单位）。实测 3,969,000 显示为 3969K，切换阈值未知，按后缀换算即可
 _CURRENCY_SUFFIX = {"K": 1_000, "M": 1_000_000}
 
@@ -173,7 +161,7 @@ _state = _PlanState()
 
 
 def reset_depot_state(context: Context | None = None) -> None:
-    """退回默认均衡前清库存状态并还原覆盖。见 docs/zh_cn/develop/balanced-farming.md。"""
+    """退回默认均衡前清库存状态并还原覆盖。"""
     finish_planner()
     planner().depot_mode = False
     _state.refreshed = False
@@ -292,64 +280,9 @@ def current_account_id() -> str:
     return RecordID.current_account_id()
 
 
-def _ensure_account_id(context: Context) -> bool:
-    """获取 UID；若与本任务已确认 UID 不符，则回主页重新采样。
-
-    账号 id 是 `RecordID` 的**进程内缓存**：agent 重启后为空，要等 `RecordId` 节点在主界面跑过才有值。
-    为空时快照落 `__default__` 桶，等 `RecordId` 跑出账号后又切到真实账号桶 —— 同一轮里就会读写错位
-    （实测：角色页读数写进 `__default__`，规划读真实账号桶拿到旧值，把缺口算成 160 万、白刷一整轮）。
-    """
-    confirmed = _confirmed_account_id()
-    cached = current_account_id()
-
-    if cached and (not confirmed or cached == confirmed):
-        return True
-
-    if confirmed:
-        logger.warning(f"账号缓存与本任务已确认的 {confirmed} 不一致，重新采样确认")
-        return _resample_account_id(context) == confirmed
-
-    detail = context.run_task(HOME_ENTRY)
-    if detail is None or detail.status.failed:
-        logger.warning("读取账号信息前未能回到主界面")
-    if not current_account_id():
-        context.run_task(RECORD_ID_ENTRY)
-    if not current_account_id():
-        logger.warning("未能读到账号信息")
-        return False
-    logger.debug(f"已读到账号信息: {current_account_id()}")
-    return True
-
-
 def _confirmed_account_id() -> str:
-    """返回均衡入口已确认的 UID，尚未确认时返回空串。"""
+    """本轮入口已确认的游戏内 UID，尚未确认时返回空串。"""
     return planner().account_id.strip()
-
-
-def _resample_account_id(context: Context) -> str:
-    """清缓存、回主页并采样，避免递归进入账号校验。"""
-    from utils.uid_sampler import sample_uid
-
-    RecordID.global_id = ""
-
-    detail = context.run_task(HOME_ENTRY)
-    if detail is None or detail.status.failed:
-        logger.warning("重新采样账号前未能回到主界面")
-        RecordID.global_id = ""
-        return ""
-
-    uid = sample_uid(context)
-    RecordID.global_id = uid
-    if uid:
-        logger.info(f"重新采样确认账号: {uid}")
-    else:
-        logger.warning("重新采样未能确认账号")
-    return uid
-
-
-def ensure_account_id(context: Context) -> bool:
-    """供均衡入口和货币刷取任务检查账号。"""
-    return _ensure_account_id(context)
 
 
 # 快照落盘位置：相对项目根的默认路径，读经 snapshot_read_path（数据目录存在即赢）、
@@ -861,7 +794,7 @@ def _commit_round_progress(context: Context) -> bool:
         return _commit_estimate_progress()
     if _state.observed <= _state.persisted:
         return True
-    return _ensure_account_id(context) and _persist_snapshot(_state.observed)
+    return bool(current_account_id()) and _persist_snapshot(_state.observed)
 
 
 def _note_estimate_battle() -> None:
@@ -990,10 +923,6 @@ class DepotMaintainInit(CustomAction):
         _state.skipped_materials = []
         _state.progress_recorded = False
         reset_planner()
-        # 抬 ReturnMain 的命中上限（见 RETURN_MAIN_MAX_HIT）。必须在**任务入口**就抬好：
-        # 读账号、仓库扫描收尾、角色页读数收尾都要回主界面，而它们全排在规划节点之前，
-        # 等规划「选好材料」才抬的话前面几次回家已经撞上 base 的 2 次配额。
-        context.override_pipeline({"ReturnMain": {"max_hit": RETURN_MAIN_MAX_HIT}})
         return CustomAction.RunResult(success=True)
 
 
@@ -1016,15 +945,15 @@ class DepotMaintainPlan(CustomAction):
         if params.get("depot_disabled"):
             logger.info("未开启「库存保持」，按原有均衡逻辑刷取")
             reset_depot_state(context)
-            context.override_next(PLAN_NODE, [LEGACY_ENTRY_NODE, "[JumpBack]ReturnMain"])
+            context.override_next(PLAN_NODE, [LEGACY_ENTRY_NODE])
             return CustomAction.RunResult(success=True)
 
-        # 读不到账号就退回原有流程：否则快照会落默认桶，与后续按账号桶的读写错位
-        if not _ensure_account_id(context):
-            logger.error("未能读取账号信息，库存快照无法与账号对应，本轮按原有均衡逻辑刷取")
+        # 账号未知时退回原有均衡流程：快照无法与账号对应，但任务照常刷取。
+        if not current_account_id():
+            logger.warning("无法确认当前账号 UID，本轮改用原有均衡逻辑刷取（不更新库存快照）")
             planner().account_id = ""
             reset_depot_state(context)
-            context.override_next(PLAN_NODE, [LEGACY_ENTRY_NODE, "[JumpBack]ReturnMain"])
+            context.override_next(PLAN_NODE, [LEGACY_ENTRY_NODE])
             return CustomAction.RunResult(success=True)
 
         try:
@@ -1046,7 +975,7 @@ class DepotMaintainPlan(CustomAction):
             logger.info("未设置任何目标库存，按原有均衡逻辑刷取")
             logger.debug("逐材料目标均为空或 0")
             reset_depot_state(context)
-            context.override_next(PLAN_NODE, [LEGACY_ENTRY_NODE, "[JumpBack]ReturnMain"])
+            context.override_next(PLAN_NODE, [LEGACY_ENTRY_NODE])
             return CustomAction.RunResult(success=True)
 
         if not _state.progress_recorded:
@@ -1114,7 +1043,7 @@ class DepotMaintainPlan(CustomAction):
                 return CustomAction.RunResult(success=True)
             logger.warning("未能获取最新的库存数据，本次改用原有的均衡刷取流程")
             reset_depot_state(context)
-            context.override_next(PLAN_NODE, [LEGACY_ENTRY_NODE, "[JumpBack]ReturnMain"])
+            context.override_next(PLAN_NODE, [LEGACY_ENTRY_NODE])
             return CustomAction.RunResult(success=True)
 
         decision = pick_target(catalog, inventory, targets)
@@ -1225,9 +1154,7 @@ class DepotMaintainPlan(CustomAction):
         )
         planner().begin_stage_lookup(stage_code)
         # 上一批就地结束时游戏停在关卡页（「复现」按钮可见）：同关卡就原地重选次数续刷；
-        # 换关卡必须先回主界面 —— `Combat` 靠主界面的「进入」按钮（`EnterTheShow`）导航，
-        # 停在关卡页时它那四个候选（EnterTheShowFlag / EnterTheShow / ShowClickStory / ReturnMain）
-        # 一个都认不出，会一直空转到父节点超时。
+        # 换关卡时从主界面的「进入」按钮重新导航。
         on_stage_page = _replay_ui_visible(context)
         same_stage = previous_stage == stage_code and previous_level == stage_level
         if same_stage and on_stage_page:
@@ -1241,7 +1168,7 @@ class DepotMaintainPlan(CustomAction):
                     logger.warning("换关卡前未能回到主界面")
                     finish_planner()
                     return CustomAction.RunResult(success=False)
-            context.override_next(PLAN_NODE, ["Combat"])
+            context.override_next(PLAN_NODE, [DISABLE_UPLOAD_NODE])
         return CustomAction.RunResult(success=True)
 
 
@@ -1272,11 +1199,8 @@ class DepotMaintainRefresh(CustomAction):
 class DepotCurrencyRead(CustomAction):
     """进角色升级面板读微尘/利齿子儿，合并进仓库快照后返回主界面。
 
-    导航复用「信任奖励领取」的既有节点（character.json 的 EnterCharacter / FlagInCharacter /
-    FirstCharacter / FlagInCharacterDetail）与它的「先回主界面」守卫（DepotCurrencyNav 的
-    `[JumpBack]ReturnMain`，和 WarehouseInventory 入口同一形状）；只在运行时覆写 next，
-    不改 character.json，信任奖励任务本身不受影响。
-    返程复用共享的 ReturnMain（经 ResetReturnMain 重新启用，见 HOME_ENTRY）。
+    导航复用「信任奖励领取」的角色页节点，临时覆写 next 进入升级面板。
+    读数后按主页键或返回键逐级退出。
     面板数字是游戏显示的缩写值（如 9792K / 3.9M，单位切换阈值未知），按后缀换算，有千位误差。
     """
 
@@ -1340,6 +1264,7 @@ class DepotCurrencyRead(CustomAction):
         detail = context.run_task(HOME_ENTRY)
         if detail is None or detail.status.failed:
             logger.warning("从角色页返回主界面未完成")
+            return CustomAction.RunResult(success=False)
         return CustomAction.RunResult(success=bool(updates))
 
 
@@ -1369,8 +1294,6 @@ class DepotMaintainDone(CustomAction):
         finish_planner()
 
         # 续刷批次就地在关卡页结束时不会经过 TargetCountFinish，收尾在此补掉落总结与回主界面；
-        # 复用共享的 ReturnMain（startup.json）——关卡页等界面需要多级返回，单击 HomeButton 可能落空；
-        # 它到家后会 DisableNode 掉自己，所以经 ResetReturnMain 重新启用再走（见 HOME_ENTRY）
         if _drop_core_available:
             DropRecognitionState.print_total_summary(context)
             DropRecognitionState.reset_total()

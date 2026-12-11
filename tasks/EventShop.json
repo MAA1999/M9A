@@ -1,0 +1,42 @@
+{
+    "task": [
+        {
+            "name": "清空商店限购",
+            "label": "$Task.EventShop",
+            "entry": "EventShopInit",
+            "description": "$Task.EventShop.desc",
+            "group": [
+                "standalone"
+            ],
+            "option": [
+                "起始位置"
+            ]
+        }
+    ],
+    "option": {
+        "起始位置": {
+            "type": "select",
+            "label": "$Option.EventShop.StartPosition",
+            "description": "$Option.EventShop.StartPosition.desc",
+            "cases": [
+                {
+                    "name": "当前页面",
+                    "label": "$Option.EventShop.StartPosition.Current",
+                    "pipeline_override": {}
+                },
+                {
+                    "name": "从顶部",
+                    "label": "$Option.EventShop.StartPosition.Top",
+                    "pipeline_override": {
+                        "EventShopStart": {
+                            "next": [
+                                "EventShopTop"
+                            ]
+                        }
+                    }
+                }
+            ],
+            "default_case": "当前页面"
+        }
+    }
+}

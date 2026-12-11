@@ -1,4 +1,4 @@
-"""均衡选关的两级顺延与停用。见 docs/zh_cn/develop/balanced-farming.md。"""
+"""均衡选关的两级顺延与停用。"""
 
 from __future__ import annotations
 
@@ -33,8 +33,8 @@ COMBAT_ENTRY_NODE = "Combat"
 SELECT_STAGE_NODE = "SelectCombatStage"
 TIMEOUT_NODE = "StageLookupTimeout"
 SKIPPED_NODE = "BF_Skipped"
-# 回主界面：原版共享的回家链（ResetReturnMain → ReturnMain）
-HOME_ENTRY = "ResetReturnMain"
+# 回主界面：统一返程链（general.json），末尾会读并缓存 UID
+HOME_ENTRY = "NavigateHome"
 
 
 @dataclass
@@ -118,7 +118,7 @@ class BalancedFallback:
 
     def __init__(self) -> None:
         self.account_id: str = ""
-        """入口采样确认的游戏 UID；为空时仅使用任务内记录。"""
+        """入口确认的游戏 UID（来自 `RecordID` 缓存）；为空时仅使用任务内记录。"""
 
         self.active: bool = False
         """本轮是否启用均衡顺延。"""

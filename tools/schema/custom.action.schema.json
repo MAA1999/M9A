@@ -79,7 +79,6 @@
                 "ArtOfIlluminationScratch",
                 "BalancedResetRecords",
                 "BalancedTaskEntry",
-                "BalancedTaskUnskip",
                 "BalancedTaskSkip",
                 "StageLookupTimeout"
             ]
@@ -313,9 +312,6 @@
         },
         {
             "$ref": "#/$defs/BalancedTaskEntry"
-        },
-        {
-            "$ref": "#/$defs/BalancedTaskUnskip"
         },
         {
             "$ref": "#/$defs/BalancedTaskSkip"
@@ -1293,6 +1289,20 @@
                 "custom_action": {
                     "const": "RecordID",
                     "description": "记录当前用户名、id"
+                },
+                "custom_action_param": {
+                    "type": "object",
+                    "properties": {
+                        "click": {
+                            "type": "boolean",
+                            "description": "记录账号后点击节点的 target"
+                        },
+                        "clear": {
+                            "type": "boolean",
+                            "description": "清除已缓存的账号信息"
+                        }
+                    },
+                    "additionalProperties": false
                 }
             }
         },
@@ -1465,15 +1475,7 @@
             "properties": {
                 "custom_action": {
                     "const": "BalancedTaskEntry",
-                    "description": "均衡刷材料入口：当前逻辑账号已被标记停用时直接跳过本任务"
-                }
-            }
-        },
-        "BalancedTaskUnskip": {
-            "properties": {
-                "custom_action": {
-                    "const": "BalancedTaskUnskip",
-                    "description": "清除「跳过均衡刷材料任务」标记"
+                    "description": "均衡刷材料入口：确认游戏内 UID 后检查停用标记，已停用则跳过本任务；UID 未知时照常刷取但不保存记录"
                 }
             }
         },

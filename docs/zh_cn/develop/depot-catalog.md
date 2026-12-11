@@ -132,9 +132,8 @@ icon: material-symbols:inventory-2-outline-rounded
 
 这两个货币不在仓库页，计数只显示在**角色升级面板**右上角（微尘 roi `[966,20,96,26]`、利齿子儿 roi `[1122,20,96,26]`）。
 
-- 读数流程（`resource/base/pipeline/depot_currency.json`，入口 `DepotCurrencyInspect`）：`DepotCurrencyRead` 复用「信任奖励领取」的角色页入口节点（`EnterCharacter` → `FlagInCharacter` → `FirstCharacter` → `FlagInCharacterDetail`，覆写 next 后接到 `CI_LevelPlus` 点「等级 +」）→ 打开升级面板 → 识别右上角两个数字并合并进快照 → 经 `ResetReturnMain` 复用共享的 `ReturnMain` 回主界面
-    - 「信任奖励领取」链本身假设主界面起步，所以导航入口 `DepotCurrencyNav` 带 `[JumpBack]ReturnMain` 守卫（与 `WarehouseInventory` 入口同形状）；只在运行时覆写 next，**不改 `character.json`**，信任奖励任务本身不受影响
-    - 返程复用 `startup.json` 的 `ReturnMain`（多级返回，单点 `HomeButton` 会落空）；它到家后会用 `DisableNode` 把自己关掉，所以二次使用一律先过 `ResetReturnMain`——与 `warehouse_inventory.json` 的 `WI_AtMain` 同一形状
+- 读数流程（`resource/base/pipeline/depot_currency.json`，入口 `DepotCurrencyInspect`）：`DepotCurrencyRead` 复用「信任奖励领取」的角色页入口节点（`EnterCharacter` → `FlagInCharacter` → `FirstCharacter` → `FlagInCharacterDetail`，覆写 next 后接到 `CI_LevelPlus` 点「等级 +」）→ 打开升级面板 → 识别右上角两个数字并合并进快照 → 经 `NavigateHome` 回主界面。
+    - 均衡刷材料在入口执行一次 `ReturnMain`。任务内进入角色页、扫描仓库和收尾时，按画面上可见的主页键或返回键导航。
 - **精度**：面板显示的是缩写值（如 `9792K`），游戏用 K/M（不用中文单位），单位切换阈值未知——解析器按后缀换算、不假设阈值；千位精度带来 ≤1000 的显示误差，目标库存是几万～几百万量级时不影响决策
 - 关卡：微尘 `LP-06`（尘埃运动 06，每局固定 12500）、利齿子儿 `MA-06`（铸币美学 06，每局固定 9000）；两者都不在 `drop_index` 上报表内，走结算页自读
 - GUI 里这两件的**目标数量框支持 K/M 缩写**（`5M` = 5000000，校验正则 `^\d*[KkMm]?$`），普通材料仍是纯数字
@@ -149,13 +148,13 @@ icon: material-symbols:inventory-2-outline-rounded
 - 累计来源二选一，由**规划节点按本轮关卡**决定（`_pick_read_mode`）：官方发布版优先读 drop_core 的 `DropRecognitionState.total_drops`（要求该关卡在 `drop_index.json` 有验证数据、且「掉落统计上报」未关闭）；否则自读结算行。同一个开关也决定本轮是否在胜利链里启用 `DropRecognition`——表外关卡不参与掉落上报
     - 两者必须用**同一个、本轮算出来的**值：不能去读 `DropRecognition.enabled` 的节点数据，那还是上一轮留下的（上一轮刷表外关卡会把它关掉，本轮刷表内关卡就会被误判成"不上报"而退回自读）
 - 达标后按「当前批次收尾」：把本批设为最后一批，交给既有 `TargetCountProgress` 正常结束，不在结算页做任何退出操作（代价是最多多刷 3 局）
-- 一轮作战补一种材料；`TargetCountFinish.next` 被覆写为回到 `BF_Plan`，于是同一次任务会继续补下一种缺口材料，直到：全部达标、上一轮没打成（体力不足 / 无法复现）、或达到轮数上限（`MAX_ROUNDS_PER_TASK`，默认 50）。**续刷同一关卡不回主界面**：库存保持模式下批次达标由 `combat.depot_batch_end_node()` 直接交回 `BF_Plan`（跳过 `TargetCountFinish` 的回家），规划节点探到关卡页「复现」按钮可见（`_replay_ui_visible`）就用 `AllIn` 就地重选复现次数；**换材料/换关卡时先回主界面**（`ResetReturnMain` → `ReturnMain`）再走 `Combat` 导航 —— `Combat` 只有 `DisableUpload → SelectCombatStage` 两步，导航靠的是主界面的「进入」按钮（`EnterTheShow`），停在关卡页时 `SelectCombatStage` 的四个候选一个都认不出，会空转到父节点超时。规划节点同时把 `ReturnMain` 的 `max_hit` 抬到 `RETURN_MAIN_MAX_HIT`：它在 `startup.json` 里只有 2，而命中计数在**整个 task run 内按节点名累计**、只有 `post_task` 才清零，`ResetReturnMain` 又只重置 `enabled` 不管计数 —— 库存保持一轮要回多次主界面，不抬上限就会被 `run_next` 静默跳过（同样表现为空转到超时）。就地结束时不会经过 `TargetCountFinish`，收尾的掉落总结与回主界面由 `DepotMaintainDone` 兜底
+- 一轮作战补一种材料；`TargetCountFinish.next` 被覆写为回到 `BF_Plan`，于是同一次任务会继续补下一种缺口材料，直到：全部达标、上一轮没打成（体力不足 / 无法复现）、或达到轮数上限（`MAX_ROUNDS_PER_TASK`，默认 50）。**续刷同一关卡不回主界面**：库存保持模式下批次达标由 `combat.depot_batch_end_node()` 直接交回 `BF_Plan`（跳过 `TargetCountFinish` 的回家），规划节点探到关卡页「复现」按钮可见（`_replay_ui_visible`）就用 `AllIn` 就地重选复现次数；**换关卡**时先经 `NavigateHome` 确认到家，再从主界面导航到下一关。就地结束时不会经过 `TargetCountFinish`，由 `DepotMaintainDone` 汇总掉落并返回主界面。
 - 每局把已确认的掉落增量写回仓库快照；`updated_at` 保持不变（它表示上次全量扫描时间），只更新 `counts`
 - 累计节点（`BF_DepotAccumulate`）抛异常时**显式返回失败、不吞**：动作失败时引擎轮询的是节点的 `on_error`（不是 `next`），该节点配了 `on_error: ["TargetCountVictoryClick"]` 把结算页点掉，识别命中即解除异常状态 —— 失败对上可见（遥测 / focus）且流水线不停在结算页。`next` 保持空：父列表 `TargetCountVictory.next` 里本节点后面本来就是同一个节点，写重复会被 `maa-tools` 判成重复路由
 - 没有掉落模板的固定掉落关卡走估算模式，此时**结算页一出现（批次结果出来）就由累计节点按「实际局数 × per_run」立刻回写**；规划节点再调一次只作兜底（结算页没出现时补写）。按**已回写局数**增量记账，所以兜底调用不会把同一批再写一遍。立刻回写是必须的：快照 24h 内都算新鲜读数，中途失败/停止若没落盘，之后一整天都会拿旧值判断库存
 - 仓库图标（`Warehouse/Item-<id>.png`，紧贴裁切）是库存保持读数的**前提**：缺模板的材料在 `WarehouseInventory` 里被跳过，规划时会提示「没有库存读数，本次不参与」
 - 掉落图标（`Items_processed/Item-<id>.png`）只服务**逐局核对结算页掉落**，与仓库图标是两套不同素材（交叉匹配分数低于 0.6）：`_settlement_or_estimate` 发现没有模板就走估算模式，按 `per_run` 折算。**掉落量固定的关卡不必配**——典籍每局固定 2 个、货币每局固定 9000 / 12500，估算即精确；因此 12 种典籍里只留了「兽涎典全章」的 `Item-115043.png` 作实测样例，其余 11 种走估算
-- 进战斗用普通 `next`（`BF_Plan → Combat`），**不要用 `[JumpBack]Combat`**：JumpBack 的语义是「链执行完毕后跳回父节点重新尝试其 next 列表」，单条目列表会反复重进战斗
+- `BF_Plan` 用普通 `next` 进入 `DisableUpload → SelectCombatStage`，由作战结算决定何时回到规划节点。这里使用 `[JumpBack]` 会在战斗结束后重新进入同一场战斗。
 
 ## 截图裁剪的操作步骤（MaaMCP）
 

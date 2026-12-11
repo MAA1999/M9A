@@ -1,4 +1,4 @@
-"""均衡选关的预算与最左识别。见 docs/zh_cn/develop/balanced-farming.md。"""
+"""均衡选关的预算与最左识别。"""
 
 from __future__ import annotations
 

@@ -1,5 +1,9 @@
 {
     "SwitchAccount": {
+        "action": {
+            "type": "Custom",
+            "param": {"custom_action": "RecordID", "custom_action_param": {"clear": true}}
+        },
         "next": [
             "MainMenuFlag",
             "[JumpBack]MainMenuEntry",
@@ -73,6 +77,10 @@
                 "template": "StartUp/StartGame.png",
                 "green_mask": true
             }
+        },
+        "action": {
+            "type": "Custom",
+            "param": {"custom_action": "RecordID", "custom_action_param": {"clear": true}}
         },
         "next": [
             "SwitchAccountMainFlag",

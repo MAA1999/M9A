@@ -25,7 +25,7 @@
         ]
     },
     "BF_Entry": {
-        "desc": "均衡刷材料入口：当前逻辑账号已被标记停用时直接跳过本任务（不导航、不点选关卡）",
+        "desc": "均衡刷材料入口：确认游戏内 UID 后检查停用标记，已停用则跳过本任务；UID 未知时照常刷取但不保存记录",
         "action": {
             "type": "Custom",
             "param": {
@@ -55,8 +55,14 @@
             }
         },
         "next": [
+            "BF_OpenWarehouse"
+        ]
+    },
+    "BF_OpenWarehouse": {
+        "anchor": {"WarehouseHomeRetry": "WI_ReturnHomeOnce"},
+        "next": [
             "BF_EnterWarehouse",
-            "[JumpBack]ReturnMain"
+            "[JumpBack][Anchor]WarehouseHomeRetry"
         ]
     },
     "BF_Refresh": {
@@ -169,7 +175,7 @@
         ]
     },
     "BF_ExitWarehouse": {
-        "desc": "点击返回键退出仓库（不占用 ReturnMain 配额）",
+        "desc": "点击返回键退出仓库",
         "recognition": {
             "type": "TemplateMatch",
             "param": {
@@ -208,7 +214,7 @@
             }
         },
         "next": [
-            "Combat"
+            "DisableUpload"
         ]
     },
     "BF_ItemIcon": {

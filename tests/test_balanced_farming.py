@@ -260,6 +260,6 @@ def test_analyze_exhausted_waits_for_home_before_persist(monkeypatch: pytest.Mon
     monkeypatch.setattr(state, "persist_skip_flag", persist)
     result = _analyze().run(Context(), None)  # pyright: ignore[reportArgumentType]
     assert result.success == home_ok
-    assert calls == (["ResetReturnMain", "persist", "BF_Skipped"] if home_ok else ["ResetReturnMain"])
+    assert calls == (["NavigateHome", "persist", "BF_Skipped"] if home_ok else ["NavigateHome"])
     if not home_ok:
         assert not state.active

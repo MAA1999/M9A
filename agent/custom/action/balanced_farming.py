@@ -17,8 +17,8 @@ from .balanced_fallback import build_material_candidates, finish_planner, planne
 ANALYZE_NODE = "BF_Analyze"
 SKIPPED_NODE = "BF_Skipped"
 SELECT_STAGE_NODE = "SelectCombatStage"
-# 回主界面：原版共享的回家链（ResetReturnMain → ReturnMain），与 balanced_fallback 用同一个
-HOME_ENTRY = "ResetReturnMain"
+# 回主界面：统一返程链（general.json），与 balanced_fallback 用同一个
+HOME_ENTRY = "NavigateHome"
 
 
 def balanced_candidates(catalog: Mapping[str, MaterialEntry]) -> dict[str, MaterialEntry]:
