@@ -38,7 +38,8 @@ docs/           # 开发者文档与用户手册（见下）
 | MaaFW 字段语义、默认值、版本支持 | `maallmwiki` | — |
 | Sentry 遥测 / 失败率分析 | `maafw-sentry-analysis` | — |
 | 仓库结构、构建与发布 | — | `docs/*/develop/structure.md` |
-| 格式化 / lint / 文档编写 | — | `docs/*/develop/formatting.md`、`docs/*/develop/doc.md` |
+| 格式化 / lint | — | `docs/*/develop/formatting.md` |
+| 文档编写、修改 / 翻译 / 审查 `.md` | `docs-guide` | `docs/*/develop/doc.md` |
 | 刷取材料目录 | — | `docs/*/develop/depot-catalog.md` |
 | 外服适配 | — | `docs/*/develop/overseas-client-adaptation.md` |
 | 活动 / 战斗 / 物品协议 | — | `docs/*/protocol/` |

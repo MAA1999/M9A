@@ -1,0 +1,61 @@
+# Since version 2.23 (released in August 2019), git-blame has a feature
+# to ignore or bypass certain commits.
+#
+# This file contains a list of commits that are not likely what you
+# are looking for in a blame, such as mass reformatting or renaming.
+# You can set this file as a default ignore file for blame by running
+# the following command (Git 2.52 or later; with older versions, drop
+# the ":(optional)" prefix).
+#
+# $ git config blame.ignoreRevsFile ":(optional).git-blame-ignore-revs"
+#
+# 只收录「整条提交都是格式化」的历史：prettier 全量重排、maafw-sort 键排序、
+# python black/ruff 重排、路径分隔符规范化、纯删除空行等。
+#
+# 不收的情况（即使 diff 很小或大部分是格式化）：
+#   - 带 workflow / 格式化配置 / 依赖变更（如 25a3ac7e 引入了 format.yml 与 .prettierignore）；
+#   - 语义改动：字段重命名、协议字段增删（如 8cf89b9e 把 template_doc 改成 template_code）；
+#   - 输出/行为改动（如 d825f94e 给 CLI 输出加两行空行）；
+#   - 数据 / schema 自动同步（chore: sync ... / update ... from MaaFramework 等），
+#     即使某次 diff 恰好只有 EOF 换行，也不收；
+#   - 只给生成器加末尾换行之类的工具代码改动。
+#
+# 之后 format.yml 的自动格式化提交带 [blame ignore] 标记，由 blame-ignore.yml
+# 每天自动追加到本文件，不再手工维护。
+
+# 2026-10
+2aabf22840864d54c0145341e6c9ee2758d45b1a
+0dacd0a885de457c0538dd39c1238847828f29e5
+075b161866a14fe185356e99a5dfb1332869b9c0
+
+# 2026-07
+630e55748571c7138d5f6393535f815f6f2e845d
+233db5575fef0ad45944ad77f1d2a322ad058238
+0d6a3b95e6e5c9b5390572582edd67b163f31dfc
+e8b5e49f64a59c481648bc43dd004d583013e798
+
+# 2026-06
+5c3e44176281727aeab6cb59ba7449899e0958d5
+be3a0ab7a88b6b981e982f97caa5e65dfaaa10af
+576d643cd8fadb7d84292f57e5671810b45e1035
+
+# 2026-05
+ac9baed85764a4ac36c433e69d26de21bf249cc4
+ae2bc67175f5e877ac1eb0250e111245b420a542
+7f9f277e2881a51e3b74b3520df1089e163bcd53
+2158ef19a6c4f8521f1a11ae968434480f3dac3c
+b57b8ca1bedaaa22e75b940084d57a5bd67891cb
+
+# 2026-04
+9693861bb8b0ecc4b9631da382e0687ed389f793
+148e8f2544b4f7f450455dda778ff404fca3afc0
+39d8b5f218f81dde40fb2fd43f8cb798270ee315
+
+# 2026-03
+6a88da34a0e2703bd17a5f5c914befd8180cc99b
+
+# 2025-11
+182a1f052e96a9298b3b47b0c9dcfc3aad9299d7
+
+# 2025-06
+9acf7bc8ad669a08877891b443a7a04d16dc9906

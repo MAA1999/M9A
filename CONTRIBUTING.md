@@ -22,6 +22,18 @@ If the project includes Python Agent code, also run Python checks:
 pnpm check:py
 ```
 
+本仓库用 [`.git-blame-ignore-revs`](./.git-blame-ignore-revs) 让 `git blame` 跳过自动格式化提交。首次克隆后执行一次：
+
+This repository uses [`.git-blame-ignore-revs`](./.git-blame-ignore-revs) so `git blame` skips auto-format commits. Run this once after cloning:
+
+```bash
+git config blame.ignoreRevsFile .git-blame-ignore-revs
+```
+
+Git ≥ 2.52 也可用带 magic 前缀的 `:(optional).git-blame-ignore-revs`（文件不存在时不报错）；更早的版本（如 Ubuntu 24.04 的 2.43、Debian 12 的 2.39）会把前缀当成文件名的一部分，**必须**用上面不带前缀的写法。
+
+Git ≥ 2.52 may also use the `:(optional).git-blame-ignore-revs` magic prefix (no error when the file is missing); older versions (e.g. 2.43 on Ubuntu 24.04, 2.39 on Debian 12) treat the prefix as part of the filename and **must** use the un-prefixed form above.
+
 ## Issue
 
 提交 Issue 前请确认：
