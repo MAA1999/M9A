@@ -22,6 +22,14 @@ If the project includes Python Agent code, also run Python checks:
 pnpm check:py
 ```
 
+本仓库用 [`.git-blame-ignore-revs`](./.git-blame-ignore-revs) 让 `git blame` 跳过自动格式化提交。首次克隆后执行一次：
+
+This repository uses [`.git-blame-ignore-revs`](./.git-blame-ignore-revs) so `git blame` skips auto-format commits. Run this once after cloning:
+
+```bash
+git config blame.ignoreRevsFile ":(optional).git-blame-ignore-revs"
+```
+
 ## Issue
 
 提交 Issue 前请确认：
