@@ -4,8 +4,8 @@
     // 终止论证：
     //   1) 每买到一张卡，该卡限购减到 0，下一次 Find 不会再命中；商品数有限，故购买循环有界。
     //   2) Find 失败时走 Scroll；Scroll 是带 Swipe 动作的自回环节点（不是空转 DirectHit），max_hit=20 兜底；
-    //      滑到底后 Scroll 被跳过，交给 Dump/Done。
-    //   3) Dump（无限池）只做一次、无回环；默认关闭，由任务选项「无限池」第 N 个打开。
+    //      滑到底后 Scroll 被跳过，交给 Done。
+    //   3) 只处理限购卡；清完即结束，不碰底部的无限池。
     //   4) 归位循环（Init→Close→Init）由各 Close 的 max_hit 兜底，且每个 Close 都是识别门控。
     // 购买按钮用 ColorMatch 判色：橙色=可买；点不动/灰色=售罄或余额不足，用「售价」文字兜底关掉。
     // 买家具/凑齐套装时会出现 NEW ITEM「获得XX组合」展示页，需再点一下才到普通获得物品页。
@@ -136,12 +136,11 @@
         "next": [
             "EventShopFind",
             "EventShopScroll",
-            "EventShopDump",
             "EventShopDone"
         ]
     },
     "EventShopTop": {
-        "desc": "回到商店顶部：向下滑 10 次（内容向下），重复动作由 repeat 执行；之后交给 Find/Scroll/Dump/Done",
+        "desc": "回到商店顶部：向下滑 10 次（内容向下），重复动作由 repeat 执行；之后交给 Find/Scroll/Done",
         "action": {
             "type": "Swipe",
             "param": {
@@ -166,7 +165,6 @@
         "next": [
             "EventShopFind",
             "EventShopScroll",
-            "EventShopDump",
             "EventShopDone"
         ]
     },
@@ -192,7 +190,6 @@
         "next": [
             "EventShopDialog",
             "EventShopScroll",
-            "EventShopDump",
             "EventShopDone"
         ]
     },
@@ -284,7 +281,6 @@
         "post_delay": 500,
         "next": [
             "EventShopScroll",
-            "EventShopDump",
             "EventShopDone"
         ],
         "focus": {
@@ -353,7 +349,6 @@
         "next": [
             "EventShopFind",
             "EventShopScroll",
-            "EventShopDump",
             "EventShopDone"
         ]
     },
@@ -386,7 +381,6 @@
         "post_delay": 800,
         "next": [
             "EventShopScroll",
-            "EventShopDump",
             "EventShopDone"
         ],
         "focus": {
@@ -394,7 +388,7 @@
         }
     },
     "EventShopScroll": {
-        "desc": "向下滑一屏（留重叠）；自回环由 max_hit=20 限次，每次先让 Find 识别，命中即退出；滑到底交给 Dump/Done",
+        "desc": "向下滑一屏（留重叠）；自回环由 max_hit=20 限次，每次先让 Find 识别，命中即退出；滑到底交给 Done",
         "max_hit": 20,
         "pre_wait_freezes": {
             "time": 400,
@@ -422,195 +416,8 @@
         "next": [
             "EventShopFind",
             "EventShopScroll",
-            "EventShopDump",
             "EventShopDone"
         ]
-    },
-    "EventShopDump": {
-        "desc": "无限池：底部一行按位置取第 N 个（任务选项覆盖 index 并启用本节点），点开。ROI 只盖底部一行，避免命中上方同名限购卡；默认关闭",
-        "enabled": false,
-        "recognition": {
-            "type": "OCR",
-            "param": {
-                "roi": [
-                    40,
-                    500,
-                    1240,
-                    160
-                ],
-                "expected": "[一-龥]+",
-                "order_by": "Horizontal",
-                "index": 0
-            }
-        },
-        "action": {
-            "type": "Click"
-        },
-        "post_delay": 800,
-        "next": [
-            "EventShopDumpDialog",
-            "EventShopDumpMiss"
-        ]
-    },
-    "EventShopDumpMiss": {
-        "desc": "没找到所选的无限池商品：提示后结束",
-        "action": {
-            "type": "DoNothing"
-        },
-        "next": ["EventShopDone"],
-        "focus": {
-            "Node.Action.Starting": "$Focus.EventShop.DumpNotFound"
-        }
-    },
-    "EventShopDumpDialog": {
-        "desc": "无限池弹窗：点 MAX",
-        "recognition": {
-            "type": "OCR",
-            "param": {
-                "roi": [
-                    932,
-                    462,
-                    49,
-                    24
-                ],
-                "expected": ["MAX"],
-                "only_rec": true
-            }
-        },
-        "action": {
-            "type": "Click"
-        },
-        "post_delay": 300,
-        "next": [
-            "EventShopDumpBuyReady",
-            "EventShopDumpCannotBuy"
-        ]
-    },
-    "EventShopDumpBuyReady": {
-        "desc": "无限池购买按钮是橙色（可买）：点按钮（MAX 会把余额几乎一次花光）",
-        "recognition": {
-            "type": "ColorMatch",
-            "param": {
-                "roi": [
-                    763,
-                    508,
-                    53,
-                    25
-                ],
-                "method": 40,
-                "lower": [
-                    5,
-                    150,
-                    120
-                ],
-                "upper": [
-                    15,
-                    255,
-                    230
-                ],
-                "count": 300
-            }
-        },
-        "action": {
-            "type": "Click"
-        },
-        "post_delay": 800,
-        "next": [
-            "EventShopDumpObtain",
-            "EventShopDumpStillOpen"
-        ]
-    },
-    "EventShopDumpCannotBuy": {
-        "desc": "无限池购买按钮不可点（余额不足）：用「售价」文字确认弹窗，点 X 结束",
-        "recognition": {
-            "type": "OCR",
-            "param": {
-                "roi": [
-                    700,
-                    405,
-                    200,
-                    35
-                ],
-                "expected": ["售价"],
-                "only_rec": true
-            }
-        },
-        "action": {
-            "type": "Click",
-            "param": {
-                "target": [
-                    1069,
-                    191,
-                    1,
-                    1
-                ]
-            }
-        },
-        "post_delay": 500,
-        "next": ["EventShopDone"],
-        "focus": {
-            "Node.Action.Starting": "$Focus.EventShop.DumpNoMoney"
-        }
-    },
-    "EventShopDumpObtain": {
-        "desc": "无限池的获得页：点空白关闭",
-        "recognition": {
-            "type": "OCR",
-            "param": {
-                "roi": [
-                    540,
-                    100,
-                    220,
-                    60
-                ],
-                "expected": ["获得物品"]
-            }
-        },
-        "action": {
-            "type": "Click",
-            "param": {
-                "target": [
-                    300,
-                    600,
-                    1,
-                    1
-                ]
-            }
-        },
-        "post_delay": 600,
-        "next": ["EventShopDone"]
-    },
-    "EventShopDumpStillOpen": {
-        "desc": "无限池没成交但弹窗还在：关掉并结束",
-        "recognition": {
-            "type": "OCR",
-            "param": {
-                "roi": [
-                    932,
-                    462,
-                    49,
-                    24
-                ],
-                "expected": ["MAX"],
-                "only_rec": true
-            }
-        },
-        "action": {
-            "type": "Click",
-            "param": {
-                "target": [
-                    1069,
-                    191,
-                    1,
-                    1
-                ]
-            }
-        },
-        "post_delay": 800,
-        "next": ["EventShopDone"],
-        "focus": {
-            "Node.Action.Starting": "$Focus.EventShop.DumpFailed"
-        }
     },
     "EventShopDone": {
         "desc": "结束",

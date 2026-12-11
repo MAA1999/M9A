@@ -9,8 +9,7 @@
                 "standalone"
             ],
             "option": [
-                "起始位置",
-                "无限池"
+                "起始位置"
             ]
         }
     ],
@@ -38,93 +37,6 @@
                 }
             ],
             "default_case": "当前页面"
-        },
-        "无限池": {
-            "type": "select",
-            "label": "$Option.EventShop.DumpItem",
-            "description": "$Option.EventShop.DumpItem.desc",
-            "cases": [
-                {
-                    "name": "不买",
-                    "label": "$Option.EventShop.DumpItem.None",
-                    "pipeline_override": {
-                        "EventShopDump": {
-                            "enabled": false
-                        }
-                    }
-                },
-                {
-                    "name": "第1个",
-                    "label": "$Option.EventShop.DumpItem.First",
-                    "pipeline_override": {
-                        "EventShopDump": {
-                            "enabled": true,
-                            "recognition": {
-                                "param": {
-                                    "index": 0
-                                }
-                            }
-                        }
-                    }
-                },
-                {
-                    "name": "第2个",
-                    "label": "$Option.EventShop.DumpItem.Second",
-                    "pipeline_override": {
-                        "EventShopDump": {
-                            "enabled": true,
-                            "recognition": {
-                                "param": {
-                                    "index": 1
-                                }
-                            }
-                        }
-                    }
-                },
-                {
-                    "name": "第3个",
-                    "label": "$Option.EventShop.DumpItem.Third",
-                    "pipeline_override": {
-                        "EventShopDump": {
-                            "enabled": true,
-                            "recognition": {
-                                "param": {
-                                    "index": 2
-                                }
-                            }
-                        }
-                    }
-                },
-                {
-                    "name": "第4个",
-                    "label": "$Option.EventShop.DumpItem.Fourth",
-                    "pipeline_override": {
-                        "EventShopDump": {
-                            "enabled": true,
-                            "recognition": {
-                                "param": {
-                                    "index": 3
-                                }
-                            }
-                        }
-                    }
-                },
-                {
-                    "name": "第5个",
-                    "label": "$Option.EventShop.DumpItem.Fifth",
-                    "pipeline_override": {
-                        "EventShopDump": {
-                            "enabled": true,
-                            "recognition": {
-                                "param": {
-                                    "index": 4
-                                }
-                            }
-                        }
-                    }
-                }
-            ],
-            "default_case": "不买"
         }
     }
 }
