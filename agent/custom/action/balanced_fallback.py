@@ -63,44 +63,6 @@ def build_material_candidates(
     return ordered
 
 
-def build_depot_material_candidates(
-    catalog: Mapping[str, MaterialEntry],
-    inventory: Mapping[str, int],
-    targets: Mapping[str, int],
-) -> list[MaterialCandidate]:
-    """库存保持只刷正缺口，最大缺口优先，其余按库存数量、材料 ID 升序。"""
-    deficits: dict[str, int] = {}
-    for item_id, target in targets.items():
-        if target <= 0 or item_id not in catalog:
-            continue
-        count = inventory.get(item_id)
-        if count is None:
-            continue  # 没有读数 → 不参与（缺读数不等于关卡不可用）
-        if count >= target:
-            continue  # 已达标 → 不硬刷
-        deficits[item_id] = target - count
-
-    if not deficits:
-        return []
-
-    first = max(sorted(deficits), key=lambda key: deficits[key])
-    rest = sorted((key for key in deficits if key != first), key=lambda key: (inventory[key], key))
-    order = [first, *rest]
-
-    return [
-        MaterialCandidate(
-            entry=catalog[item_id],
-            count=inventory[item_id],
-            candidates=candidates_for_material(
-                item_id,
-                level=catalog[item_id].level,
-                registered_stage=catalog[item_id].stage.code,
-            ),
-        )
-        for item_id in order
-    ]
-
-
 class BalancedFallback:
     """跨 pipeline 节点共享的任务内选关和顺延状态。"""
 
@@ -312,20 +274,6 @@ class StageLookupTimeout(CustomAction):
         material = state.current_material()
         label = material.entry.name if material else candidate.stage
         logger.info(f"{label} 顺延到关卡 {candidate.stage} {candidate.level}")
-
-        # 换候选时同步库存目标与掉落配置。延迟导入以避免循环依赖。
-        if material is not None:
-            from .depot_maintain import retarget_material
-
-            synced = retarget_material(context, material.entry.item_id, candidate.stage, candidate.level)
-            if synced is False:
-                logger.error(f"库存保持目标切换失败，无法把掉落记到材料 {material.entry.name}，结束本次均衡刷材料")
-                detail = context.run_task(HOME_ENTRY)
-                if detail is None or detail.status.failed:
-                    logger.warning("结束前未能回到主界面，请检查游戏当前界面")
-                context.override_next(TIMEOUT_NODE, [])
-                finish_planner()
-                return CustomAction.RunResult(success=False)
 
         # Combat 从主页开始导航。
         detail = context.run_task(HOME_ENTRY)
