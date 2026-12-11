@@ -10,6 +10,7 @@
                 "CheckStopping",
                 "CandyPageRecord",
                 "BankShop",
+                "EventShopFind",
                 "ActivityRe_releaseChapter",
                 "SailingRecordSelectTarget",
                 "SailingRecordBoatRecord",
@@ -51,6 +52,9 @@
         },
         {
             "$ref": "#/$defs/BankShop"
+        },
+        {
+            "$ref": "#/$defs/EventShopFind"
         },
         {
             "$ref": "#/$defs/ActivityRe_releaseChapter"
@@ -308,6 +312,14 @@
                 "custom_recognition": {
                     "const": "CandyPageRecord",
                     "description": "记录糖果页面状态"
+                }
+            }
+        },
+        "EventShopFind": {
+            "properties": {
+                "custom_recognition": {
+                    "const": "EventShopFind",
+                    "description": "按商店顺序选择本屏尚未跳过的限购卡"
                 }
             }
         },

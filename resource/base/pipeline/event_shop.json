@@ -1,13 +1,12 @@
 {
     // 活动商店一键清空（国服 4.1「红鲑鱼推理爱好者社」实测；1280x720 基准）。
-    // 主循环用 OCR「限购 N（N≥1）」当锚点：天然跳过限购 0/售罄；点该文字框即可打开购买弹窗（实测）。
+    // 按行定位「限购」标签，逐卡读剩余数量，点限购大于零的标签打开弹窗。
     // 终止论证：
-    //   1) 每买到一张卡，该卡限购减到 0，下一次 Find 不会再命中；商品数有限，故购买循环有界。
-    //   2) Find 失败时走 Scroll；Scroll 是带 Swipe 动作的自回环节点（不是空转 DirectHit），max_hit=20 兜底；
-    //      滑到底后 Scroll 被跳过，交给 Done。
+    //   1) 每次成交都会减少库存和代币；余额为零即结束。红价商品逐张跳过，滑动后从新页面首张重新扫描。
+    //   2) 当前屏扫描完后滑动并重新扫描。滑动上限为 20 次，额度用完后由 Done 收尾。
     //   3) 只处理限购卡；清完即结束，不碰底部的无限池。
     //   4) 归位循环（Init→Close→Init）由各 Close 的 max_hit 兜底，且每个 Close 都是识别门控。
-    // 购买按钮用 ColorMatch 判色：橙色=可买；点不动/灰色=售罄或余额不足，用「售价」文字兜底关掉。
+    // 点 MAX 后使用售价数字的深灰/红色分别确认可买/余额不足。
     // 买家具/凑齐套装时会出现 NEW ITEM「获得XX组合」展示页，需再点一下才到普通获得物品页。
     // MAX 的点击落点就是识别框：实测文字框 (936,465,41,18)，取 932,462,49,24 留边；
     // 原 920,450,80,50 的框太大，容易点到滑动条和空白。
@@ -134,6 +133,7 @@
     "EventShopStart": {
         "desc": "起始位置：默认从当前页面向下清（任务选项「起始位置」可改为从顶部）",
         "next": [
+            "EventShopNoCurrency",
             "EventShopFind",
             "EventShopScroll",
             "EventShopDone"
@@ -163,24 +163,84 @@
         "repeat_delay": 250,
         "post_delay": 500,
         "next": [
+            "EventShopNoCurrency",
             "EventShopFind",
             "EventShopScroll",
             "EventShopDone"
         ]
     },
-    "EventShopFind": {
-        "desc": "找当前屏最上方的限购≥1商品，点它的限购文字打开购买弹窗（文字在卡内，实测点击即开）；弹窗动画留 1s",
+    "EventShopLimitLabel": {
+        "recognition": {
+            "type": "TemplateMatch",
+            "param": {
+                "roi": [
+                    40,
+                    100,
+                    1200,
+                    565
+                ],
+                "template": [
+                    "EventShop/LimitLabel.png",
+                    "EventShop/LimitLabelGold.png"
+                ],
+                "threshold": 0.6
+            }
+        }
+    },
+    "EventShopLimitText": {
         "recognition": {
             "type": "OCR",
             "param": {
                 "roi": [
                     40,
-                    180,
-                    1240,
-                    540
+                    100,
+                    1200,
+                    565
                 ],
-                "expected": "限购[:：][ ]*[1-9][0-9]*",
-                "order_by": "Vertical"
+                "expected": "限购[:：][ ]*[1-9][0-9]*"
+            }
+        }
+    },
+    "EventShopLimitCount": {
+        "recognition": {
+            "type": "OCR",
+            "param": {
+                "expected": "限购\\s*[:：]?\\s*([0-9]+)",
+                "only_rec": true,
+                "condition": "$1 > 0"
+            }
+        }
+    },
+    "EventShopNoCurrency": {
+        "desc": "明确读到余额为零即结束，识别不到余额则继续检查商品。",
+        "recognition": {
+            "type": "OCR",
+            "param": {
+                "roi": [
+                    1130,
+                    23,
+                    100,
+                    24
+                ],
+                "expected": "^([0-9]+)$",
+                "only_rec": true,
+                "threshold": 0.95,
+                "condition": "$1 == 0"
+            }
+        },
+        "next": [
+            "EventShopDone"
+        ],
+        "focus": {
+            "Node.Action.Starting": "$Focus.EventShop.NoCurrency"
+        }
+    },
+    "EventShopFind": {
+        "desc": "按从上到下、同一行从左到右的顺序查找限购商品。",
+        "recognition": {
+            "type": "Custom",
+            "param": {
+                "custom_recognition": "EventShopFind"
             }
         },
         "action": {
@@ -188,9 +248,7 @@
         },
         "post_delay": 1000,
         "next": [
-            "EventShopDialog",
-            "EventShopScroll",
-            "EventShopDone"
+            "EventShopDialog"
         ]
     },
     "EventShopDialog": {
@@ -213,37 +271,45 @@
         },
         "post_delay": 300,
         "next": [
-            "EventShopBuyReady",
-            "EventShopCannotBuy"
+            "EventShopCannotBuy",
+            "EventShopBuyReady"
         ]
     },
     "EventShopBuyReady": {
-        "desc": "购买按钮是橙色（可买）：点按钮。颜色取自实测 H≈10、S≈190、V≈197 的按钮底色",
+        "desc": "MAX 后仅在售价为深灰色时点击购买按钮。",
         "recognition": {
             "type": "ColorMatch",
             "param": {
                 "roi": [
+                    826,
+                    420,
+                    59,
+                    26
+                ],
+                "method": 40,
+                "lower": [
+                    0,
+                    0,
+                    40
+                ],
+                "upper": [
+                    180,
+                    40,
+                    150
+                ],
+                "count": 20
+            }
+        },
+        "action": {
+            "type": "Click",
+            "param": {
+                "target": [
                     763,
                     508,
                     53,
                     25
-                ],
-                "method": 40,
-                "lower": [
-                    5,
-                    150,
-                    120
-                ],
-                "upper": [
-                    15,
-                    255,
-                    230
-                ],
-                "count": 300
+                ]
             }
-        },
-        "action": {
-            "type": "Click"
         },
         "post_delay": 800,
         "next": [
@@ -253,18 +319,28 @@
         ]
     },
     "EventShopCannotBuy": {
-        "desc": "购买按钮不可点（售罄/余额不足）：用弹窗里必有的「售价」文字确认弹窗还开着，点 X 关掉",
+        "desc": "红色售价表示当前商品买不起。关窗后检查同屏下一张限购卡。",
         "recognition": {
-            "type": "OCR",
+            "type": "ColorMatch",
             "param": {
                 "roi": [
-                    700,
-                    405,
-                    200,
-                    35
+                    826,
+                    420,
+                    59,
+                    26
                 ],
-                "expected": ["售价"],
-                "only_rec": true
+                "method": 40,
+                "lower": [
+                    0,
+                    100,
+                    145
+                ],
+                "upper": [
+                    12,
+                    255,
+                    255
+                ],
+                "count": 20
             }
         },
         "action": {
@@ -280,6 +356,8 @@
         },
         "post_delay": 500,
         "next": [
+            "EventShopNoCurrency",
+            "EventShopFind",
             "EventShopScroll",
             "EventShopDone"
         ],
@@ -346,11 +424,7 @@
             }
         },
         "post_delay": 600,
-        "next": [
-            "EventShopFind",
-            "EventShopScroll",
-            "EventShopDone"
-        ]
+        "next": ["EventShopResetScan"]
     },
     "EventShopStillOpen": {
         "desc": "购买没成交但弹窗还在：关掉再滑，不在同一张卡上死循环",
@@ -387,8 +461,28 @@
             "Node.Action.Starting": "$Focus.EventShop.PurchaseFailed"
         }
     },
+    "EventShopResetScan": {
+        "desc": "滑动或成交后货架位置可能变化，从本屏第一件重新检查。",
+        "action": {
+            "type": "Custom",
+            "param": {
+                "custom_action": "ResetCount",
+                "custom_action_param": {
+                    "nodes": [
+                        "EventShopCannotBuy"
+                    ]
+                }
+            }
+        },
+        "next": [
+            "EventShopNoCurrency",
+            "EventShopFind",
+            "EventShopScroll",
+            "EventShopDone"
+        ]
+    },
     "EventShopScroll": {
-        "desc": "向下滑一屏（留重叠）；自回环由 max_hit=20 限次，每次先让 Find 识别，命中即退出；滑到底交给 Done",
+        "desc": "向下滑一屏并保留重叠区域，重新按顺序检查限购卡；本次任务最多滑动 20 次",
         "max_hit": 20,
         "pre_wait_freezes": {
             "time": 400,
@@ -413,11 +507,7 @@
             }
         },
         "post_delay": 600,
-        "next": [
-            "EventShopFind",
-            "EventShopScroll",
-            "EventShopDone"
-        ]
+        "next": ["EventShopResetScan"]
     },
     "EventShopDone": {
         "desc": "结束",
