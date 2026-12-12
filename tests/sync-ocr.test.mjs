@@ -7,13 +7,56 @@ import {test} from "node:test";
 import {fileURLToPath} from "node:url";
 import {parse} from "jsonc-parser";
 
+function ocrRegex(pattern) {
+    return new RegExp(pattern.replace(/^\(\?i\)/, ""), pattern.startsWith("(?i)") ? "i" : "");
+}
+
+test("活动商店五语限购行只捕获剩余数量，角标和价格不能触发购买", () => {
+    const file = new URL("../resource/base/pipeline/event_shop.json", import.meta.url);
+    const nodes = parse(readFileSync(file, "utf8"));
+    const guard = nodes.EventShopClear.recognition.param.any_of;
+    assert.ok(guard.includes("EventShopLimitLabelKR"));
+    const labels = guard.find((item) => item.sub_name === "ShopText").recognition.param.expected.map(ocrRegex);
+    const row = ocrRegex(nodes.EventShopLimitText.recognition.param.expected);
+    for (const label of [
+        "限购：",
+        "限購：",
+        "Purchase limit: ",
+        "購入制限：",
+        "한정 구매: ",
+    ]) {
+        assert.ok(
+            labels.some((pattern) => pattern.test(label)),
+            label,
+        );
+        assert.equal(row.exec(label + "12")?.[1], "12", label);
+        assert.equal(row.exec(label + "0")?.[1], "0", label);
+        assert.ok(!row.test(label), label);
+    }
+    for (const text of [
+        "限定",
+        "Limited",
+        "한정",
+        "1000",
+        "0/3",
+        "Repurchase limit: 2",
+    ]) {
+        assert.ok(!row.test(text), text);
+    }
+    for (const name of [
+        "EventShopLimitText",
+        "EventShopLimitCount",
+        "EventShopLimitCountKR",
+    ]) {
+        assert.equal(nodes[name].recognition.param.condition, "$1 > 0");
+    }
+});
+
 test("研究员卡片由 pipeline 提供五语候选，覆盖招募与等级提示的不同语境", () => {
     const file = new URL("../resource/base/pipeline/activity/CompleteInduction.json", import.meta.url);
     const nodes = parse(readFileSync(file, "utf8"));
     const matches = (name, text) =>
-        nodes[name].recognition.param.expected.some((pattern) =>
-            new RegExp(pattern.replace(/^\(\?i\)/, ""), pattern.startsWith("(?i)") ? "i" : "").test(text),
-        );
+        nodes[name].recognition.param.expected.some((pattern) => ocrRegex(pattern).test(text));
     for (const [
         recruit,
         requirement,
