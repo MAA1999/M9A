@@ -13,9 +13,9 @@ M9A 的文本分两层：**界面文案**（任务名、选项、说明等，走
 | ----------------------- | ---------------------------------- | ---------------------------- | ------------------------------------------- |
 | pipeline `focus`        | 节点通知/toast：任务进度与失败提示 | PI `$key` → `locales/*.json` | 已落地                                      |
 | pipeline OCR `expected` | 识别游戏内文字                     | 简中书写 + 映射表展开        | 已接入一致性校验                            |
-| agent 自定义 OCR        | Python 直接识别游戏文字            | 在调用处维护识别候选         | 按功能适配                                  |
+| agent 自定义 OCR        | 游戏内文字                         | 引用 pipeline 节点           | 按功能适配                                  |
 | 物品名数据              | `data/combat/items.json`           | 五语 `names` 随数据提交      | 部分落地                                    |
-| agent 日志              | Python agent 的过程输出            | loguru 直出                  | **刻意不做**，见[下文](#agent-文案刻意不做) |
+| agent 提示与日志        | 任务动态信息                       | 按客户端语言显示             | [提示和诊断日志](#agent-用户提示和诊断日志) |
 
 共同点：MaaFW 运行时只加载一份 pipeline，识别与显示是否正确取决于文本能否匹配/表达当前语言的内容，所以翻译不靠复制多份资源，而是各层就地解决。
 
@@ -163,17 +163,13 @@ base 展开后，`resource/global_*/pipeline` 与 `resource/tw/pipeline` 只保�
 
 ## Agent 自定义 OCR
 
-Python 直接构造的 `JOCR` 不经过 `sync-ocr`。`CompleteInduction` 的研究员卡片在 `agent/custom/action/complete_induction.py` 里维护五语候选。先识别评级限制（例如 `Lv.6 Required`），再判断是否可招募（`Recruit`）。两页共用同一套规则。任务内容和策略表的相似度匹配仍依赖简中，外服未命中时可能回退到通用策略。
+需要匹配游戏文案时，在 pipeline 定义 OCR 节点，Python 通过 `context.run_recognition` 调用。以完全归纳法为例，两页研究员卡片共用 `CIResearcherBlocked`、`CIResearcherRecruit` 和 `CIResearcherPrice`。Python 只覆盖卡片的 `roi`，不覆盖 `expected`。前两个节点通过 `node_overrides` 限定评级和招募的五语候选，价格节点用数字正则。
 
-## Agent 文案：刻意不做
+直接构造的 `JOCR` 不经过 `sync-ocr`。完全归纳法对任务描述的策略匹配仍依赖简中，其他语言可能回退到通用策略。
 
-Agent 内 i18n 在技术上没有障碍——MaaFW PI v2 启动 agent 时会注入 `PI_CLIENT_LANGUAGE` 环境变量，配合 `locales/<lang>/agent.json` 命名空间扩展（见[界面本地化](./i18n.md)）即可支撑。M9A 评估后决定**不做**这一层：
+## Agent 用户提示和诊断日志
 
-- M9A agent 的 354 条消息全部走 logger（日志面板），以过程诊断为主（其中 122 条是 debug 级），主 UX 文案在 focus 与 pipeline 里；
-- 日志的主要读者是排查问题的维护者，中文原文更利于排障；外服用户反馈问题时贴的也正是原文；
-- 全量翻译 354 条 × 4 语 ≈ 1400 个翻译单元的持续维护成本，与收益不成比例。
-
-重新评估的时机：当 agent 需要主动向用户推送消息时（如把战况/结果汇总以 toast 呈现——Python binding 可以构造带 focus 的临时节点实现），为**这批新文案**接入 `PI_CLIENT_LANGUAGE`（`agent/utils/pienv.py` 已定义该常量）与 `locales/<lang>/agent.json` 命名空间，而不是回填存量日志。
+客户端显示语言与游戏语言可以不同。给用户的进度和失败提示应按 `PI_CLIENT_LANGUAGE` 选择译文。排障日志保留原文，OCR 继续按游戏画面匹配候选。
 
 ## 边界与已知限制
 

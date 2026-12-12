@@ -412,6 +412,41 @@
             }
         }
     },
+    // CISelectResearchers 按卡片位置提供 roi。评级取自 v3a6_yami_material_unlock，等级数字可变。
+    "CIResearcherBlocked": {
+        "recognition": {
+            "type": "OCR",
+            "param": {
+                // @i18n-src: ["评级"]
+                "expected": [
+                    "评级",
+                    "評級",
+                    "(?i)\\bRequired\\b",
+                    "評定ランク",
+                    "평점"
+                ]
+            }
+        }
+    },
+    // p_v3a6_dormitorymode_txt_unlock_overseas
+    "CIResearcherRecruit": {
+        "recognition": {
+            "type": "OCR",
+            "param": {
+                // @i18n-src: ["解锁"]
+                "expected": [
+                    "解锁",
+                    "解鎖",
+                    "(?i)\\bRecruit\\b",
+                    "募集",
+                    "해제"
+                ]
+            }
+        }
+    },
+    "CIResearcherPrice": {
+        "recognition": {"type": "OCR", "param": {"expected": "[1-9]\\d{3,}"}}
+    },
     "CompleteInductionResearcherNextStep": {
         "desc": "选择好研究员后，点击下一步",
         "recognition": {

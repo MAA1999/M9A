@@ -9,13 +9,13 @@ M9A text comes in two layers: **interface text** (task names, options, descripti
 
 Runtime text falls into five categories.
 
-| Location                | Content                                                      | Mechanism                                     | Status                                                                     |
-| ----------------------- | ------------------------------------------------------------ | --------------------------------------------- | -------------------------------------------------------------------------- |
-| pipeline `focus`        | Node notifications / toasts: task progress and failure hints | PI `$key` → `locales/*.json`                  | Landed                                                                     |
-| pipeline OCR `expected` | Recognising in-game text                                     | Expanded from Chinese using a mapping         | Consistency checked                                                        |
-| Agent custom OCR        | In-game text recognised directly by Python                   | Patterns maintained at the call site          | Per-feature coverage                                                       |
-| Item-name data          | `data/combat/items.json`                                     | Five-language `names` committed with the data | Partially landed                                                           |
-| Agent logs              | Python agent's process output                                | Straight to loguru                            | **Deliberately not done** — see [below](#agent-text-deliberately-not-done) |
+| Location                     | Content                                                      | Mechanism                                     | Status                                                                    |
+| ---------------------------- | ------------------------------------------------------------ | --------------------------------------------- | ------------------------------------------------------------------------- |
+| pipeline `focus`             | Node notifications / toasts: task progress and failure hints | PI `$key` → `locales/*.json`                  | Landed                                                                    |
+| pipeline OCR `expected`      | Recognising in-game text                                     | Expanded from Chinese using a mapping         | Consistency checked                                                       |
+| Agent custom OCR             | In-game labels                                               | Named pipeline nodes                          | Per-feature coverage                                                      |
+| Item-name data               | `data/combat/items.json`                                     | Five-language `names` committed with the data | Partially landed                                                          |
+| Agent notifications and logs | Dynamic task messages                                        | Client language                               | [Notifications and diagnostics](#agent-notifications-and-diagnostic-logs) |
 
 What they share: MaaFW loads a single pipeline at runtime, and recognition/display is only correct if the text matches or expresses the current language — so translation never duplicates resources; each layer solves it in place.
 
@@ -163,17 +163,13 @@ When a game update introduces new UI text:
 
 ## Agent custom OCR
 
-Python constructs `JOCR` directly, outside `sync-ocr`. Both researcher pages in `CompleteInduction` use the same five-language patterns in `agent/custom/action/complete_induction.py`. Check the level requirement (for example, `Lv.6 Required`) before the recruit label (`Recruit`). Matching task descriptions against the strategy table still relies on Chinese text, so other languages may fall back to the generic strategy.
+Define OCR for game labels in the pipeline and call it with `context.run_recognition`. In Complete Induction both researcher pages share `CIResearcherBlocked`, `CIResearcherRecruit` and `CIResearcherPrice`. Python overrides only the card's `roi`. The first two nodes use `node_overrides` for level and recruitment labels in five languages. The price node uses a numeric regex.
 
-## Agent text: deliberately not done
+Direct `JOCR` calls bypass `sync-ocr`. Matching task descriptions to Complete Induction strategies still relies on Chinese text, so other languages may fall back to a generic strategy.
 
-Agent-side i18n has no technical blockers — MaaFW PI v2 injects the `PI_CLIENT_LANGUAGE` environment variable when starting the agent, and a `locales/<lang>/agent.json` namespace extension (see [Interface Localisation](./i18n.md)) would be enough to support it. After evaluation, M9A decides **not** to build this layer:
+## Agent notifications and diagnostic logs
 
-- All 354 M9A agent messages go to the logger (log panel) and are mostly process diagnostics (122 of them debug-level); the primary UX text lives in focus and the pipelines;
-- The main readers of those logs are the maintainers debugging issues, for whom the Chinese originals are more useful; overseas users reporting problems paste the originals anyway;
-- Translating 354 messages × 4 languages ≈ 1400 translation units of ongoing maintenance is out of proportion to the benefit.
-
-When to re-evaluate: if the agent ever needs to push messages to the user proactively (e.g. presenting battle status or result summaries as toasts — the Python binding can do this by running a throwaway node that carries focus), wire **that new batch of text** to `PI_CLIENT_LANGUAGE` (`agent/utils/pienv.py` already defines the constant) and a `locales/<lang>/agent.json` namespace — do not backfill the existing logs.
+The client and game may use different languages. Use `PI_CLIENT_LANGUAGE` for progress updates and failure notices. Keep diagnostic logs in their original language and match OCR candidates against the game screen.
 
 ## Boundaries and known limitations
 

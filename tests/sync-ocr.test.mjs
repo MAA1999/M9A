@@ -7,6 +7,46 @@ import {test} from "node:test";
 import {fileURLToPath} from "node:url";
 import {parse} from "jsonc-parser";
 
+test("研究员卡片由 pipeline 提供五语候选，覆盖招募与等级提示的不同语境", () => {
+    const file = new URL("../resource/base/pipeline/activity/CompleteInduction.json", import.meta.url);
+    const nodes = parse(readFileSync(file, "utf8"));
+    const matches = (name, text) =>
+        nodes[name].recognition.param.expected.some((pattern) =>
+            new RegExp(pattern.replace(/^\(\?i\)/, ""), pattern.startsWith("(?i)") ? "i" : "").test(text),
+        );
+    for (const [
+        recruit,
+        requirement,
+    ] of [
+        [
+            "解锁",
+            "评级6解锁",
+        ],
+        [
+            "解鎖",
+            "評級6解鎖",
+        ],
+        [
+            "RECRUIT",
+            "Lv.6 Required",
+        ],
+        [
+            "募集",
+            "評定ランク6で解放",
+        ],
+        [
+            "해제",
+            "평점 6 해제",
+        ],
+    ]) {
+        assert.ok(matches("CIResearcherRecruit", recruit));
+        assert.ok(matches("CIResearcherBlocked", requirement));
+        assert.ok(!matches("CIResearcherBlocked", recruit));
+    }
+    assert.ok(!matches("CIResearcherRecruit", "Recruitment"));
+    assert.ok(!matches("CIResearcherRecruit", "Unlock"));
+});
+
 function fixture(t, mapping) {
     const cwd = mkdtempSync(join(tmpdir(), "m9a-ocr-"));
     t.after(() => rmSync(cwd, {recursive: true, force: true}));

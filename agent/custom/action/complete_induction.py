@@ -72,7 +72,6 @@ class CIRecognitionSpec:
     roi: tuple[int, int, int, int]
     template: tuple[str, ...] = ()
     threshold: tuple[float, ...] = ()
-    expected: tuple[str, ...] = ()
     method: int = 40
     lower: tuple[tuple[int, int, int], ...] = ()
     upper: tuple[tuple[int, int, int], ...] = ()
@@ -791,47 +790,30 @@ class CISelectResearchers(CustomAction):
         if spec.logical_index in CIRecord.researcher_known_available:
             return CIResearcherCardState(spec, _RESEARCHER_STATE_AVAILABLE)
 
-        blocked = self._get_blocked_recognition(spec)
-        if self._hit_recognition(context, blocked):
+        if self._hit_card_ocr(context, spec, "CIResearcherBlocked", _RESEARCHER_DEFAULT_BLOCKED_OFFSET):
             return CIResearcherCardState(spec, _RESEARCHER_STATE_BLOCKED)
 
-        unlockable = self._get_unlockable_recognition(spec)
-        if self._hit_recognition(context, unlockable):
+        if self._hit_card_ocr(context, spec, "CIResearcherRecruit", _RESEARCHER_DEFAULT_UNLOCKABLE_OFFSET):
             return CIResearcherCardState(spec, _RESEARCHER_STATE_UNLOCKABLE)
 
-        unlockable_price = self._get_unlockable_price_recognition(spec)
-        if unlockable_price is not None and self._hit_recognition(context, unlockable_price):
+        if self._hit_card_ocr(context, spec, "CIResearcherPrice", _RESEARCHER_DEFAULT_UNLOCKABLE_PRICE_OFFSET):
             return CIResearcherCardState(spec, _RESEARCHER_STATE_UNLOCKABLE)
 
         return CIResearcherCardState(spec, _RESEARCHER_STATE_AVAILABLE)
 
-    def _get_unlockable_recognition(self, spec: CIResearcherCardSpec) -> CIRecognitionSpec:
+    @staticmethod
+    def _hit_card_ocr(
+        context: Context, spec: CIResearcherCardSpec, node: str, offset: tuple[int, int, int, int]
+    ) -> bool:
         x, y, _, _ = spec.target
-        dx, dy, w, h = _RESEARCHER_DEFAULT_UNLOCKABLE_OFFSET
-        return CIRecognitionSpec(
-            kind="ocr",
-            roi=(x + dx, y + dy, w, h),
-            # p_v3a6_dormitorymode_txt_unlock_overseas
-            expected=("解锁", "解鎖", r"(?i)\bRecruit\b", "募集", "해제"),
-        )
-
-    def _get_unlockable_price_recognition(self, spec: CIResearcherCardSpec) -> CIRecognitionSpec | None:
-        x, y, _, _ = spec.target
-        dx, dy, w, h = _RESEARCHER_DEFAULT_UNLOCKABLE_PRICE_OFFSET
-        return CIRecognitionSpec(
-            kind="ocr",
-            roi=(x + dx, y + dy, w, h),
-            expected=(r"[1-9]\d{3,}",),
-        )
-
-    def _get_blocked_recognition(self, spec: CIResearcherCardSpec) -> CIRecognitionSpec:
-        x, y, _, _ = spec.target
-        dx, dy, w, h = _RESEARCHER_DEFAULT_BLOCKED_OFFSET
-        return CIRecognitionSpec(
-            kind="ocr",
-            roi=(x + dx, y + dy, w, h),
-            # v3a6_yami_material_unlock 包含动态等级，如 Lv.6 Required。
-            expected=("评级", "評級", r"(?i)\bRequired\b", "評定ランク", "평점"),
+        dx, dy, w, h = offset
+        image = context.tasker.controller.post_screencap().wait().get()
+        return is_hit(
+            context.run_recognition(
+                node,
+                image,
+                {node: {"recognition": {"param": {"roi": [x + dx, y + dy, w, h]}}}},
+            )
         )
 
     def _resolve_candidate_cards(self, cards: list[CIResearcherCardState]) -> list[CIResearcherCardState]:
@@ -1030,17 +1012,6 @@ class CISelectResearchers(CustomAction):
                     roi=spec.roi,
                     template=list(spec.template),
                     threshold=thresholds,
-                ),
-                img,
-            )
-            return is_hit(reco_detail)
-
-        if spec.kind == "ocr":
-            reco_detail = context.run_recognition_direct(
-                JRecognitionType.OCR,
-                JOCR(
-                    roi=spec.roi,
-                    expected=list(spec.expected) if spec.expected else [".*"],
                 ),
                 img,
             )

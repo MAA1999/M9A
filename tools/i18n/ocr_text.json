@@ -1906,6 +1906,20 @@
         }
     },
     "node_overrides": {
+        "CIResearcherBlocked": {
+            "zh": "评级",
+            "tw": "評級",
+            "en": "Required",
+            "jp": "評定ランク",
+            "kr": "평점"
+        },
+        "CIResearcherRecruit": {
+            "zh": "解锁",
+            "tw": "解鎖",
+            "en": "Recruit",
+            "jp": "募集",
+            "kr": "해제"
+        },
         "Alarm_Select": [
             {
                 "zh": "雨迹追查",
@@ -2045,6 +2059,7 @@
         "行为",
         "角",
         "角斗",
+        "评级",
         "请选择",
         "赛后补给间",
         "轮次",
