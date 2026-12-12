@@ -388,7 +388,7 @@
     "Task.Bank": "Bank Shopping",
     "Task.Bank.desc": "<span style=\"color:tomato;font-size:15px\">Purchases already made in the current cycle on the current account are skipped automatically.</span>",
     "Task.CharUpgrade": "Character Upgrade (beta)",
-    "Task.CharUpgrade.desc": "For veteran players. Once you are on a character's detail page it upgrades automatically (resonance and level) until materials run out or the cap is reached (Insight 3 / Resonance 9). Only attribute breakthrough materials are farmed, and candy is consumed directly.",
+    "Task.CharUpgrade.desc": "For veteran players. Once you are on a character's detail page it upgrades automatically (resonance and level) until materials run out or the cap is reached (Insight 3 / Resonance 9). After each Insight breakthrough the character starts again at level 1 of the next Insight tier (Insight 1: 1→30, Insight 2: 1→40, ...); the task ends at 1/60 after the final breakthrough and does not keep leveling — that part is left to you. Only attribute breakthrough materials are farmed, and candy is consumed directly.",
     "Task.Close1999": "Close Game",
     "Task.Colosseum": "Artefact Masters (Rubbing Acrobatics)",
     "Task.Colosseum.desc": "<span style=\"color:darkgray;font-size:15px\">This feature only sweeps the first floor of the Arena. Updated for version 3.8.</span><br><span style=\"color:red;font-size:15px\">Please open the Arena page manually.</span>",
