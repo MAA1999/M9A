@@ -220,18 +220,19 @@
         },
         "post_delay": 1000,
         "next": [
-            "[JumpBack]MainChapterContinueWithoutDownload",
+            "[JumpBack]MainChapterDownloadAllResources",
+            "[JumpBack]ResourceDownloading",
             "MainChapter_XEnter",
             "SwipeLeftAndFindStage"
         ]
     },
-    // 章节可选资源提示有时晚于首次找关出现。只点击左侧「继续进入」，回跳后继续检查当前界面。
-    "MainChapterContinueWithoutDownload": {
+    // 章节资源提示有时晚于首次找关出现。直接点右侧「下载完整资源」：不下载的话进入关卡后仍要补下缺失资源，不如一次下全。
+    "MainChapterDownloadAllResources": {
         "max_hit": 30,
         "recognition": {"type": "And", "param": {"all_of": [
                     "MainChapterContinueButton",
-                    "MainChapterOptionalResources"
-                ], "box_index": 0}},
+                    "MainChapterDownloadAllResourcesButton"
+                ], "box_index": 1}},
         "action": {"type": "Click"},
         "post_delay": 1000
     },
@@ -243,7 +244,7 @@
                     65
                 ], "expected": "继续进入"}}
     },
-    "MainChapterOptionalResources": {
+    "MainChapterDownloadAllResourcesButton": {
         "recognition": {"type": "OCR", "param": {"roi": [
                     680,
                     390,
@@ -719,7 +720,8 @@
     "SwipeLeftAndFindStage": {
         "max_hit": 30,
         "next": [
-            "[JumpBack]MainChapterContinueWithoutDownload",
+            "[JumpBack]MainChapterDownloadAllResources",
+            "[JumpBack]ResourceDownloading",
             "TargetStageName",
             "TheFarLeftOfStageList",
             "SwipeLeftForStageList"
@@ -1029,19 +1031,18 @@
             "EquipmentOverflowDissociate",
             "IsReplay",
             "[JumpBack]SwitchToReplay",
-            "[JumpBack]CombatResourceDownloading"
+            "[JumpBack]ResourceDownloading"
         ]
     },
-    // 仅下载标题仍可见时回跳复查。限制累计命中次数，避免下载卡住后无限等待。
-    "CombatResourceDownloading": {
-        "max_hit": 300,
+    // 通用下载面板等待节点，关卡缺失资源与章节完整资源共用。只识别「资源下载中」，面板消失即退出；不设 max_hit，下载卡住时由外部停止。
+    "ResourceDownloading": {
         "recognition": {"type": "OCR", "param": {"roi": [
                     545,
                     284,
                     190,
                     68
                 ], "expected": "资源下载中"}},
-        "post_delay": 500
+        "post_delay": 1500
     },
     "CombatMissingResourceNotice": {
         "recognition": {"type": "OCR", "param": {"roi": [
