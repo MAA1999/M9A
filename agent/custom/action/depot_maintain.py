@@ -31,8 +31,10 @@ from typing import Any
 from maa.agent.agent_server import AgentServer
 from maa.context import Context
 from maa.custom_action import CustomAction
+from utils.i18n import t
 from utils.logger import logger
 from utils.maa_types import is_hit, ocr_text
+from utils.maafocus import focus
 from utils.material_catalog import (
     SOURCE_CHARACTER,
     SOURCE_WAREHOUSE,
@@ -682,6 +684,13 @@ class DepotMaintainAccumulate(CustomAction):
         logger.info(f"库存保持进度: {_state.item_name} 已确认 {drops} / 缺口 {_state.deficit}")
         logger.debug(f"累计来源: {_state.read_mode}")
         _persist_snapshot(drops)
+        focus(
+            context,
+            "depot.progress",
+            item=t(f"Option.BalancedFarming.Material.{_state.item_id}"),
+            current=drops,
+            needed=_state.deficit,
+        )
 
         if drops >= _state.deficit and not _state.stopped:
             _state.stopped = True
@@ -769,6 +778,7 @@ class DepotMaintainPlan(CustomAction):
 
         if not current_account_id():
             logger.error("无法确认当前账号 UID，已停止本次库存保持")
+            focus(context, "depot.no_account")
             return CustomAction.RunResult(success=False)
 
         if _state.rounds > 0:
@@ -823,6 +833,7 @@ class DepotMaintainPlan(CustomAction):
                 context.override_next(PLAN_NODE, [REFRESH_NODE])
                 return CustomAction.RunResult(success=True)
             logger.warning("未能获取最新的库存数据，本次改用原有的均衡刷取流程")
+            focus(context, "depot.refresh_failed")
             context.override_next(PLAN_NODE, [LEGACY_ENTRY_NODE])
             return CustomAction.RunResult(success=True)
 
@@ -859,6 +870,13 @@ class DepotMaintainPlan(CustomAction):
         _state.rounds += 1
         _state.item_id = entry.item_id
         _state.item_name = label
+        focus(
+            context,
+            "depot.target",
+            item=t(f"Option.BalancedFarming.Material.{entry.item_id}"),
+            current=inventory[entry.item_id],
+            target=targets[entry.item_id],
+        )
         _state.stage = entry.stage.code
         _state.level = entry.level
         _state.deficit = deficit
@@ -1011,10 +1029,13 @@ class DepotMaintainDone(CustomAction):
 
         if _state.completed:
             logger.info(f"库存保持结束: 本次补齐 {'、'.join(_state.completed)}，共 {_state.rounds} 轮作战")
+            focus(context, "depot.finished", materials=len(_state.completed), rounds=_state.rounds)
         elif _state.item_id:
             logger.info(f"库存保持结束: {_state.item_name} 未达标（缺口 {_state.deficit}）")
+            focus(context, "depot.unmet", item=t(f"Option.BalancedFarming.Material.{_state.item_id}"))
         else:
             logger.info("库存保持结束：本次无需刷取")
+            focus(context, "depot.no_runs")
 
         # 续刷批次就地在关卡页结束时不会经过 TargetCountFinish，收尾在此补掉落总结与回主界面；
         if _drop_core_available:

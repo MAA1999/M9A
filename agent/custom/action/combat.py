@@ -10,6 +10,7 @@ from maa.custom_action import CustomAction
 from maa.define import OCRResult, RecognitionDetail
 from utils.logger import logger
 from utils.maa_types import boxed_results, is_hit, ocr_result, ocr_text
+from utils.maafocus import focus
 from utils.params import parse_params
 
 # 尝试导入掉落识别模块（仅官方发布版可用）
@@ -1045,6 +1046,7 @@ class TargetCountProgress(CustomAction):
             logger.info("达到目标次数，准备结束任务")
             context.override_next("TargetCountProgress", [depot_batch_end_node(context)])
         else:
+            focus(context, "combat.progress", count=_TargetCountState.already_count)
             context.override_next("TargetCountProgress", ["TargetCountDetermine"])
 
         return CustomAction.RunResult(success=True)
@@ -1063,6 +1065,7 @@ class TargetCountFinish(CustomAction):
     ) -> CustomAction.RunResult:
 
         logger.info(f"任务结束，总共刷了 {_TargetCountState.already_count} 次")
+        focus(context, "combat.finished", count=_TargetCountState.already_count)
 
         # 输出掉落总结
         if _drop_recognition_available:
@@ -1086,6 +1089,7 @@ class TargetCountAbort(CustomAction):
     ) -> CustomAction.RunResult:
 
         logger.error(f"无法获取可复现次数，终止刷图任务，已刷 {_TargetCountState.already_count} 次")
+        focus(context, "combat.aborted", count=_TargetCountState.already_count)
         context.run_task("HomeButton")
         return CustomAction.RunResult(success=False)
 

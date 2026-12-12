@@ -1,0 +1,16 @@
+{
+    "combat.aborted": "无法识别可复现次数，已停止刷取。已完成 {count} 次",
+    "combat.finished": "刷取结束，共完成 {count} 次",
+    "combat.progress": "累计已刷 {count} 次",
+    "depot.finished": "库存保持结束，共补齐 {materials} 种材料，完成 {rounds} 轮作战",
+    "depot.no_account": "无法确认当前账号，已停止库存保持",
+    "depot.no_runs": "库存保持结束，本次无需刷取",
+    "depot.progress": "库存保持 · {item} 已补充 {current} / {needed}",
+    "depot.refresh_failed": "未能刷新库存，改用均衡刷取",
+    "depot.target": "库存保持 · {item} 当前 {current}，目标 {target}",
+    "depot.unmet": "库存保持结束，{item} 未达到目标库存",
+    "warehouse.finished": "仓库扫描完成，已记录 {count} 种材料，跳过 {skipped} 种",
+    "warehouse.read_failed": "仓库扫描失败，未读到材料数量",
+    "warehouse.save_failed": "仓库扫描完成，但未能保存库存",
+    "warehouse.scanning": "正在扫描仓库材料"
+}
