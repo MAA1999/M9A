@@ -1,0 +1,16 @@
+{
+    "combat.aborted": "Could not read the available replay count. Farming stopped after {count} runs.",
+    "combat.finished": "Farming finished. Runs completed: {count}",
+    "combat.progress": "Runs completed so far: {count}",
+    "depot.finished": "Restocking finished. Materials replenished: {materials}. Batches planned: {rounds}.",
+    "depot.no_account": "Could not identify the current account. Restocking stopped.",
+    "depot.no_runs": "Stock check complete. No farming needed.",
+    "depot.progress": "Restocking {item}. Collected {current} of {needed}.",
+    "depot.refresh_failed": "Could not refresh stock counts. Switching to balanced farming.",
+    "depot.target": "Restocking {item}. Current stock: {current}. Target: {target}.",
+    "depot.unmet": "Restocking stopped before reaching the target for {item}.",
+    "warehouse.finished": "Warehouse scan complete. Material counts saved: {count}. Skipped: {skipped}.",
+    "warehouse.read_failed": "Warehouse scan failed. No material counts could be read.",
+    "warehouse.save_failed": "Warehouse scan finished, but the counts could not be saved.",
+    "warehouse.scanning": "Scanning warehouse materials…"
+}

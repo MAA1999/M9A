@@ -9,6 +9,7 @@ from maa.context import Context
 from maa.custom_action import CustomAction
 from utils.logger import logger
 from utils.maa_types import best_box, ocr_text
+from utils.maafocus import focus
 from utils.material_catalog import colorize_name
 from utils.runtime_paths import get_runtime_paths
 from utils.warehouse_snapshot import load_snapshot_file, save_snapshot_file, snapshot_bucket
@@ -78,6 +79,7 @@ class WarehouseInventoryScan(CustomAction):
                 items_by_rarity: dict[str, dict[str, dict[str, Any]]] = json.load(f)
         except (OSError, json.JSONDecodeError) as e:
             logger.error(f"读取材料映射表失败: {self._ITEMS_PATH}, {e}")
+            focus(context, "warehouse.read_failed")
             return CustomAction.RunResult(success=False)
 
         # 扁平化全部材料，记录来源稀有度分组
@@ -90,6 +92,7 @@ class WarehouseInventoryScan(CustomAction):
         with_template = {item_id: info for item_id, info in materials.items() if self._has_template(item_id)}
         if not with_template:
             logger.error(f"没有任何材料模板可用（{self._ITEMS_PATH} 与 image/Warehouse/ 不匹配）")
+            focus(context, "warehouse.read_failed")
             return CustomAction.RunResult(success=False)
 
         # 每页都对全部材料做匹配，收集多次读数；
@@ -105,6 +108,7 @@ class WarehouseInventoryScan(CustomAction):
         # 固定扫描 12 屏：实测顶部材料（金/黄，列表最前）只经过 2 次屏幕，
         # 无法凑满 3 次，因此"全部材料 ≥3 次读数"的提前退出条件永不成立，
         # 故不做提前退出，跑满 12 屏保证覆盖与多次读数。
+        focus(context, "warehouse.scanning")
         logger.info("回滚到列表顶部")
         for _ in range(self._SCROLL_TO_TOP_PAGES):
             context.tasker.controller.post_swipe(
@@ -153,6 +157,7 @@ class WarehouseInventoryScan(CustomAction):
 
         if not counts:
             logger.error("没有任何材料识别成功，终止任务")
+            focus(context, "warehouse.read_failed")
             return CustomAction.RunResult(success=False)
 
         # 落盘 JSON：包含数量快照 + 元信息，供未来功能读取。
@@ -187,6 +192,7 @@ class WarehouseInventoryScan(CustomAction):
             self._write_snapshot(output)
         except OSError as e:
             logger.error(f"写入库存数据失败: {self._OUTPUT_PATH}, {e}")
+            focus(context, "warehouse.save_failed")
             return CustomAction.RunResult(success=False)
 
         summary = ", ".join(
@@ -195,6 +201,8 @@ class WarehouseInventoryScan(CustomAction):
             if item_id in counts
         )
         logger.info(f"已读取仓库材料数量: {summary}")
+        # 提示覆盖整个材料目录，包括缺模板的材料。快照的 skipped 仍只记录数量无法读取的材料。
+        focus(context, "warehouse.finished", count=len(scanned), skipped=len(materials) - len(scanned))
         logger.debug(f"库存数据已保存到 {self._OUTPUT_PATH}")
         if skipped:
             names = "、".join(
