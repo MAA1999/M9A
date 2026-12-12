@@ -79,6 +79,7 @@ class WarehouseInventoryScan(CustomAction):
                 items_by_rarity: dict[str, dict[str, dict[str, Any]]] = json.load(f)
         except (OSError, json.JSONDecodeError) as e:
             logger.error(f"读取材料映射表失败: {self._ITEMS_PATH}, {e}")
+            focus(context, "warehouse.read_failed")
             return CustomAction.RunResult(success=False)
 
         # 扁平化全部材料，记录来源稀有度分组
@@ -91,6 +92,7 @@ class WarehouseInventoryScan(CustomAction):
         with_template = {item_id: info for item_id, info in materials.items() if self._has_template(item_id)}
         if not with_template:
             logger.error(f"没有任何材料模板可用（{self._ITEMS_PATH} 与 image/Warehouse/ 不匹配）")
+            focus(context, "warehouse.read_failed")
             return CustomAction.RunResult(success=False)
 
         # 每页都对全部材料做匹配，收集多次读数；
@@ -199,7 +201,8 @@ class WarehouseInventoryScan(CustomAction):
             if item_id in counts
         )
         logger.info(f"已读取仓库材料数量: {summary}")
-        focus(context, "warehouse.finished", count=len(scanned), skipped=len(skipped))
+        # 提示覆盖整个材料目录，包括缺模板的材料。快照的 skipped 仍只记录数量无法读取的材料。
+        focus(context, "warehouse.finished", count=len(scanned), skipped=len(materials) - len(scanned))
         logger.debug(f"库存数据已保存到 {self._OUTPUT_PATH}")
         if skipped:
             names = "、".join(

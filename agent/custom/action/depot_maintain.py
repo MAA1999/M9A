@@ -127,6 +127,7 @@ class _PlanState:
     stopped = False
     rounds = 0
     completed: list[str] = []
+    unmet: list[str] = []
     per_run: int | None = None
     # 估算模式（无掉落模板）本轮已回写的局数：按增量记账，重复调用不会重复计数。
     # 与 `battles_done()` 同为「本轮」口径（`TargetCountInit` 每轮把计数器清零）。
@@ -724,6 +725,7 @@ class DepotMaintainInit(CustomAction):
         _state.stopped = False
         _state.rounds = 0
         _state.completed = []
+        _state.unmet = []
         _state.per_run = None
         _state.estimate_committed_battles = 0
         _state.estimate_batch_battles = 0
@@ -783,6 +785,20 @@ class DepotMaintainPlan(CustomAction):
 
         if _state.rounds > 0:
             _commit_estimate_progress()
+
+        snapshot = read_snapshot()
+        inventory = snapshot_counts(snapshot)
+        tracked = [item_id for item_id, value in targets.items() if value > 0]
+        # 估算模式要在回写后才能确认达标。切换目标、空转和达到轮数上限前都要更新收尾统计。
+        _state.unmet = [item_id for item_id in tracked if inventory.get(item_id, 0) < targets[item_id]]
+        if _state.item_id in tracked:
+            if _state.item_id not in _state.unmet:
+                if _state.item_name not in _state.completed:
+                    _state.completed.append(_state.item_name)
+            elif _state.item_name in _state.completed:
+                _state.completed.remove(_state.item_name)
+
+        if _state.rounds > 0:
             # 上一轮是空转（体力不足 / 无法复现）就打不动了，直接收尾
             if battles_done() == 0:
                 logger.info("上一轮没有实际战斗（体力不足或无法复现），库存保持结束")
@@ -793,9 +809,6 @@ class DepotMaintainPlan(CustomAction):
                 context.override_next(PLAN_NODE, [DONE_NODE])
                 return CustomAction.RunResult(success=True)
 
-        snapshot = read_snapshot()
-        inventory = snapshot_counts(snapshot)
-        tracked = [item_id for item_id, value in targets.items() if value > 0]
         if not tracked:
             logger.warning("材料目录里没有任何材料被设为目标库存，请检查目标配置")
             context.override_next(PLAN_NODE, [DONE_NODE])
@@ -839,9 +852,6 @@ class DepotMaintainPlan(CustomAction):
 
         decision = pick_target(catalog, inventory, targets)
         if decision is None:
-            # 上一轮刷的材料此时已达标（估算模式要在回写后才看到），补记进收尾总结，免得误报「未达标」
-            if _state.item_name and _state.item_name not in _state.completed:
-                _state.completed.append(_state.item_name)
             logger.info(f"参与库存保持的 {len(tracked)} 种材料均已达到目标库存，任务结束")
             context.override_next(PLAN_NODE, [DONE_NODE])
             return CustomAction.RunResult(success=True)
@@ -1028,12 +1038,13 @@ class DepotMaintainDone(CustomAction):
     ) -> CustomAction.RunResult:
 
         if _state.completed:
-            logger.info(f"库存保持结束: 本次补齐 {'、'.join(_state.completed)}，共 {_state.rounds} 轮作战")
+            logger.info(f"库存保持结束: 本次补齐 {'、'.join(_state.completed)}，共规划 {_state.rounds} 轮")
             focus(context, "depot.finished", materials=len(_state.completed), rounds=_state.rounds)
-        elif _state.item_id:
-            logger.info(f"库存保持结束: {_state.item_name} 未达标（缺口 {_state.deficit}）")
-            focus(context, "depot.unmet", item=t(f"Option.BalancedFarming.Material.{_state.item_id}"))
-        else:
+        if _state.unmet:
+            logger.info("库存保持结束: 未达标材料 {}", "、".join(material_label(item_id) for item_id in _state.unmet))
+            items = " / ".join(t(f"Option.BalancedFarming.Material.{item_id}") for item_id in _state.unmet)
+            focus(context, "depot.unmet", item=items)
+        elif not _state.completed:
             logger.info("库存保持结束：本次无需刷取")
             focus(context, "depot.no_runs")
 

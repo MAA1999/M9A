@@ -2,7 +2,7 @@
     "combat.aborted": "Could not read the available replay count. Farming stopped after {count} runs.",
     "combat.finished": "Farming finished. Runs completed: {count}",
     "combat.progress": "Runs completed so far: {count}",
-    "depot.finished": "Restocking finished. Materials replenished: {materials}. Batches: {rounds}.",
+    "depot.finished": "Restocking finished. Materials replenished: {materials}. Batches planned: {rounds}.",
     "depot.no_account": "Could not identify the current account. Restocking stopped.",
     "depot.no_runs": "Stock check complete. No farming needed.",
     "depot.progress": "Restocking {item}. Collected {current} of {needed}.",
