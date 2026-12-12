@@ -93,6 +93,27 @@ OCR `expected` 的多语言方案：pipeline 保持单一版本，用工具把�
 - `m9a-sync` 根据国际服 `json_party_ai.json` 的实际引用过滤派对机器人昵称。`language_9*` 中也有界面文本。人工 `excluded_keys` 另外排除不适用于当前节点的译法，例如「提升」对应的「+」和「确认」对应的「Exit」。若最后一条译文被移除，工具仍按 `@i18n-src` 还原原文并校验。
 - 修正某语言的译文直接改表走普通 PR，无需任何特殊流程。
 
+### 截断、换行和同名文本
+
+先在解包仓库运行 `uv run r1999 m9a-sync ../M9A --dry-run`。报告的 `fragments` 列出未覆盖的节点、命中数和最多五条候选，`ui_references` 列出可用的控件名。即使只命中一条，也要核对实际界面。主界面「角色」对应 `p_mainview_actor` 的 Crew，其他界面的 Character、People 不应混入。
+
+1. 在节点的 `@i18n-src` 中写完整简中原文。例如角色入口写 `["角色"]`。用 `ocr_aliases` 绑定已核对的 ID，每个节点可填单行或多行。
+
+    ```json
+    {
+        "EnterCharacter": {
+            "key": "language_90001248",
+            "zh": [
+                "角",
+                "色"
+            ]
+        }
+    }
+    ```
+
+2. 运行 `m9a-sync`。解包侧更新 `ocr_sources` 的五语全文，保留人工维护的 `ocr_aliases`。绑定的 ID 被排除、缺失或原文改变时，先核对来源再同步。日常修改已有别名只需在 M9A 运行 `node tools/i18n/sync-ocr.mjs`。
+3. 节点先展开全文，再追加本节点的各语言纯文本别名并去重。换行位置可能随语言变化，分别选择有辨识度的短语。检查同一 `next` 中的竞争节点，避免短词抢先命中。需要保留数值捕获或否定条件的正则单独维护。
+
 ## 同步工具
 
 工具在 `tools/i18n/sync-ocr.mjs`，消费上面的映射表：
@@ -142,7 +163,7 @@ node tools/i18n/sync-ocr.mjs --check    # dry-run 校验，已接入 pnpm check�
 新增或修改 pipeline 时：
 
 - OCR `expected` 默认写**完整的简中文本**，由工具按映射展开，不要手写五语数组；
-- 只有确需正则/片段时才加 `@i18n-skip`，并在注释里说明保留原因；
+- 截断文本优先使用 `ocr_aliases`。确需跳过展开时才加 `@i18n-skip`，并注明原因；
 - focus 文案一律 `$Focus.<节点名>`，并在 `locales/*.json` 补齐所有已声明语言；
 - 不要在外服 overlay 里写单语 `expected` 或单语 focus——它会覆盖回单语，破坏 base 的多语数组；
 - 映射表里没有的新文本，先补映射再跑展开，check 会拦截遗漏；

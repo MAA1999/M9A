@@ -93,6 +93,27 @@ Day-to-day maintenance is therefore self-contained for regular contributors: edi
 - `m9a-sync` filters robot names by their references in the international client's `json_party_ai.json`. Some `language_9*` keys also identify UI text. Use `excluded_keys` for additional exceptions such as “+” for 「提升」 and “Exit” for 「确认」 that do not fit the current nodes. When the last translation disappears, the tool still restores and checks the source from `@i18n-src`.
 - Fixing a translation in any language is a normal PR against this file — no special workflow involved.
 
+### Truncated labels, line breaks and ambiguous names
+
+Run `uv run r1999 m9a-sync ../M9A --dry-run` in the unpack repository. The report lists unresolved nodes, match counts and up to five candidates in `fragments`, plus available UI references in `ui_references`. Check the screen even for a single match. The home button 「角色」 uses Crew from `p_mainview_actor`. Character and People belong to other screens.
+
+1. Put the complete Simplified Chinese label in the node's `@i18n-src`, for example `["角色"]`. Bind the verified ID in `ocr_aliases` using one row or an array per node.
+
+    ```json
+    {
+        "EnterCharacter": {
+            "key": "language_90001248",
+            "zh": [
+                "角",
+                "色"
+            ]
+        }
+    }
+    ```
+
+2. Run `m9a-sync` to refresh the official translations in `ocr_sources`. It preserves the manually maintained `ocr_aliases`. Review missing or excluded IDs and changes to the Chinese label before syncing again. For edits to existing aliases, run `node tools/i18n/sync-ocr.mjs` in M9A.
+3. The generator expands the full labels first, then appends the node's literal aliases and removes duplicates. Select distinctive phrases per language because line breaks vary. Check competing nodes in the same `next` list so a short alias cannot preempt a more specific label. Maintain regular expressions with numeric captures or negative conditions separately.
+
 ## The sync tool
 
 The tool is `tools/i18n/sync-ocr.mjs` and consumes the mapping above:
@@ -142,7 +163,7 @@ The comment must be inside the array brackets; once present, the tool leaves the
 When adding or modifying pipelines:
 
 - Write OCR `expected` as **complete Simplified Chinese text** by default and let the tool expand it from the mapping; never hand-write five-language arrays;
-- Only add `@i18n-skip` when a regex or fragment is genuinely required, and state the reason in the comment;
+- Prefer `ocr_aliases` for truncated labels. Reserve `@i18n-skip` for cases that must bypass expansion and explain why in a comment.
 - Focus text is always `$Focus.<node name>`, with every declared language added to `locales/*.json`;
 - Never write a single-language `expected` or focus in an overseas overlay — it would override everything back down to one language;
 - For text missing from the mapping, extend the mapping first, then run the expansion; the check catches anything left over;

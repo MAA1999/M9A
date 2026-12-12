@@ -5,7 +5,8 @@
 //
 // 映射表 tools/i18n/ocr_text.json：texts 以归一化简中原文为键，值为 tw/en/jp/kr
 //（每种语言可为字符串或候选数组，展开时全部进入 expected）；node_overrides 按节点
-// 覆盖整行；untranslatable 是刻意保留单语的正则/截断片段。英文在展开时统一转为
+// 覆盖整行；ocr_aliases 通过 key 绑定 ocr_sources 的全文并追加节点专用别名。
+// untranslatable 是刻意保留单语的正则/截断片段。英文在展开时统一转为
 // (?i) + 词间 \s* + 词边界 \b 的宽松正则；官方值里的富文本标记（<alpha=#..> 等）
 // 渲染后不存在于 OCR 文本，展开前剥离。Or/And 复合识别的 any_of/all_of 子识别（含嵌套）同样展开。
 // JSONC 感知：经 jsonc-parser 语法树偏移原位替换，注释与排版保留，重复运行幂等。
@@ -28,6 +29,49 @@ const CJK = /[Ⅰ-ⅿ⺀-⻿　-〿㐀-䶿一-鿿豈-﫿＀-￯]/;
 const mapping = JSON.parse(readFileSync(MAPPING_FILE, "utf8"));
 const {texts, node_overrides: nodeOverrides, untranslatable} = mapping;
 const untranslatableSet = new Set(untranslatable);
+const aliasRows = new Map();
+const unusedAliases = new Set();
+const sources = mapping.ocr_sources ?? {};
+
+// 全文来自同一个语言 ID。只在该节点、该条完整原文上追加别名，避免污染其他节点及复合识别中的其他 OCR 条件。
+for (const [
+    node,
+    entries,
+] of Object.entries(mapping.ocr_aliases ?? {})) {
+    const rows = new Map();
+    for (const entry of asList(entries)) {
+        const {key, ...aliases} = entry;
+        const full = sources[key];
+        if (!/^language_\d+$/.test(key) || !full?.zh || mapping.excluded_keys?.includes(key)) {
+            throw new Error(`${node}: OCR 来源 ${key} 缺失或已排除，请运行 m9a-sync`);
+        }
+        for (const [
+            lang,
+            values,
+        ] of Object.entries(aliases)) {
+            if (
+                ![
+                    "zh",
+                    "tw",
+                    "en",
+                    "jp",
+                    "kr",
+                ].includes(lang) ||
+                !Array.isArray(values) ||
+                !values.length ||
+                values.some((s) => typeof s !== "string" || !s.trim())
+            ) {
+                throw new Error(`${node}: OCR 别名 ${lang} 应为非空纯文本数组`);
+            }
+        }
+        if (rows.has(full.zh) || asList(nodeOverrides[node]).some((row) => row.zh === full.zh)) {
+            throw new Error(`${node}: OCR 原文「${full.zh}」重复绑定`);
+        }
+        rows.set(full.zh, {...full, aliases});
+        unusedAliases.add(`${node}: ${full.zh}`);
+    }
+    aliasRows.set(node, rows);
+}
 
 // 英文候选混入中日韩字符时，提示核对来源，避免把同名词条的译文写入资源。
 function mappingSanityProblems() {
@@ -124,25 +168,37 @@ function expandRow(zh, row, raw = false) {
             out.push({out: value, width: displayWidth(display)});
         }
     };
-    push(zh, zh);
-    // MaaFW 把 expected 项按正则校验/匹配，映射值来自官方纯文本，统一转义；
-    // 英文另走 (?i) 宽松正则（内部已转义）。raw=true 用于识别历史版本的产物。
-    for (const value of asList(row.tw)) push(stripTags(value), raw ? value : escapeRegexLiteral(stripTags(value)));
-    for (const value of asList(row.en)) {
-        const display = stripTags(value);
-        push(display, englishOcrRegex(display));
-        if (raw) {
-            // 历史版本的英文正则没有 \b 词边界，deExpand 需要一并识别为旧产物
-            const legacy = englishOcrRegex(display).replace(/\\b$/, "");
-            push(display, legacy);
+    const append = (values) => {
+        for (const lang of [
+            "tw",
+            "en",
+            "jp",
+            "kr",
+        ]) {
+            for (const value of asList(values[lang])) {
+                const display = stripTags(value);
+                if (lang === "en") {
+                    const pattern = englishOcrRegex(display);
+                    push(display, pattern);
+                    // 去除历史版本中没有尾部词边界的英文产物。
+                    if (raw) push(display, pattern.replace(/\\b$/, ""));
+                } else push(display, raw ? value : escapeRegexLiteral(display));
+            }
         }
+    };
+    // 绑定的官方全文与别名均为字面量；未绑定的作者输入仍可包含手写正则。
+    push(zh, row.aliases ? escapeRegexLiteral(zh) : zh);
+    append(row);
+    if (row.aliases) {
+        for (const value of asList(row.aliases.zh)) push(value, escapeRegexLiteral(value));
+        append(row.aliases);
     }
-    for (const value of asList(row.jp)) push(stripTags(value), raw ? value : escapeRegexLiteral(stripTags(value)));
-    for (const value of asList(row.kr)) push(stripTags(value), raw ? value : escapeRegexLiteral(stripTags(value)));
     return out;
 }
 
 function lookupRow(nodeName, zh) {
+    const bound = aliasRows.get(nodeName)?.get(zh);
+    if (bound) return bound;
     const override = nodeOverrides[nodeName];
     const rows = Array.isArray(override) ? override : override ? [override] : [];
     for (const row of rows) {
@@ -342,17 +398,18 @@ for (const file of walkJsonFiles(PIPELINE_DIR)) {
             const intent = marker ?? deExpand(nodeName, current);
 
             // 作者意图 -> 规范数组：键展开五语，非键项原样保留
-            const canonical = [];
+            const expanded = [];
+            let hasAliases = false;
             const widths = []; // 每条被展开映射的 [旧宽, 新宽]（按剥离标记后的原文测宽）
             for (const item of intent) {
                 if (typeof item !== "string") {
-                    canonical.push(item);
+                    expanded.push(item);
                     continue;
                 }
                 const zh = normalizeText(item);
                 const row = lookupRow(nodeName, zh);
                 if (!row) {
-                    canonical.push(item);
+                    expanded.push(item);
                     if (CJK.test(zh) && !untranslatableSet.has(zh)) {
                         problemSet.add(
                             `${file}: ${nodeName} 的 expected「${zh}」不在映射表中（补 texts/node_overrides 或 untranslatable，或 @i18n-skip）`,
@@ -360,14 +417,20 @@ for (const file of walkJsonFiles(PIPELINE_DIR)) {
                     }
                     continue;
                 }
+                if (row.aliases) {
+                    hasAliases = true;
+                    unusedAliases.delete(`${nodeName}: ${zh}`);
+                }
                 const expansion = expandRow(zh, row);
-                canonical.push(...expansion.map((p) => p.out));
+                expanded.push(...expansion.map((p) => p.out));
                 widths.push([
                     displayWidth(zh),
                     ...expansion.map((p) => p.width),
                 ]);
             }
 
+            // 不同来源可能共享译文，例如「共鸣提升」和「觉察提升」都显示 Level Up。
+            const canonical = hasAliases ? [...new Set(expanded)] : expanded;
             const arrayDiffers =
                 canonical.length !== current.length || canonical.some((value, i) => value !== current[i]);
             // 最后一条译文被移除时，仍须按已有标记还原原文，避免旧候选绕过写回和校验。
@@ -408,6 +471,7 @@ for (const file of walkJsonFiles(PIPELINE_DIR)) {
         if (edits.length > 0) writeFileSync(file, result);
     }
 }
+for (const name of unusedAliases) problemSet.add(`未使用的 OCR 别名 ${name}，请核对 @i18n-src`);
 const problems = [...problemSet];
 
 // ---------------------------------------------------------------- 汇总

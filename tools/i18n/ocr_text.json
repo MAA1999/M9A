@@ -279,6 +279,12 @@
             "jp": "残り",
             "kr": "남음"
         },
+        "区域委托": {
+            "tw": "區域委託",
+            "en": "Area Request",
+            "jp": "エリア依頼",
+            "kr": "지역 의뢰"
+        },
         "升华": {
             "tw": "昇華",
             "en": "Reinforce",
@@ -418,12 +424,6 @@
             "en": "Sold Out",
             "jp": "売り切れ",
             "kr": "매진"
-        },
-        "商品已售罄": {
-            "tw": "商品已售罄",
-            "en": "Sold Out",
-            "jp": "商品は売り切れました",
-            "kr": "상품 매진"
         },
         "回合": {
             "tw": "回合",
@@ -691,6 +691,12 @@
                 "選択中"
             ],
             "kr": "현재"
+        },
+        "形态突破": {
+            "tw": "形態突破",
+            "en": "Evolved",
+            "jp": "形態突破",
+            "kr": "형태 돌파"
         },
         "微频偏振": {
             "tw": "微頻偏振",
@@ -1299,7 +1305,7 @@
         },
         "累计获得造物": {
             "tw": "累計獲得造物",
-            "en": "Artefacts Obtained:.",
+            "en": "Artefacts Obtained:",
             "jp": "獲得した造物",
             "kr": "피조물 누적 획득량"
         },
@@ -1374,7 +1380,7 @@
         },
         "耗时": {
             "tw": "耗時： ",
-            "en": "Duration:.",
+            "en": "Duration:",
             "jp": "所要時間： ",
             "kr": "소모 시간:"
         },
@@ -1491,18 +1497,6 @@
             "en": "Treasure Hunt",
             "jp": "宝の眠る地",
             "kr": "보물창고"
-        },
-        "行为复现": {
-            "tw": "行為復現",
-            "en": "Replay",
-            "jp": "行動再現",
-            "kr": "행동 재현"
-        },
-        "行为复现中": {
-            "tw": "行為復現中",
-            "en": "Replaying",
-            "jp": "行動再現中",
-            "kr": "행동 재현 중"
         },
         "装扮中": {
             "tw": "裝扮中",
@@ -1633,6 +1627,12 @@
             "en": "Enter exchange code",
             "jp": "交換コードを入力",
             "kr": "교환 코드 입력"
+        },
+        "返回来源": {
+            "tw": "返回來源",
+            "en": "Back to Source",
+            "jp": "元の画面に戻る",
+            "kr": "출처로 이동"
         },
         "返回登录": {
             "tw": "返回登錄",
@@ -1977,6 +1977,44 @@
             "en": "Enter",
             "jp": "確認",
             "kr": "진입"
+        },
+        "Colosseum_Doll": {
+            "zh": "赛后补给间",
+            "tw": "賽後補給間",
+            "en": "Tiring Room",
+            "jp": "リカバリールーム",
+            "kr": "매치 보급소"
+        },
+        "Colosseum_DollShopPage": {
+            "zh": "赛后补给间",
+            "tw": "賽後補給間",
+            "en": "Tiring Room",
+            "jp": "リカバリールーム",
+            "kr": "매치 보급소"
+        },
+        "AP_ExploreLocked": {
+            "zh": "后开启",
+            "tw": "後開啟",
+            "en": "Unlocks in",
+            "jp": "後に開放",
+            "kr": "후 오픈"
+        },
+        "CUR_Back2Resonance": {
+            "zh": "提升至",
+            "tw": "提升至",
+            "en": "leveled up to",
+            "jp": "になりました",
+            "kr": [
+                "공명 강화",
+                "감지 증가"
+            ]
+        },
+        "CCFlagInCombatMain": {
+            "zh": "怪物粘贴处",
+            "tw": "怪物黏貼處",
+            "en": "Monster Dock",
+            "jp": "クリッターショップ",
+            "kr": "몬스터 부착판"
         }
     },
     "untranslatable": [
@@ -1990,94 +2028,917 @@
         "^选择$",
         "^领取",
         "一?键领取",
-        "上限",
         "不足",
-        "交易地",
-        "何谓艺术",
-        "余众",
         "光影栖",
         "光碟",
         "共读之忆",
         "共鸣Lv.9",
         "击败所有怪物",
-        "分派",
-        "区域委托",
         "参与游戏",
-        "叙事",
         "口",
-        "可一键合成",
         "后开启",
-        "商品",
         "地下流通处",
         "坚持\\d+回合",
-        "复现",
-        "奖励区的棋子",
         "媒介",
-        "察提",
-        "已达",
         "市场(.*| 雏)形",
         "开始剧情",
-        "形态突破",
         "快(.?)放入",
         "怪物粘贴处",
         "报告",
         "探险",
-        "推荐等级",
         "提升至",
-        "放弃对战",
-        "敌方评级",
-        "旅行",
-        "是否保存队伍",
         "显影罐不足",
-        "最少",
-        "未完成的关卡",
         "未来",
-        "未选择的路",
-        "根须",
-        "正在",
         "步",
-        "步入",
         "步入.中",
-        "每位特邀偶人都拥有自己的独特技",
-        "消散",
         "深眠片段",
         "渐生",
-        "点击",
         "片段",
-        "生者",
         "登入",
-        "矫饰主义",
         "秘密交易处",
         "空白",
-        "管钟",
-        "箱中对决",
         "缺少",
-        "美学",
         "翌日响午",
-        "能，可以在特邀助阵栏位中查看。",
-        "色",
-        "行为",
-        "角",
         "角斗",
         "评级",
         "请选择",
         "赛后补给间",
-        "轮次",
         "返回大厅",
-        "返回来源",
         "进入?战斗",
         "进度",
         "醒梦片段",
-        "金雀",
-        "铸",
-        "铸币",
         "阴霾",
-        "限购",
         "限购[:：][ ]*[1-9][0-9]*",
         "限购\\s*[:：]?\\s*([0-9]+)"
     ],
     "excluded_keys": [
         "language_90001002",
         "language_90016102"
-    ]
+    ],
+    "ocr_aliases": {
+        "8bitResumeCancel": {
+            "key": "language_10107635",
+            "zh": [
+                "未完成的关卡"
+            ],
+            "tw": [
+                "未完成的關卡"
+            ],
+            "en": [
+                "unfinished stage"
+            ],
+            "jp": [
+                "未クリアのステージ"
+            ],
+            "kr": [
+                "미완료 스테이지"
+            ]
+        },
+        "AP_InCombatRT": {
+            "key": "language_10029310",
+            "zh": [
+                "轮次"
+            ],
+            "tw": [
+                "輪次"
+            ],
+            "en": [
+                "Wave"
+            ],
+            "kr": [
+                "라운드"
+            ]
+        },
+        "AP_NavStoryEnter": {
+            "key": "language_10117581",
+            "zh": [
+                "步入"
+            ]
+        },
+        "AutoAssignCritters": {
+            "key": "language_10055828",
+            "zh": [
+                "分派"
+            ]
+        },
+        "AutoSelectLeast": {
+            "key": "language_10055833",
+            "zh": [
+                "最少"
+            ],
+            "en": [
+                "lowest inventory"
+            ],
+            "jp": [
+                "最も少ない"
+            ],
+            "kr": [
+                "가장 적은"
+            ]
+        },
+        "AwardRoaringRevelryEnd": {
+            "key": "language_10093681",
+            "zh": [
+                "已达",
+                "上限"
+            ],
+            "tw": [
+                "已達"
+            ],
+            "en": [
+                "level cap reached"
+            ],
+            "jp": [
+                "上限に達しています"
+            ],
+            "kr": [
+                "최대치 도달"
+            ]
+        },
+        "CCAwardClearConfirm": {
+            "key": "language_10068721",
+            "zh": [
+                "奖励区的棋子"
+            ],
+            "tw": [
+                "獎勵區的棋子"
+            ],
+            "en": [
+                "Reward Slot"
+            ],
+            "jp": [
+                "報酬エリアのコマ"
+            ],
+            "kr": [
+                "보상 구역의 기물"
+            ]
+        },
+        "CCEntrySaveTeam": {
+            "key": "language_10082831",
+            "zh": [
+                "是否保存队伍"
+            ],
+            "tw": [
+                "是否保存隊伍"
+            ],
+            "en": [
+                "Save team setup"
+            ],
+            "jp": [
+                "チームを保存しますか"
+            ],
+            "kr": [
+                "부대를 저장하겠습니까"
+            ]
+        },
+        "CCRerollConfirm": {
+            "key": "language_10083129",
+            "zh": [
+                "放弃对战"
+            ],
+            "tw": [
+                "放棄對戰"
+            ],
+            "en": [
+                "Abandoning now"
+            ],
+            "jp": [
+                "対戦を諦め"
+            ],
+            "kr": [
+                "대전을 포기"
+            ]
+        },
+        "CCStart": {
+            "key": "language_10082899",
+            "zh": [
+                "箱中对决"
+            ],
+            "tw": [
+                "箱中對決"
+            ],
+            "en": [
+                "Boxed Showdown"
+            ],
+            "jp": [
+                "通常対決"
+            ],
+            "kr": [
+                "가방 속 대결"
+            ]
+        },
+        "CUR_UpTo9": {
+            "key": "language_10030061",
+            "zh": [
+                "察提"
+            ]
+        },
+        "CU_Breakthrough2": {
+            "key": "language_10089084",
+            "zh": [
+                "可一键合成"
+            ],
+            "tw": [
+                "可一鍵合成"
+            ],
+            "en": [
+                "quickly crafted"
+            ],
+            "jp": [
+                "一括で合成"
+            ],
+            "kr": [
+                "일괄 합성"
+            ]
+        },
+        "ClickBlank": {
+            "key": "language_10031208",
+            "zh": [
+                "点击",
+                "空白"
+            ],
+            "tw": [
+                "點擊"
+            ]
+        },
+        "ClickTarot": {
+            "key": "language_10068610",
+            "zh": [
+                "点击"
+            ],
+            "tw": [
+                "點擊"
+            ]
+        },
+        "Colosseum_CombatTutorial": {
+            "key": "language_10096808",
+            "zh": [
+                "每位特邀偶人都拥有自己的独特技",
+                "能，可以在特邀助阵栏位中查看。"
+            ],
+            "tw": [
+                "每位特邀偶人",
+                "特邀助陣欄位"
+            ],
+            "en": [
+                "Guest Puppet",
+                "Guest Assistance"
+            ],
+            "jp": [
+                "特別ゲスト",
+                "ゲスト陣枠"
+            ],
+            "kr": [
+                "스페셜 인형",
+                "특별 초청 지원 슬롯"
+            ]
+        },
+        "Colosseum_CombatTutorialReturn": {
+            "key": "language_10096808",
+            "zh": [
+                "每位特邀偶人都拥有自己的独特技",
+                "能，可以在特邀助阵栏位中查看。"
+            ],
+            "tw": [
+                "每位特邀偶人",
+                "特邀助陣欄位"
+            ],
+            "en": [
+                "Guest Puppet",
+                "Guest Assistance"
+            ],
+            "jp": [
+                "特別ゲスト",
+                "ゲスト陣枠"
+            ],
+            "kr": [
+                "스페셜 인형",
+                "특별 초청 지원 슬롯"
+            ]
+        },
+        "Colosseum_MatchmakingPage": {
+            "key": "language_10074758",
+            "zh": [
+                "敌方评级"
+            ],
+            "tw": [
+                "敵方評級"
+            ],
+            "en": [
+                "Enemy Rating"
+            ],
+            "jp": [
+                "敵の評価"
+            ],
+            "kr": [
+                "적군 평점"
+            ]
+        },
+        "Downloading": {
+            "key": "language_10029323",
+            "zh": [
+                "正在"
+            ]
+        },
+        "EatCandyEnter": {
+            "key": "language_10005063",
+            "zh": [
+                "复现"
+            ]
+        },
+        "EnterCharacter": {
+            "key": "language_90001248",
+            "zh": [
+                "角",
+                "色"
+            ]
+        },
+        "EnterFragmentsShop": {
+            "key": "language_10022117",
+            "zh": [
+                "叙事"
+            ],
+            "tw": [
+                "敘事"
+            ]
+        },
+        "EventShopClear": {
+            "key": "language_10029398",
+            "zh": [
+                "限购"
+            ],
+            "tw": [
+                "限購"
+            ],
+            "jp": [
+                "数量限定"
+            ],
+            "kr": [
+                "한정 구매"
+            ]
+        },
+        "FlagInStartReplay": {
+            "key": "language_10005063",
+            "zh": [
+                "复现"
+            ]
+        },
+        "NoEnlightenmentI": {
+            "key": "language_10019867",
+            "zh": [
+                "商品"
+            ]
+        },
+        "NoEnlightenmentII": {
+            "key": "language_10019867",
+            "zh": [
+                "商品"
+            ]
+        },
+        "NoTinyGlobe(1)": {
+            "key": "language_10019867",
+            "zh": [
+                "商品"
+            ]
+        },
+        "ODR_Event_Select_SkipText": {
+            "key": "language_10042654",
+            "zh": [
+                "交易地"
+            ],
+            "en": [
+                "Trading Point"
+            ],
+            "jp": [
+                "取引の地"
+            ],
+            "kr": [
+                "거래처"
+            ]
+        },
+        "ODR_Event_Select_SkipText_First": {
+            "key": "language_10042578",
+            "zh": [
+                "何谓艺术"
+            ],
+            "tw": [
+                "何謂藝術"
+            ],
+            "en": [
+                "What Is Art"
+            ],
+            "jp": [
+                "芸術とは何なのか"
+            ],
+            "kr": [
+                "예술이란 무엇인가"
+            ]
+        },
+        "ODR_Event_Select_SkipText_Second": {
+            "key": "language_10042574",
+            "zh": [
+                "矫饰主义"
+            ],
+            "tw": [
+                "矯飾主義"
+            ],
+            "en": [
+                "Mannerism"
+            ],
+            "jp": [
+                "矯飾主義"
+            ],
+            "kr": [
+                "매너리즘"
+            ]
+        },
+        "ODR_ShopSingleCompleted": {
+            "key": "language_10019867",
+            "zh": [
+                "商品"
+            ]
+        },
+        "ODR_Start_Gift_Select": {
+            "key": "language_10000896",
+            "zh": [
+                "金雀"
+            ],
+            "en": [
+                "Goldfinch"
+            ]
+        },
+        "ODR_Start_Gift_Select_2": {
+            "key": "language_10000896",
+            "zh": [
+                "金雀"
+            ],
+            "en": [
+                "Goldfinch"
+            ]
+        },
+        "PsychubeFlagInReplayReady": {
+            "key": "language_10005063",
+            "zh": [
+                "复现"
+            ]
+        },
+        "Replaying": {
+            "key": "language_10030647",
+            "zh": [
+                "行为",
+                "复现"
+            ]
+        },
+        "ReplayingNoNext": {
+            "key": "language_10030647",
+            "zh": [
+                "行为",
+                "复现"
+            ]
+        },
+        "ResourceChapter_MAEnter": {
+            "key": "language_10000140",
+            "zh": [
+                "铸币",
+                "铸",
+                "美学"
+            ],
+            "tw": [
+                "鑄幣"
+            ],
+            "en": [
+                "Mintage"
+            ],
+            "jp": [
+                "造幣"
+            ]
+        },
+        "ReturnMainStoryChapterFalse": [
+            {
+                "key": "language_10054300",
+                "zh": [
+                    "生者",
+                    "余众"
+                ],
+                "tw": [
+                    "餘眾"
+                ]
+            },
+            {
+                "key": "language_10054301",
+                "zh": [
+                    "旅行"
+                ]
+            },
+            {
+                "key": "language_10087619",
+                "zh": [
+                    "根须"
+                ],
+                "tw": [
+                    "根須"
+                ]
+            },
+            {
+                "key": "language_10081333",
+                "zh": [
+                    "未选择的路"
+                ],
+                "tw": [
+                    "未選擇的路"
+                ],
+                "en": [
+                    "The untaken path"
+                ],
+                "jp": [
+                    "選ばれなかった道"
+                ],
+                "kr": [
+                    "선택하지 않은 길"
+                ]
+            }
+        ],
+        "SODStart_GoodsSelect_2": {
+            "key": "language_10000896",
+            "zh": [
+                "金雀"
+            ],
+            "en": [
+                "Goldfinch"
+            ]
+        },
+        "SOD_Complete_Click_1": {
+            "key": "language_10042097",
+            "zh": [
+                "阴霾",
+                "消散"
+            ],
+            "tw": [
+                "陰霾"
+            ]
+        },
+        "SOSInstrumentSelect": {
+            "key": "language_10100955",
+            "zh": [
+                "管钟"
+            ],
+            "tw": [
+                "管鐘"
+            ]
+        },
+        "SSReopenBackToMain_BackButton": {
+            "key": "language_10030509",
+            "zh": [
+                "推荐等级"
+            ],
+            "tw": [
+                "推薦等級"
+            ],
+            "en": [
+                "Recommended"
+            ],
+            "jp": [
+                "おすすめレベル"
+            ],
+            "kr": [
+                "추천 레벨"
+            ]
+        },
+        "SSReopenBackToMain_ClickBlank": {
+            "key": "language_10030509",
+            "zh": [
+                "推荐等级"
+            ],
+            "tw": [
+                "推薦等級"
+            ],
+            "en": [
+                "Recommended"
+            ],
+            "jp": [
+                "おすすめレベル"
+            ],
+            "kr": [
+                "추천 레벨"
+            ]
+        },
+        "SSReopenReplay": {
+            "key": "language_10030509",
+            "zh": [
+                "推荐等级"
+            ],
+            "tw": [
+                "推薦等級"
+            ],
+            "en": [
+                "Recommended"
+            ],
+            "jp": [
+                "おすすめレベル"
+            ],
+            "kr": [
+                "추천 레벨"
+            ]
+        },
+        "StartReplay": {
+            "key": "language_10005063",
+            "zh": [
+                "复现"
+            ]
+        },
+        "Sub_SODStart_GoodsSelect": {
+            "key": "language_10000896",
+            "zh": [
+                "金雀"
+            ],
+            "en": [
+                "Goldfinch"
+            ]
+        },
+        "TargetCountReplaying": {
+            "key": "language_10030647",
+            "zh": [
+                "行为",
+                "复现"
+            ]
+        },
+        "TargetCountStartReplay": {
+            "key": "language_10005063",
+            "zh": [
+                "复现"
+            ]
+        },
+        "TargetCountWaitReplay": {
+            "key": "language_10005063",
+            "zh": [
+                "复现"
+            ]
+        },
+        "UnableAssignCritters": {
+            "key": "language_10056276",
+            "zh": [
+                "分派"
+            ]
+        },
+        "WaitReplay": {
+            "key": "language_10005063",
+            "zh": [
+                "复现"
+            ]
+        }
+    },
+    "ocr_sources": {
+        "language_10000140": {
+            "zh": "铸币美学",
+            "tw": "鑄幣美學",
+            "en": "Mintage Aesthetics",
+            "jp": "造幣美学",
+            "kr": "동전의 미학"
+        },
+        "language_10000896": {
+            "zh": "金雀子儿",
+            "tw": "金雀子兒",
+            "en": "Goldfinch Coin",
+            "jp": "金雀銭貨",
+            "kr": "참새 금화"
+        },
+        "language_10005063": {
+            "zh": "行为复现",
+            "tw": "行為復現",
+            "en": "Replay",
+            "jp": "行動再現",
+            "kr": "행동 재현"
+        },
+        "language_10019867": {
+            "zh": "商品已售罄",
+            "tw": "商品已售罄",
+            "en": "Sold Out",
+            "jp": "商品は売り切れました",
+            "kr": "상품 매진"
+        },
+        "language_10022117": {
+            "zh": "碎片叙事",
+            "tw": "碎片敘事",
+            "en": "Fragment Shop",
+            "jp": "断片叙事",
+            "kr": "조각 상점"
+        },
+        "language_10029310": {
+            "zh": "轮次:",
+            "tw": "輪次:",
+            "en": "Wave:",
+            "jp": "BATTLE:",
+            "kr": "라운드:"
+        },
+        "language_10029323": {
+            "zh": "正在下载",
+            "tw": "正在下載",
+            "en": "Downloading",
+            "jp": "ダウンロード中",
+            "kr": "다운로드 중"
+        },
+        "language_10029398": {
+            "zh": "限购：",
+            "tw": "限購：",
+            "en": "Limit:",
+            "jp": "数量限定:",
+            "kr": "한정 구매:"
+        },
+        "language_10030061": {
+            "zh": "觉察提升",
+            "tw": "覺察提升",
+            "en": "Level Up",
+            "jp": "察知Lv UP",
+            "kr": "감지 증가"
+        },
+        "language_10030509": {
+            "zh": "推荐等级：",
+            "tw": "推薦等級：",
+            "en": "Recommended:",
+            "jp": "おすすめレベル：",
+            "kr": "추천 레벨:"
+        },
+        "language_10030647": {
+            "zh": "行为复现中",
+            "tw": "行為復現中",
+            "en": "Replaying",
+            "jp": "行動再現中",
+            "kr": "행동 재현 중"
+        },
+        "language_10031208": {
+            "zh": "点击空白关闭",
+            "tw": "點擊空白關閉",
+            "en": "Tap anywhere blank to close",
+            "jp": "タップして閉じる",
+            "kr": "빈 곳을 터치해 닫기"
+        },
+        "language_10042097": {
+            "zh": "阴霾消散",
+            "tw": "陰霾消散",
+            "en": "Mist Cleared",
+            "jp": "COMPLETE",
+            "kr": "먹구름의 소멸"
+        },
+        "language_10042574": {
+            "zh": "“矫饰主义”Ⅰ",
+            "tw": "“矯飾主義”Ⅰ",
+            "en": "\"Mannerism\" I",
+            "jp": "「矯飾主義」Ⅰ",
+            "kr": "‘매너리즘’Ⅰ"
+        },
+        "language_10042578": {
+            "zh": "何谓艺术？",
+            "tw": "何謂藝術？",
+            "en": "What Is Art?",
+            "jp": "芸術とは何なのか。",
+            "kr": "예술이란 무엇인가?"
+        },
+        "language_10042654": {
+            "zh": "交易地：风暴尾",
+            "tw": "交易地：風暴尾",
+            "en": "Trading Point: Tail of the Storm",
+            "jp": "取引の地：混乱の尻尾",
+            "kr": "거래처: 폭풍의 끝"
+        },
+        "language_10054300": {
+            "zh": "生者与余众",
+            "tw": "生者與餘眾",
+            "en": "The Living and the Rest",
+            "jp": "生者と残された者",
+            "kr": "생존자와 나머지"
+        },
+        "language_10054301": {
+            "zh": "旅行归来",
+            "tw": "旅行歸來",
+            "en": "The Journey Back",
+            "jp": "旅の帰り",
+            "kr": "여행의 귀환"
+        },
+        "language_10055828": {
+            "zh": "分派魔精",
+            "tw": "分派魔精",
+            "en": "Assign Critters",
+            "jp": "魔精配置",
+            "kr": "크리터 배치"
+        },
+        "language_10055833": {
+            "zh": "优先选择当前库存数量最少的产品",
+            "tw": "優先選擇當前庫存數量最少的產品",
+            "en": "Prioritize products with the lowest inventory.",
+            "jp": "在庫数が最も少ない製品を優先する",
+            "kr": "현재 재고가 가장 적은 제품 우선 선택"
+        },
+        "language_10056276": {
+            "zh": "当前已无可分派魔精",
+            "tw": "當前已無可分派魔精",
+            "en": "Can't assign any more critters.",
+            "jp": "配置可能な魔精がいません",
+            "kr": "배치 가능한 크리터 없음"
+        },
+        "language_10068610": {
+            "zh": "点击揭开奥秘",
+            "tw": "點擊揭開奧秘",
+            "en": "Tap to uncover the mystery",
+            "jp": "タップして秘密を解き明かす",
+            "kr": "터치하여 수수께끼를 풀기"
+        },
+        "language_10068721": {
+            "zh": "奖励区的棋子只有在本轮生效，进入对战将会清除，是否确认？",
+            "tw": "獎勵區的棋子只有在本輪生效，進入對戰將會清除，是否確認？",
+            "en": "Any piece remaining in the Reward Slot is only valid for the current round and will be removed when the battle begins. Continue anyway?",
+            "jp": "報酬エリアのコマは本ラウンドでのみ有効です。対戦に入ると消去されますが、よろしいですか？",
+            "kr": "보상 구역의 기물은 이번 라운드에서만 유효하며 대전 진입 시 사라집니다. 진행하겠습니까?"
+        },
+        "language_10074758": {
+            "zh": "敌方评级：",
+            "tw": "敵方評級：",
+            "en": "Enemy Rating:",
+            "jp": "敵の評価：",
+            "kr": "적군 평점:"
+        },
+        "language_10081333": {
+            "zh": "未选择的路。",
+            "tw": "未選擇的路。",
+            "en": "The untaken path.",
+            "jp": "選ばれなかった道。",
+            "kr": "선택하지 않은 길."
+        },
+        "language_10082831": {
+            "zh": "是否保存队伍？",
+            "tw": "是否保存隊伍？",
+            "en": "Save team setup?",
+            "jp": "チームを保存しますか？",
+            "kr": "부대를 저장하겠습니까?"
+        },
+        "language_10082899": {
+            "zh": "去箱中对决",
+            "tw": "去箱中對決",
+            "en": "To Boxed Showdown",
+            "jp": "通常対決へ",
+            "kr": "가방 속 대결하기"
+        },
+        "language_10083129": {
+            "zh": "此时放弃对战评分不变，是否确认？",
+            "tw": "此時放棄對戰評分不變，是否確認？",
+            "en": "Abandoning now will not affect your match score. Confirm?",
+            "jp": "ここで対戦を諦めても、評価が変わりません。続行しますか？",
+            "kr": "지금 대전을 포기해도 평점은 변하지 않습니다. 포기하겠습니까?"
+        },
+        "language_10087619": {
+            "zh": "故事的根须",
+            "tw": "故事的根須",
+            "en": "The Roots of the Tale",
+            "jp": "物語の根源",
+            "kr": "이야기의 뿌리"
+        },
+        "language_10089084": {
+            "zh": "可一键合成材料提升",
+            "tw": "可一鍵合成材料提升",
+            "en": "Materials can be quickly crafted and upgraded",
+            "jp": "素材を一括で合成して強化可能",
+            "kr": "일괄 합성으로 재료 상승 가능"
+        },
+        "language_10093681": {
+            "zh": "已达分贝等级上限",
+            "tw": "已達分貝等級上限",
+            "en": "Decibel level cap reached.",
+            "jp": "デシベルレベル上限に達しています",
+            "kr": "데시벨 레벨 최대치 도달"
+        },
+        "language_10096808": {
+            "zh": "每位特邀偶人都拥有自己的独特技能，可以在特邀助阵栏位中查看。",
+            "tw": "每位特邀偶人都擁有自己的獨特技能，可以在特邀助陣欄位中查看。",
+            "en": "Each Guest Puppet has its own unique skill. View them in the Guest Assistance section.",
+            "jp": "特別ゲストにはそれぞれ固有スキルがあり、ゲスト陣枠で確認できます",
+            "kr": "스페셜 인형마다 고유의 독특한 스킬을 보유하며, 이는 특별 초청 지원 슬롯에서 확인할 수 있습니다."
+        },
+        "language_10100955": {
+            "zh": "管钟手",
+            "tw": "管鐘手",
+            "en": "Tubular Bell",
+            "jp": "チューブラーベル",
+            "kr": "벨 연주자"
+        },
+        "language_10107635": {
+            "zh": "是否返回未完成的关卡？",
+            "tw": "是否返回未完成的關卡？",
+            "en": "Return to the unfinished stage?",
+            "jp": "未クリアのステージに戻りますか？",
+            "kr": "미완료 스테이지로 돌아가겠습니까?"
+        },
+        "language_10117581": {
+            "zh": "步入剧情",
+            "tw": "步入劇情",
+            "en": "Enter",
+            "jp": "始める",
+            "kr": "스토리 진입"
+        },
+        "language_90001248": {
+            "zh": "角色",
+            "tw": "角色",
+            "en": "Crew",
+            "jp": "キャラ",
+            "kr": "캐릭터"
+        }
+    }
 }

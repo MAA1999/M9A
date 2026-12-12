@@ -63,13 +63,112 @@ function fixture(t, mapping) {
     mkdirSync(join(cwd, "tasks"));
     mkdirSync(join(cwd, "tools/i18n"), {recursive: true});
     mkdirSync(join(cwd, "resource/base/pipeline"), {recursive: true});
-    writeFileSync(
-        join(cwd, "tools/i18n/ocr_text.json"),
-        JSON.stringify({texts: {}, node_overrides: {}, untranslatable: [], ...mapping}),
-    );
+    const mapFile = join(cwd, "tools/i18n/ocr_text.json");
+    writeFileSync(mapFile, JSON.stringify({texts: {}, node_overrides: {}, untranslatable: [], ...mapping}));
     const file = join(cwd, "resource/base/pipeline/test.json");
-    return {file, run, task: join(cwd, "tasks/test.json")};
+    return {file, run, mapFile, task: join(cwd, "tasks/test.json")};
 }
+
+test("完整原文按节点选取，别名转义去重，复合节点的其他条件不受影响", (t) => {
+    const {file, run, task, mapFile} = fixture(t, {
+        texts: {角色: {en: "Character"}, 确认: {en: "Confirm"}},
+        ocr_sources: {language_42: {zh: "角色", tw: "角色", en: "Crew", jp: "キャラ"}},
+        ocr_aliases: {
+            Main: {
+                key: "language_42",
+                zh: [
+                    "角",
+                    "角",
+                    "角色",
+                ],
+                en: [
+                    "Crew",
+                    "My Crew",
+                ],
+                jp: ["役(割)"],
+            },
+        },
+    });
+    const ocr = (text) => ({recognition: {type: "OCR", param: {expected: text}}});
+    writeFileSync(
+        file,
+        JSON.stringify({
+            Main: {
+                recognition: {
+                    type: "Or",
+                    param: {
+                        any_of: [
+                            ocr("角色"),
+                            ocr("确认"),
+                        ],
+                    },
+                },
+            },
+            Other: ocr("角色"),
+        }),
+    );
+    assert.equal(run("--check").status, 1);
+    assert.equal(run().status, 0);
+    const result = parse(readFileSync(file, "utf8"));
+    const [
+        entry,
+        confirm,
+    ] = result.Main.recognition.param.any_of;
+    const expected = entry.recognition.param.expected;
+    assert.deepEqual(expected, [
+        "角色",
+        "(?i)\\bCrew\\b",
+        "キャラ",
+        "角",
+        "(?i)\\bMy\\s*Crew\\b",
+        "役\\(割\\)",
+    ]);
+    assert.deepEqual(confirm.recognition.param.expected, [
+        "确认",
+        "(?i)\\bConfirm\\b",
+    ]);
+    assert.deepEqual(result.Other.recognition.param.expected, [
+        "角色",
+        "(?i)\\bCharacter\\b",
+    ]);
+    assert.equal(run("--check").status, 0);
+    const override = (values) => JSON.stringify({pipeline_override: {Main: ocr(values)}});
+    writeFileSync(task, override(expected.slice(0, -1)));
+    assert.match(run("--check").stderr, /缺少展开项/);
+    writeFileSync(task, override(expected));
+    assert.equal(run("--check").status, 0);
+    const mapping = JSON.parse(readFileSync(mapFile, "utf8"));
+    delete mapping.ocr_aliases.Main.jp;
+    writeFileSync(mapFile, JSON.stringify(mapping));
+    assert.equal(run("--check").status, 1);
+    assert.equal(run().status, 0);
+    assert.ok(!readFileSync(file, "utf8").includes("役"));
+    assert.match(run("--check").stderr, /未收录/);
+    writeFileSync(task, override(expected.slice(0, -1)));
+    assert.equal(run("--check").status, 0);
+});
+
+test("缺失来源和引用不存在节点的 OCR 别名均不能通过检查", (t) => {
+    const {file, run, mapFile} = fixture(t, {ocr_aliases: {Main: {key: "language_42", zh: ["角"]}}});
+    writeFileSync(file, "{}");
+    assert.match(run("--check").stderr, /来源.*缺失/);
+    const mapping = JSON.parse(readFileSync(mapFile, "utf8"));
+    mapping.ocr_sources = {language_42: {zh: "角色", en: "Crew"}};
+    writeFileSync(mapFile, JSON.stringify(mapping));
+    assert.match(run("--check").stderr, /未使用的 OCR 别名/);
+});
+
+test("教程识别和退出检查共用完整原文、分行候选和英文词边界", () => {
+    const file = new URL("../resource/base/pipeline/activity/pvp.json", import.meta.url);
+    const nodes = parse(readFileSync(file, "utf8"));
+    const values = nodes.Colosseum_CombatTutorial.recognition.param.expected;
+    assert.deepEqual(nodes.Colosseum_CombatTutorialReturn.recognition.param.expected, values);
+    assert.ok(values.includes("每位特邀偶人都拥有自己的独特技能，可以在特邀助阵栏位中查看。"));
+    assert.ok(values.includes("能，可以在特邀助阵栏位中查看。"));
+    assert.ok(values.includes("(?i)\\bGuest\\s*Puppet\\b"));
+    assert.ok(values.includes("特別ゲスト"));
+    assert.ok(values.includes("스페셜 인형"));
+});
 
 test("最后一个译文被剔除后，校验拒绝旧候选，写回仅保留原文", (t) => {
     const {file, run} = fixture(t, {untranslatable: ["空白"]});
