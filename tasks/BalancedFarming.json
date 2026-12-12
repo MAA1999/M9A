@@ -6,6 +6,9 @@
             "entry": "BalancedFarming",
             "description": "$Task.BalancedFarming.desc",
             "group": ["daily"],
+            "pipeline_override": {
+                "StageNotFound": {"enabled": true}
+            },
             "option": [
                 "库存保持",
                 "吃糖",

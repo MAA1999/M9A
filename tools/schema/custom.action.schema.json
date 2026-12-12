@@ -76,7 +76,8 @@
                 "EightBitShopBuy",
                 "CUB_StartAllIn",
                 "WarehouseInventoryScan",
-                "ArtOfIlluminationScratch"
+                "ArtOfIlluminationScratch",
+                "StageNotFound"
             ]
         }
     },
@@ -302,6 +303,9 @@
         },
         {
             "$ref": "#/$defs/ArtOfIlluminationScratch"
+        },
+        {
+            "$ref": "#/$defs/StageNotFound"
         }
     ],
     "$defs": {
@@ -1444,6 +1448,14 @@
                 "custom_action": {
                     "const": "CCSticker",
                     "description": "翻斗棋：专属贴纸箱（点开箱子并把贴纸拖到空位）"
+                }
+            }
+        },
+        "StageNotFound": {
+            "properties": {
+                "custom_action": {
+                    "const": "StageNotFound",
+                    "description": "扫描轮数用尽仍没找到目标关卡：记录该关不可用并换下一个候选"
                 }
             }
         }
