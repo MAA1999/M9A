@@ -19,7 +19,7 @@
         "check": "pnpm format:check && pnpm check:schema && pnpm check:i18n && pnpm check:ocr && pnpm check:maa",
         "check:maa": "pnpm exec maa-tools check",
         "check:i18n": "node tools/validate-i18n.mjs",
-        "check:ocr": "node tools/i18n/sync-ocr.mjs --check",
+        "check:ocr": "node tools/i18n/sync-ocr.mjs --check && node --test tests/sync-ocr.test.mjs",
         "check:py": "pnpm lint:py && pnpm typecheck:py && pnpm test:py",
         "check:schema": "node tools/validate-schema.mjs",
         "format": "prettier --write .",

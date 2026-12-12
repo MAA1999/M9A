@@ -29,8 +29,7 @@ const mapping = JSON.parse(readFileSync(MAPPING_FILE, "utf8"));
 const {texts, node_overrides: nodeOverrides, untranslatable} = mapping;
 const untranslatableSet = new Set(untranslatable);
 
-// 生成期/CI 哨兵：候选必须是可信译文。英文值不得含中日韩字符（UGC/玩家内容串常见），
-// 命中即判失败；这条能挡住「脏候选混入公开资源」的一类回归。
+// 英文候选混入中日韩字符时，提示核对来源，避免把同名词条的译文写入资源。
 function mappingSanityProblems() {
     const out = [];
     for (const [
@@ -38,7 +37,7 @@ function mappingSanityProblems() {
         row,
     ] of Object.entries(texts)) {
         for (const v of asList(row.en)) {
-            if (CJK.test(v)) out.push(`mapping ${zh} -> en「${v}」含中日韩字符，疑似 UGC/脏数据`);
+            if (CJK.test(v)) out.push(`mapping ${zh} -> en「${v}」含中日韩字符，请核对翻译来源`);
         }
     }
     return out;
@@ -403,10 +402,8 @@ for (let pass = 1; pass <= MAX_PASSES; pass++) {
 
                 const arrayDiffers =
                     canonical.length !== current.length || canonical.some((value, i) => value !== current[i]);
-                const hasKey = intent.some(
-                    (item) => typeof item === "string" && lookupRow(nodeName, normalizeText(item)),
-                );
-                if (!hasKey) continue; // 与映射无关的单元：不动数组也不加标记（未收录问题已在上面上报）
+                // 最后一条译文被移除时，仍须按已有标记还原原文，避免旧候选绕过写回和校验。
+                if (!marker && widths.length === 0) continue;
 
                 // ROI 扩宽：不改 roi，把 roi_offset 右边距补足到「基准宽 × 五语/简中宽度比」，
                 // 以 720p 屏宽截断。与数组是否变更无关、ensure-at-least 幂等：offset 右边距

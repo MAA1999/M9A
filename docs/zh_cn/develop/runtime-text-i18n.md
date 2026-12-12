@@ -63,30 +63,33 @@ OCR `expected` 的多语言方案：pipeline 保持单一版本，用工具把�
 ```json
 {
     "texts": {
-        "确认": {"tw": "確認", "en": [
-                "Confirm",
-                "Exit"
-            ], "jp": "決定", "kr": "확인"},
+        "进入": {"tw": "進入", "en": "Enter", "jp": [
+                "始める",
+                "確認"
+            ], "kr": "진입"},
         "显影罐": {"tw": "顯影罐", "en": "Penumbra Can", "jp": "現像液缶", "kr": "현상 탱크"}
     },
     "node_overrides": {
-        "8bitLevelEntry": {"zh": "进入", "tw": "進入", "en": "Enter", "jp": "始める", "kr": "진입"}
+        "8bitLevelEntry": {"zh": "进入", "tw": "進入", "en": "Enter", "jp": "確認", "kr": "진입"}
     },
     "untranslatable": [
         "^挂载$",
         "售",
         "市场(.*| 雏)形"
     ],
-    "excluded_keys": ["language_90011687"]
+    "excluded_keys": [
+        "language_90001002",
+        "language_90016102"
+    ]
 }
 ```
 
 - `texts` 以简中原文（换行与空白归一化后）为键，值为 tw/en/jp/kr 四语；简中即键本身，不重复存储；
-- 每种语言的值可以是字符串，也可以是**候选数组**——同一简中文本在游戏里有多个官方译法时全部列入（如「确认」的 en 同时有 Confirm / Exit），MaaFW 命中数组任一项即可，歧义由此天然消解；
-- 同一简中文本在特定节点语境下需要收窄译法时，在 `node_overrides` 按节点名覆盖整行（值可以是单行或行数组），优先级高于 `texts`。上方 `8bitLevelEntry` 条目仅演示格式，当前仓库中 `node_overrides` 为空——「进入」的全局行已覆盖该场景；
+- 每种语言的值可以是字符串或候选数组。任一候选都能触发匹配，需核对同词异译的使用场景。
+- 用 `node_overrides` 按节点名覆盖整行，可填一行或多行，优先于 `texts`。例如日服机台入口 `p_8bit_overseas__txt_enter` 的「进入」对应「確認」，所以 `8bitLevelEntry` 只用该日文译法。
 - 英文存**纯文本**；`(?i)` 忽略大小写、词间空格放宽为 `\s*` 的正则化由工具在展开时统一生成；所有映射值写入 expected 前都会做正则转义（MaaFW 按 regex 校验/匹配 expected 项）；
 - `untranslatable` 是刻意保留单语的文本：正则片段（`^挂载$`）、截断单字（「售」）等反查不回整句的项，此处显式登记，check 不再要求可展开；
-- `excluded_keys` 是 key 级排除：官方文本表里偶有 dev 残留行（如实测的 `language_90011687`，简中「未解锁」对应的四语是 `uuuuer`/`iagoMBZ` 之类），其值会作为候选混入反查结果；把 key 登记在此处后，同步工具构建反查索引时整体剔除，且历史脏候选在合并时被识别丢弃——手工删候选是压不住下次同步的，必须在这里排除；此外官方表还混有 `language_9*` 一整段 UGC/玩家内容（玩家名/签名），`m9a-sync` 默认跳过该段，其与业务词汇碰撞的 key 也批量登记在此处；
+- `m9a-sync` 根据国际服 `json_party_ai.json` 的实际引用过滤派对机器人昵称。`language_9*` 中也有界面文本。人工 `excluded_keys` 另外排除不适用于当前节点的译法，例如「提升」对应的「+」和「确认」对应的「Exit」。若最后一条译文被移除，工具仍按 `@i18n-src` 还原原文并校验。
 - 修正某语言的译文直接改表走普通 PR，无需任何特殊流程。
 
 ## 同步工具
@@ -176,4 +179,4 @@ Agent 内 i18n 在技术上没有障碍——MaaFW PI v2 启动 agent 时会注�
 ## 落地状态
 
 - **focus 消息**：已落地（`$Focus.*` 共 43 条，校验已接入 `pnpm check`；该层已在 main 由 #1034 独立完成）；
-- **OCR 映射表与同步工具**：已落地（297 条映射、93 条 untranslatable 登记项；613 个 OCR 单元中 422 个已展开五语，其余为无需翻译的正则/片段或暂缺官方译文的文本——后者登记在 `untranslatable`，语言表更新后由 `m9a-sync` 自动转回映射；`check:ocr` 已接入 `pnpm check`）。
+- **OCR 映射表与同步工具**已接入 `pnpm check`。运行 `pnpm check:ocr` 查看当前校验的 OCR 单元数。该检查覆盖生成内容的一致性，识别效果需在对应语言客户端实测。

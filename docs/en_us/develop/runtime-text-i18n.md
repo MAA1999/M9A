@@ -63,30 +63,33 @@ Day-to-day maintenance is therefore self-contained for regular contributors: edi
 ```json
 {
     "texts": {
-        "确认": {"tw": "確認", "en": [
-                "Confirm",
-                "Exit"
-            ], "jp": "決定", "kr": "확인"},
+        "进入": {"tw": "進入", "en": "Enter", "jp": [
+                "始める",
+                "確認"
+            ], "kr": "진입"},
         "显影罐": {"tw": "顯影罐", "en": "Penumbra Can", "jp": "現像液缶", "kr": "현상 탱크"}
     },
     "node_overrides": {
-        "8bitLevelEntry": {"zh": "进入", "tw": "進入", "en": "Enter", "jp": "始める", "kr": "진입"}
+        "8bitLevelEntry": {"zh": "进入", "tw": "進入", "en": "Enter", "jp": "確認", "kr": "진입"}
     },
     "untranslatable": [
         "^挂载$",
         "售",
         "市场(.*| 雏)形"
     ],
-    "excluded_keys": ["language_90011687"]
+    "excluded_keys": [
+        "language_90001002",
+        "language_90016102"
+    ]
 }
 ```
 
 - `texts` is keyed by the Simplified Chinese source text (after newline/whitespace normalisation), with tw/en/jp/kr as values; Chinese is the key itself and is not stored twice;
-- Each language value may be a string or an **array of candidates** — when the game itself carries several official translations of the same Chinese text, all of them go in (e.g. 「确认」 has both Confirm and Exit for `en`); MaaFW accepts any array entry, so ambiguity is dissolved by construction;
-- When a specific node's context needs a narrower translation, override the whole row per node name in `node_overrides` (a single row or an array of rows); it takes priority over `texts`. The `8bitLevelEntry` entry above only demonstrates the format — `node_overrides` is empty in the repository today, since the global 「进入」 row already covers that case;
+- Each language accepts a string or an array. Any candidate can trigger a match, so check the context of ambiguous translations.
+- Use `node_overrides` to replace one or more entire rows for a specific node. These take precedence over `texts`. For example, the Japanese arcade entry `p_8bit_overseas__txt_enter` displays 「確認」 for 「进入」, so `8bitLevelEntry` uses only that Japanese label.
 - English is stored as **plain text**; converting it to the `(?i)` case-insensitive, `\s*`-relaxed-spacing regex happens uniformly at expansion time inside the tool; every mapping value is regex-escaped before being written into `expected` (MaaFW validates and matches `expected` items as regexes);
 - `untranslatable` explicitly registers text that deliberately stays monolingual: regex fragments (`^挂载$`), truncated single characters (「售」) and the like, where a full-sentence lookup is impossible; the check does not require them to be expandable;
-- `excluded_keys` excludes whole language-table keys from candidate lookup: the official text table occasionally carries dev-leftover rows (measured example `language_90011687`, where the Simplified Chinese 「未解锁」 maps to `uuuuer` / `iagoMBZ` and friends in the other languages), whose values would otherwise pollute the candidates. The sync tool filters these keys when building the reverse index and drops their historical values during merge — hand-deleting candidates from `texts` does not survive the next sync; exclusion must be registered here. The official table also carries an entire `language_9*` UGC/player-content range (player names / signatures); `m9a-sync` skips that range by default, and the keys colliding with our vocabulary are registered here in bulk;
+- `m9a-sync` filters robot names by their references in the international client's `json_party_ai.json`. Some `language_9*` keys also identify UI text. Use `excluded_keys` for additional exceptions such as “+” for 「提升」 and “Exit” for 「确认」 that do not fit the current nodes. When the last translation disappears, the tool still restores and checks the source from `@i18n-src`.
 - Fixing a translation in any language is a normal PR against this file — no special workflow involved.
 
 ## The sync tool
@@ -176,4 +179,4 @@ When to re-evaluate: if the agent ever needs to push messages to the user proact
 ## Status
 
 - **Focus messages**: landed (43 `$Focus.*` entries; validation wired into `pnpm check`; this layer was completed separately on main in #1034);
-- **OCR mapping and sync tool**: landed (297 mapping entries, 93 registered untranslatable items; 422 of the 613 OCR units expanded into five languages, the rest being regexes/fragments that need no translation, or text that still lacks an official translation — the latter is registered under `untranslatable` and turned back into mapping automatically by `m9a-sync` once the language tables update; `check:ocr` wired into `pnpm check`).
+- **OCR mapping and sync** are part of `pnpm check`. Run `pnpm check:ocr` for the current number of OCR units checked. The check covers generated content consistency. Recognition still needs testing in each client language.

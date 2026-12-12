@@ -448,6 +448,8 @@
                     "战斗胜利",
                     "戰鬥勝利",
                     "(?i)\\bBattle\\s*Victory\\b",
+                    "(?i)\\bVICTORY\\b",
+                    "VICTORY",
                     "バトル勝利",
                     "전투 승리"
                 ]
@@ -493,7 +495,9 @@
                 // @i18n-src: ["跳过"]
                 "expected": [
                     "跳过",
+                    "SKIP",
                     "跳過",
+                    "(?i)\\bSKIP\\b",
                     "(?i)\\bSkip\\b",
                     "スキップ",
                     "건너뛰기"
@@ -515,19 +519,9 @@
                     128,
                     30
                 ],
-                "roi_offset": [
-                    0,
-                    0,
-                    192,
-                    0
-                ],
                 // @i18n-src: ["空白"]
                 "expected": [
-                    "空白",
-                    "狁鄢",
-                    "(?i)Ziel\\b",
-                    "SnowRabbit",
-                    "jinggun"
+                    "空白"
                 ],
                 "only_rec": true
             }
