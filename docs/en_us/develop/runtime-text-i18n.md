@@ -112,7 +112,11 @@ Run `uv run r1999 m9a-sync ../M9A --dry-run` in the unpack repository. The repor
     ```
 
 2. Run `m9a-sync` to refresh the official translations in `ocr_sources`. It preserves the manually maintained `ocr_aliases`. Review missing or excluded IDs and changes to the Chinese label before syncing again. For edits to existing aliases, run `node tools/i18n/sync-ocr.mjs` in M9A.
-3. The generator expands the full labels first, then appends the node's literal aliases and removes duplicates. Select distinctive phrases per language because line breaks vary. Check competing nodes in the same `next` list so a short alias cannot preempt a more specific label. Maintain regular expressions with numeric captures or negative conditions separately.
+3. Select distinctive phrases for each language. Check competing nodes in the same `next` list so a short alias cannot preempt a more specific label. Maintain regular expressions with numeric captures or negative conditions separately.
+
+MaaFW searches for substrings in OCR results. When an `expected` list contains `数量限定`, the generator omits `数量限定:` because the shorter label also matches text with the colon. The mapping and `@i18n-src` retain the full labels, and ROI calculations still use the full translations. Remove the short alias and regenerate to restore the longer label.
+
+The generator compares literals only within one OCR condition. It excludes handwritten regexes and English patterns with word boundaries. When `condition` or `order_by: "Expected"` is set, it keeps both labels to preserve capture values and match order.
 
 ## The sync tool
 
@@ -133,7 +137,7 @@ node tools/i18n/sync-ocr.mjs --check    # dry-run validation, wired into pnpm ch
 - The five languages are expanded from the mapping; identical texts across languages are de-duplicated and missing languages are skipped;
 - The write-back keeps a `// @i18n-src: ["original", ...]` comment above the array to pin down the author's intent: re-runs rebuild from that comment, so stale expansion products never accumulate after mapping changes;
 - Author-written non-mapping items (regexes, numbers, etc.) are preserved verbatim in the array;
-- `check:ocr` checks both strings and arrays under `tasks/**` → `pipeline_override`. It uses the node name to look up `node_overrides` first. For example, `Alarm_Select` has two task-specific translations. Task files use strict JSON, so write all candidates directly into the array. Numbers and counter regexes can stay as strings.
+- `check:ocr` checks both strings and arrays under `tasks/**` → `pipeline_override`. Task files use strict JSON, so write the deduplicated candidates directly into the array. For nodes bound to a language ID, the validator can also look up translations from a short alias that matches the full Simplified Chinese label. For example, `WaitReplay` still requires the other languages when you use `复现`. Numbers and counter regexes can stay as strings.
 
 ### ROI widening
 

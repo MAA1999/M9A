@@ -90,8 +90,9 @@ function mappingSanityProblems() {
 // task 是严格 JSON，无法写 @i18n-src。按 pipeline_override 节点检查字符串和数组。
 function taskExpectedProblems() {
     const out = [];
-    const walk = (node, file, nodeName = "") => {
+    const walk = (node, file, nodeName = "", preserve = false) => {
         if (!node || typeof node !== "object") return;
+        preserve ||= needsFullPatterns(node.condition, node.order_by);
         for (const [
             key,
             value,
@@ -104,7 +105,23 @@ function taskExpectedProblems() {
                     walk(override, file, name);
             } else if (key === "expected") {
                 const items = asList(value);
-                const translated = new Set();
+                const translated = new Map();
+                const addRow = (zh, row) => {
+                    for (const entry of expandRow(zh, row)) {
+                        translated.set(entry.out, entry);
+                    }
+                };
+                // 严格 JSON 没有 @i18n-src。简中全文被短别名覆盖后，仍须校验同一 ID 的其他译文。
+                for (const [
+                    zh,
+                    row,
+                ] of aliasRows.get(nodeName) ?? []) {
+                    if (
+                        items.includes(escapeRegexLiteral(zh)) ||
+                        row.aliases.zh?.some((s) => zh.includes(s) && items.includes(escapeRegexLiteral(s)))
+                    )
+                        addRow(zh, row);
+                }
                 for (const item of items) {
                     if (typeof item !== "string" || translated.has(item)) continue;
                     const zh = normalizeText(item);
@@ -114,13 +131,12 @@ function taskExpectedProblems() {
                             out.push(`${file}: ${nodeName} 的 expected「${item}」未收录`);
                         continue;
                     }
-                    for (const {out: expanded} of expandRow(zh, row)) {
-                        translated.add(expanded);
-                        if (!items.includes(expanded))
-                            out.push(`${file}: ${nodeName} 的 expected「${item}」缺少展开项 ${expanded}`);
-                    }
+                    addRow(zh, row);
                 }
-            } else walk(value, file, nodeName);
+                for (const pattern of expectedPatterns([...translated.values()], preserve)) {
+                    if (!items.includes(pattern)) out.push(`${file}: ${nodeName} 的 expected 缺少展开项 ${pattern}`);
+                }
+            } else walk(value, file, nodeName, preserve);
         }
     };
     for (const file of walkJsonFiles("tasks")) walk(JSON.parse(readFileSync(file, "utf8")), file);
@@ -156,7 +172,7 @@ function asList(value) {
     return Array.isArray(value) ? value.filter((v) => v) : [value];
 }
 
-// 一行映射 -> expected 五语条目 [{out, width}]：out 是写入 expected 的正则串，
+// 一行映射 -> expected 五语条目。out 是写入 expected 的正则串，
 // width 是按剥离标记后的原文测得的显示宽（正则元字符与 (?i)/\s* 不占渲染宽度）。
 // zh 即键本身，跨语种去重，缺失语种跳过。raw=true 用于识别历史版本的产物。
 function expandRow(zh, row, raw = false) {
@@ -165,7 +181,9 @@ function expandRow(zh, row, raw = false) {
     const push = (display, value) => {
         if (value && !seen.has(value)) {
             seen.add(value);
-            out.push({out: value, width: displayWidth(display)});
+            // 只记录已知按字面量生成的文本。英文词边界和作者手写的正则不能按子串判断。
+            const literal = value === escapeRegexLiteral(display) ? display : undefined;
+            out.push({out: value, width: displayWidth(display), literal});
         }
     };
     const append = (values) => {
@@ -194,6 +212,28 @@ function expandRow(zh, row, raw = false) {
         append(row.aliases);
     }
     return out;
+}
+
+function needsFullPatterns(condition, orderBy) {
+    return Boolean(condition) || orderBy === "Expected" || orderBy === "expected";
+}
+
+// MaaFW 用 regex_search 匹配。比较同一 OCR 单元内的原文，避免把转义符当成可匹配的字符。
+function expectedPatterns(entries, preserve) {
+    if (preserve) return entries.map((entry) => entry.out);
+    const literals = entries.map((entry) => entry.literal).filter(Boolean);
+    const seen = new Set();
+    const patterns = [];
+    for (const {out, literal, manual} of entries) {
+        if (!manual) {
+            // 不同来源可能共享同一译文。如「提升共鸣」和「提升觉察」都显示 Level Up。
+            if (seen.has(out)) continue;
+            seen.add(out);
+            if (literal && literals.some((short) => short !== literal && literal.includes(short))) continue;
+        }
+        patterns.push(out);
+    }
+    return patterns;
 }
 
 function lookupRow(nodeName, zh) {
@@ -241,13 +281,14 @@ function propMember(objNode, key) {
 // 节点级 roi。
 function collectUnits(body) {
     const units = [];
+    const requiresFull = (node) => node && needsFullPatterns(prop(node, "condition"), prop(node, "order_by")?.value);
     const walk = (recNode, container, allowBodyRoi, depth) => {
         if (!recNode || depth > 8) return;
         if (recNode.type === "string") {
             // 简写 recognition: "OCR"——expected 在容器层（顶层为节点级，子层为 item 级）
             if (recNode.value === "OCR") {
                 const m = propMember(container, "expected");
-                if (m) units.push({member: m, recNode: null, allowBodyRoi});
+                if (m) units.push({member: m, recNode: null, preserve: requiresFull(container), allowBodyRoi});
             }
             return;
         }
@@ -259,7 +300,8 @@ function collectUnits(body) {
                 (param?.type === "object" ? propMember(param, "expected") : undefined) ??
                 propMember(recNode, "expected") ??
                 (allowBodyRoi ? propMember(container, "expected") : undefined);
-            if (m) units.push({member: m, recNode, allowBodyRoi});
+            const preserve = requiresFull(param) || requiresFull(recNode) || requiresFull(container);
+            if (m) units.push({member: m, recNode, preserve, allowBodyRoi});
             return;
         }
         if (type === "Or" || type === "And") {
@@ -398,18 +440,17 @@ for (const file of walkJsonFiles(PIPELINE_DIR)) {
             const intent = marker ?? deExpand(nodeName, current);
 
             // 作者意图 -> 规范数组：键展开五语，非键项原样保留
-            const expanded = [];
-            let hasAliases = false;
+            const entries = [];
             const widths = []; // 每条被展开映射的 [旧宽, 新宽]（按剥离标记后的原文测宽）
             for (const item of intent) {
                 if (typeof item !== "string") {
-                    expanded.push(item);
+                    entries.push({out: item, manual: true});
                     continue;
                 }
                 const zh = normalizeText(item);
                 const row = lookupRow(nodeName, zh);
                 if (!row) {
-                    expanded.push(item);
+                    entries.push({out: item, manual: true});
                     if (CJK.test(zh) && !untranslatableSet.has(zh)) {
                         problemSet.add(
                             `${file}: ${nodeName} 的 expected「${zh}」不在映射表中（补 texts/node_overrides 或 untranslatable，或 @i18n-skip）`,
@@ -417,20 +458,16 @@ for (const file of walkJsonFiles(PIPELINE_DIR)) {
                     }
                     continue;
                 }
-                if (row.aliases) {
-                    hasAliases = true;
-                    unusedAliases.delete(`${nodeName}: ${zh}`);
-                }
+                if (row.aliases) unusedAliases.delete(`${nodeName}: ${zh}`);
                 const expansion = expandRow(zh, row);
-                expanded.push(...expansion.map((p) => p.out));
+                entries.push(...expansion);
                 widths.push([
                     displayWidth(zh),
                     ...expansion.map((p) => p.width),
                 ]);
             }
 
-            // 不同来源可能共享译文，例如「共鸣提升」和「觉察提升」都显示 Level Up。
-            const canonical = hasAliases ? [...new Set(expanded)] : expanded;
+            const canonical = expectedPatterns(entries, unit.preserve);
             const arrayDiffers =
                 canonical.length !== current.length || canonical.some((value, i) => value !== current[i]);
             // 最后一条译文被移除时，仍须按已有标记还原原文，避免旧候选绕过写回和校验。

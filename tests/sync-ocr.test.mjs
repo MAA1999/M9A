@@ -16,7 +16,10 @@ test("活动商店五语限购行只捕获剩余数量，角标和价格不能�
     const nodes = parse(readFileSync(file, "utf8"));
     const guard = nodes.EventShopClear.recognition.param.any_of;
     assert.ok(guard.includes("EventShopLimitLabelKR"));
-    const labels = guard.find((item) => item.sub_name === "ShopText").recognition.param.expected.map(ocrRegex);
+    const patterns = guard.find((item) => item.sub_name === "ShopText").recognition.param.expected;
+    assert.ok(patterns.includes("数量限定"));
+    assert.ok(!patterns.includes("数量限定:"));
+    const labels = patterns.map(ocrRegex);
     const row = ocrRegex(nodes.EventShopLimitText.recognition.param.expected);
     for (const label of [
         "限购：",
@@ -159,7 +162,6 @@ test("完整原文按节点选取，别名转义去重，复合节点的其他�
     ] = result.Main.recognition.param.any_of;
     const expected = entry.recognition.param.expected;
     assert.deepEqual(expected, [
-        "角色",
         "(?i)\\bCrew\\b",
         "キャラ",
         "角",
@@ -176,6 +178,8 @@ test("完整原文按节点选取，别名转义去重，复合节点的其他�
     ]);
     assert.equal(run("--check").status, 0);
     const override = (values) => JSON.stringify({pipeline_override: {Main: ocr(values)}});
+    writeFileSync(task, override("角"));
+    assert.match(run("--check").stderr, /缺少展开项/);
     writeFileSync(task, override(expected.slice(0, -1)));
     assert.match(run("--check").stderr, /缺少展开项/);
     writeFileSync(task, override(expected));
@@ -191,6 +195,114 @@ test("完整原文按节点选取，别名转义去重，复合节点的其他�
     assert.equal(run("--check").status, 0);
 });
 
+test("按原始字面量去重，ROI 仍按全文计算，删除别名后恢复全文", (t) => {
+    const mapping = {
+        untranslatable: [
+            "^标识$",
+            "标识([0-9]+)",
+        ],
+        ocr_sources: {language_1: {zh: "标识", jp: "数量限定:", kr: "항목.", en: "Go on"}},
+        ocr_aliases: {Shop: {key: "language_1", zh: ["标"], jp: ["数量限定"], kr: ["."], en: ["Go"]}},
+    };
+    const {file, run, mapFile} = fixture(t, mapping);
+    const expected = [
+        "标识",
+        "^标识$",
+        "标识([0-9]+)",
+        "\\\\",
+    ];
+    const roi = [
+        10,
+        20,
+        100,
+        30,
+    ];
+    writeFileSync(file, JSON.stringify({Shop: {recognition: "OCR", roi, expected}}));
+    assert.equal(run().status, 0);
+    const source = readFileSync(file, "utf8");
+    assert.ok(source.includes("// @i18n-src: " + JSON.stringify(expected)));
+    const shop = parse(source).Shop;
+    assert.deepEqual(shop.expected, [
+        "(?i)\\bGo\\s*on\\b",
+        "标",
+        "(?i)\\bGo\\b",
+        "数量限定",
+        "\\.",
+        ...expected.slice(1),
+    ]);
+    assert.equal(shop.roi_offset[2], 125);
+    assert.equal(run("--check").status, 0);
+    assert.equal(run().status, 0);
+    assert.equal(readFileSync(file, "utf8"), source);
+
+    const updated = JSON.parse(readFileSync(mapFile, "utf8"));
+    updated.ocr_aliases.Shop = {key: "language_1"};
+    writeFileSync(mapFile, JSON.stringify(updated));
+    assert.equal(run("--check").status, 1);
+    assert.equal(run().status, 0);
+    const restored = parse(readFileSync(file, "utf8")).Shop;
+    assert.deepEqual(restored.expected, [
+        "标识",
+        "(?i)\\bGo\\s*on\\b",
+        "数量限定:",
+        "항목\\.",
+        ...expected.slice(1),
+    ]);
+    assert.deepEqual(restored.roi_offset, shop.roi_offset);
+});
+
+test("只在同一 OCR 条件内比较字面量，保留 condition 和 Expected 排序依赖的匹配", (t) => {
+    const {file, run} = fixture(t, {texts: {胜利: {}, 战斗胜利: {}, "胜利.*": {}}});
+    const expected = [
+        "战斗胜利",
+        "胜利",
+        "胜利.*",
+    ];
+    const ocr = (params) => ({recognition: {type: "OCR", param: {expected, ...params}}});
+    const any_of = [
+        ocr({}),
+        ocr({condition: "$0 == 1"}),
+        ocr({order_by: "Expected"}),
+        ocr({expected: "战斗胜利"}),
+    ];
+    writeFileSync(
+        file,
+        JSON.stringify({
+            Multi: {recognition: {type: "Or", param: {any_of}}},
+            Flat: {recognition: "OCR", expected, order_by: "expected"},
+        }),
+    );
+    assert.equal(run().status, 0);
+    const result = parse(readFileSync(file, "utf8"));
+    const choices = result.Multi.recognition.param.any_of.map((item) => item.recognition.param.expected);
+    assert.deepEqual(choices, [
+        expected.slice(1),
+        expected,
+        expected,
+        "战斗胜利",
+    ]);
+    assert.deepEqual(result.Flat.expected, expected);
+    assert.equal(run("--check").status, 0);
+});
+
+test("不同原文共用的译文只生成一次，手写正则原样保留", (t) => {
+    const {file, run} = fixture(t, {texts: {账号: {en: "Account"}, 账户: {en: "Account"}}});
+    const expected = [
+        "账号",
+        "账户",
+        "^Account$",
+    ];
+    writeFileSync(file, JSON.stringify({Settings: {recognition: "OCR", expected}}));
+    assert.equal(run().status, 0);
+    assert.deepEqual(parse(readFileSync(file, "utf8")).Settings.expected, [
+        "账号",
+        "(?i)\\bAccount\\b",
+        "账户",
+        "^Account$",
+    ]);
+    assert.equal(run("--check").status, 0);
+});
+
 test("缺失来源和引用不存在节点的 OCR 别名均不能通过检查", (t) => {
     const {file, run, mapFile} = fixture(t, {ocr_aliases: {Main: {key: "language_42", zh: ["角"]}}});
     writeFileSync(file, "{}");
@@ -201,12 +313,14 @@ test("缺失来源和引用不存在节点的 OCR 别名均不能通过检查", 
     assert.match(run("--check").stderr, /未使用的 OCR 别名/);
 });
 
-test("教程识别和退出检查共用完整原文、分行候选和英文词边界", () => {
+test("教程识别和退出检查共用分行候选，完整原文仍能命中", () => {
     const file = new URL("../resource/base/pipeline/activity/pvp.json", import.meta.url);
     const nodes = parse(readFileSync(file, "utf8"));
     const values = nodes.Colosseum_CombatTutorial.recognition.param.expected;
     assert.deepEqual(nodes.Colosseum_CombatTutorialReturn.recognition.param.expected, values);
-    assert.ok(values.includes("每位特邀偶人都拥有自己的独特技能，可以在特邀助阵栏位中查看。"));
+    const full = "每位特邀偶人都拥有自己的独特技能，可以在特邀助阵栏位中查看。";
+    assert.ok(!values.includes(full));
+    assert.ok(values.some((pattern) => ocrRegex(pattern).test(full)));
     assert.ok(values.includes("能，可以在特邀助阵栏位中查看。"));
     assert.ok(values.includes("(?i)\\bGuest\\s*Puppet\\b"));
     assert.ok(values.includes("特別ゲスト"));
