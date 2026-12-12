@@ -1,6 +1,6 @@
 {
     "devDependencies": {
-        "@nekosu/maa-tools": "1.4.1",
+        "@nekosu/maa-tools": "1.4.2",
         "@nekosu/prettier-plugin-maafw-sort": "1.2.0",
         "ajv": "8.20.0",
         "ajv-formats": "3.0.1",
