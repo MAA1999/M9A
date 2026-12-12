@@ -7,12 +7,13 @@ icon: mdi:translate-variant
 
 M9A 的文本分两层：**界面文案**（任务名、选项、说明等，走 Project Interface V2 的 `$key` 机制，见[界面本地化](./i18n.md)）与**运行时文本**（任务执行过程中和游戏交互时出现的文本）。本文档是后者的总参考。
 
-运行时文本按出现位置分四类，各自走不同的机制：
+运行时文本按出现位置分为五类。
 
 | 位置                    | 内容                               | 机制                         | 状态                                        |
 | ----------------------- | ---------------------------------- | ---------------------------- | ------------------------------------------- |
 | pipeline `focus`        | 节点通知/toast：任务进度与失败提示 | PI `$key` → `locales/*.json` | 已落地                                      |
-| pipeline OCR `expected` | 识别游戏内文字                     | 简中书写 + 映射表展开        | 已落地                                      |
+| pipeline OCR `expected` | 识别游戏内文字                     | 简中书写 + 映射表展开        | 已接入一致性校验                            |
+| agent 自定义 OCR        | Python 直接识别游戏文字            | 在调用处维护识别候选         | 按功能适配                                  |
 | 物品名数据              | `data/combat/items.json`           | 五语 `names` 随数据提交      | 部分落地                                    |
 | agent 日志              | Python agent 的过程输出            | loguru 直出                  | **刻意不做**，见[下文](#agent-文案刻意不做) |
 
@@ -88,7 +89,7 @@ OCR `expected` 的多语言方案：pipeline 保持单一版本，用工具把�
 - 每种语言的值可以是字符串或候选数组。任一候选都能触发匹配，需核对同词异译的使用场景。
 - 用 `node_overrides` 按节点名覆盖整行，可填一行或多行，优先于 `texts`。例如日服机台入口 `p_8bit_overseas__txt_enter` 的「进入」对应「確認」，所以 `8bitLevelEntry` 只用该日文译法。
 - 英文存**纯文本**；`(?i)` 忽略大小写、词间空格放宽为 `\s*` 的正则化由工具在展开时统一生成；所有映射值写入 expected 前都会做正则转义（MaaFW 按 regex 校验/匹配 expected 项）；
-- `untranslatable` 是刻意保留单语的文本：正则片段（`^挂载$`）、截断单字（「售」）等反查不回整句的项，此处显式登记，check 不再要求可展开；
+- `untranslatable` 登记没有全局译文的文本，包括正则、截断片段和动态提示。工具先查 `node_overrides` 和 `texts`，均未命中时才按原文保留。
 - `m9a-sync` 根据国际服 `json_party_ai.json` 的实际引用过滤派对机器人昵称。`language_9*` 中也有界面文本。人工 `excluded_keys` 另外排除不适用于当前节点的译法，例如「提升」对应的「+」和「确认」对应的「Exit」。若最后一条译文被移除，工具仍按 `@i18n-src` 还原原文并校验。
 - 修正某语言的译文直接改表走普通 PR，无需任何特殊流程。
 
@@ -111,11 +112,13 @@ node tools/i18n/sync-ocr.mjs --check    # dry-run 校验，已接入 pnpm check�
 - 按映射展开五语；跨语种相同文本去重，缺失语种跳过；
 - 写回时在数组上方保留一行 `// @i18n-src: ["原文", ...]` 注释，固化作者的原始意图：重跑时从注释重建，映射变更后旧的展开产物不会残留；
 - 作者手写的非映射项（正则、数字等）原样保留在数组中；
-- `tasks/**` 的 `pipeline_override` 若覆盖 OCR `expected`，需把映射来源串展开成完整多语后直接写入数组（tasks 为严格 JSON，不能放 `@i18n-src`）；`check:ocr` 会校验覆盖完整性。
+- `check:ocr` 检查 `tasks/**` 的 `pipeline_override` 中字符串和数组形式的 `expected`。按节点名优先使用 `node_overrides`，例如 `Alarm_Select` 有两条任务专用译文。任务文件是严格 JSON，需直接写入完整候选数组。纯数字、计数正则等可保留为字符串。
 
 ### ROI 扩宽
 
-五语中最长显示宽度超过原文时，工具按比例扩宽识别区域：不修改 `roi`，而是把 `roi_offset` 右边距补足到「基准宽 × 五语/简中宽度比」（MaaFW 语义），并以 720p 基准屏宽 1280 截断；`roi` 为节点引用时，编辑只落在引用方自己的 `roi_offset` 上，不碰被引用节点。扩宽对 `only_rec` 节点一视同仁——数值读取类节点（`5/5` 这类 expected）不产生翻译展开，天然不受影响；文本 flag 节点漏扩会在宽语言客户端被裁切，比扩宽引入的误匹配风险更确定。无 `roi` 的节点跳过此步。扩宽以「不足则补足」保证幂等：右边距已达计算值时不再变动，roi 引用链上的联动扩宽由工具内部循环到不动点。
+对于固定矩形 `roi`，工具按最长译文与原文的显示宽度比例计算增量，并将右边界限制在 1280 以内。形如 `[0, 0, w, 0]` 的非负宽度增量由工具维护。译文缩短时也会重算，`--check` 会报告过宽和过窄的结果。带位移、高度变化或负宽度的手调偏移保持原值。
+
+字符串 `roi` 取前置识别的结果框，尺寸只能在运行时确定。工具只展开文本，保留该节点实测的 `roi_offset`。例如 `SoldOutTinyGlobe(1)` 在商品名识别框上方查找售罄标记。
 
 ### `@i18n-skip` 逃生口
 
@@ -158,6 +161,10 @@ base 展开后，`resource/global_*/pipeline` 与 `resource/tw/pipeline` 只保�
 3. 新物品名合回 `items.json`；
 4. `pnpm check` 与 `pnpm check:py` 通过后随版本适配 PR 提交。
 
+## Agent 自定义 OCR
+
+Python 直接构造的 `JOCR` 不经过 `sync-ocr`。`CompleteInduction` 的研究员卡片在 `agent/custom/action/complete_induction.py` 里维护五语候选。先识别评级限制（例如 `Lv.6 Required`），再判断是否可招募（`Recruit`）。两页共用同一套规则。任务内容和策略表的相似度匹配仍依赖简中，外服未命中时可能回退到通用策略。
+
 ## Agent 文案：刻意不做
 
 Agent 内 i18n 在技术上没有障碍——MaaFW PI v2 启动 agent 时会注入 `PI_CLIENT_LANGUAGE` 环境变量，配合 `locales/<lang>/agent.json` 命名空间扩展（见[界面本地化](./i18n.md)）即可支撑。M9A 评估后决定**不做**这一层：
@@ -169,6 +176,16 @@ Agent 内 i18n 在技术上没有障碍——MaaFW PI v2 启动 agent 时会注�
 重新评估的时机：当 agent 需要主动向用户推送消息时（如把战况/结果汇总以 toast 呈现——Python binding 可以构造带 focus 的临时节点实现），为**这批新文案**接入 `PI_CLIENT_LANGUAGE`（`agent/utils/pienv.py` 已定义该常量）与 `locales/<lang>/agent.json` 命名空间，而不是回填存量日志。
 
 ## 边界与已知限制
+
+下列节点已配置候选。外服的文字裁切、换行和实机命中仍需分语言验证。
+
+| 场景                                                               | 识别依据                                           |
+| ------------------------------------------------------------------ | -------------------------------------------------- |
+| `CUB_LackOfMaterial`                                               | 「材料不足」及带物品名的不足提示                   |
+| `all_in`、`psychube`、`eat_candy` 和 `WaitReplay` 任务覆盖         | 区分「行为复现」与「行为复现中」，保留简中截断匹配 |
+| `NoTinyGlobe(1)`、`NoEnlightenmentI/II`、`ODR_ShopSingleCompleted` | 「商品已售罄」提示，英文为 Sold Out                |
+| `LimboStageRightest`、`LucidscapeFlagInAwards`                     | 去掉动态关卡编号的标题前缀                         |
+| `AP_UnlockInsufficientCanister`、`AP_NavInsufficientCanister`      | 按各语言的物品不足提示填入显影罐名称               |
 
 - 模板图与 ROI 初值仍需模拟器实拍（1280x720 基准），工具只在已有 ROI 上扩宽；
 - 映射表只收录出现过的文本；新文本在补充映射之前会被 check 拦截，属于预期行为；

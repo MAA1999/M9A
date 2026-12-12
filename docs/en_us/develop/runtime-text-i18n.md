@@ -7,12 +7,13 @@ icon: mdi:translate-variant
 
 M9A text comes in two layers: **interface text** (task names, options, descriptions, etc., through the Project Interface V2 `$key` mechanism — see [Interface Localisation](./i18n.md)) and **runtime text** (text that appears while tasks run and interact with the game). This document is the reference for the latter.
 
-Runtime text falls into four categories by where it appears, each with its own mechanism:
+Runtime text falls into five categories.
 
 | Location                | Content                                                      | Mechanism                                     | Status                                                                     |
 | ----------------------- | ------------------------------------------------------------ | --------------------------------------------- | -------------------------------------------------------------------------- |
 | pipeline `focus`        | Node notifications / toasts: task progress and failure hints | PI `$key` → `locales/*.json`                  | Landed                                                                     |
-| pipeline OCR `expected` | Recognising in-game text                                     | Written in Chinese, expanded from a mapping   | Landed                                                                     |
+| pipeline OCR `expected` | Recognising in-game text                                     | Expanded from Chinese using a mapping         | Consistency checked                                                        |
+| Agent custom OCR        | In-game text recognised directly by Python                   | Patterns maintained at the call site          | Per-feature coverage                                                       |
 | Item-name data          | `data/combat/items.json`                                     | Five-language `names` committed with the data | Partially landed                                                           |
 | Agent logs              | Python agent's process output                                | Straight to loguru                            | **Deliberately not done** — see [below](#agent-text-deliberately-not-done) |
 
@@ -88,7 +89,7 @@ Day-to-day maintenance is therefore self-contained for regular contributors: edi
 - Each language accepts a string or an array. Any candidate can trigger a match, so check the context of ambiguous translations.
 - Use `node_overrides` to replace one or more entire rows for a specific node. These take precedence over `texts`. For example, the Japanese arcade entry `p_8bit_overseas__txt_enter` displays 「確認」 for 「进入」, so `8bitLevelEntry` uses only that Japanese label.
 - English is stored as **plain text**; converting it to the `(?i)` case-insensitive, `\s*`-relaxed-spacing regex happens uniformly at expansion time inside the tool; every mapping value is regex-escaped before being written into `expected` (MaaFW validates and matches `expected` items as regexes);
-- `untranslatable` explicitly registers text that deliberately stays monolingual: regex fragments (`^挂载$`), truncated single characters (「售」) and the like, where a full-sentence lookup is impossible; the check does not require them to be expandable;
+- `untranslatable` records text without a global translation, including regexes, fragments and dynamic messages. The tool keeps the source text when neither `node_overrides` nor `texts` provides a match.
 - `m9a-sync` filters robot names by their references in the international client's `json_party_ai.json`. Some `language_9*` keys also identify UI text. Use `excluded_keys` for additional exceptions such as “+” for 「提升」 and “Exit” for 「确认」 that do not fit the current nodes. When the last translation disappears, the tool still restores and checks the source from `@i18n-src`.
 - Fixing a translation in any language is a normal PR against this file — no special workflow involved.
 
@@ -111,11 +112,13 @@ node tools/i18n/sync-ocr.mjs --check    # dry-run validation, wired into pnpm ch
 - The five languages are expanded from the mapping; identical texts across languages are de-duplicated and missing languages are skipped;
 - The write-back keeps a `// @i18n-src: ["original", ...]` comment above the array to pin down the author's intent: re-runs rebuild from that comment, so stale expansion products never accumulate after mapping changes;
 - Author-written non-mapping items (regexes, numbers, etc.) are preserved verbatim in the array;
-- When a `tasks/**` `pipeline_override` overrides OCR `expected`, expand the mapping source strings into the full multi-language array directly (task files are strict JSON and cannot carry `@i18n-src`); `check:ocr` validates that the coverage is complete.
+- `check:ocr` checks both strings and arrays under `tasks/**` → `pipeline_override`. It uses the node name to look up `node_overrides` first. For example, `Alarm_Select` has two task-specific translations. Task files use strict JSON, so write all candidates directly into the array. Numbers and counter regexes can stay as strings.
 
 ### ROI widening
 
-When the longest display width across the five languages exceeds the original text, the tool widens the recognition area: `roi` is never modified; instead the `roi_offset` right margin is raised to "base width × five-language/Chinese width ratio" (MaaFW semantics), clamped to the 720p baseline screen width of 1280; when `roi` references another node, edits only ever touch the referencing node's own `roi_offset`, never the referenced node. `only_rec` nodes are treated the same: count-reader nodes (`5/5`-style expected) produce no translation expansion and are naturally unaffected, while a text-flag node left unwrapped would get clipped on wider-language clients — a more certain failure than the false-match risk widening introduces. Nodes with no `roi` skip this step. Widening is idempotent by "raise if short of target": a right margin already at the computed value is left alone, and cascaded widening along roi reference chains is iterated to a fixed point inside the tool.
+For a fixed rectangle, the tool scales the width by the ratio between the longest translated label and the source text. It caps the right edge at 1280 and manages nonnegative width offsets of the form `[0, 0, w, 0]`. Shorter translations can shrink this offset. `--check` flags both excess and missing width. Manual shifts, height changes and negative widths are preserved.
+
+A string `roi` resolves to the previous recognition result box at runtime. The generator expands the text and preserves the measured `roi_offset`. For example, `SoldOutTinyGlobe(1)` looks for the sold-out label above the matched item name.
 
 ### The `@i18n-skip` escape hatch
 
@@ -158,6 +161,10 @@ When a game update introduces new UI text:
 3. Merge new item names into `items.json`;
 4. Pass `pnpm check` and `pnpm check:py` and submit with the version-adaptation PR.
 
+## Agent custom OCR
+
+Python constructs `JOCR` directly, outside `sync-ocr`. Both researcher pages in `CompleteInduction` use the same five-language patterns in `agent/custom/action/complete_induction.py`. Check the level requirement (for example, `Lv.6 Required`) before the recruit label (`Recruit`). Matching task descriptions against the strategy table still relies on Chinese text, so other languages may fall back to the generic strategy.
+
 ## Agent text: deliberately not done
 
 Agent-side i18n has no technical blockers — MaaFW PI v2 injects the `PI_CLIENT_LANGUAGE` environment variable when starting the agent, and a `locales/<lang>/agent.json` namespace extension (see [Interface Localisation](./i18n.md)) would be enough to support it. After evaluation, M9A decides **not** to build this layer:
@@ -169,6 +176,16 @@ Agent-side i18n has no technical blockers — MaaFW PI v2 injects the `PI_CLIENT
 When to re-evaluate: if the agent ever needs to push messages to the user proactively (e.g. presenting battle status or result summaries as toasts — the Python binding can do this by running a throwaway node that carries focus), wire **that new batch of text** to `PI_CLIENT_LANGUAGE` (`agent/utils/pienv.py` already defines the constant) and a `locales/<lang>/agent.json` namespace — do not backfill the existing logs.
 
 ## Boundaries and known limitations
+
+These nodes have translation candidates. Verify clipping, line breaks and recognition on each client.
+
+| Context                                                               | Recognition target                                            |
+| --------------------------------------------------------------------- | ------------------------------------------------------------- |
+| `CUB_LackOfMaterial`                                                  | Material shortage and item-specific shortage messages         |
+| `all_in`, `psychube`, `eat_candy` and task overrides for `WaitReplay` | Replay and Replaying, with fallbacks for clipped Chinese text |
+| `NoTinyGlobe(1)`, `NoEnlightenmentI/II`, `ODR_ShopSingleCompleted`    | The Sold Out notification                                     |
+| `LimboStageRightest`, `LucidscapeFlagInAwards`                        | Stage title prefixes without the level number                 |
+| `AP_UnlockInsufficientCanister`, `AP_NavInsufficientCanister`         | The localised shortage message with the Penumbra Can name     |
 
 - Template images and initial ROIs still require real emulator screenshots (1280x720 baseline); the tool only widens existing ROIs;
 - The mapping covers texts that have appeared; new text is blocked by the check until the mapping is extended — this is intended;

@@ -419,6 +419,12 @@
             "jp": "売り切れ",
             "kr": "매진"
         },
+        "商品已售罄": {
+            "tw": "商品已售罄",
+            "en": "Sold Out",
+            "jp": "商品は売り切れました",
+            "kr": "상품 매진"
+        },
         "回合": {
             "tw": "回合",
             "en": "Round",
@@ -996,6 +1002,12 @@
             "jp": "本層の報酬",
             "kr": "단계 보상"
         },
+        "材料不足": {
+            "tw": "材料不足",
+            "en": "Need more materials",
+            "jp": "素材が足りません",
+            "kr": "재료 부족"
+        },
         "板条箱": {
             "tw": "板條箱",
             "en": "Crates",
@@ -1480,6 +1492,18 @@
             "jp": "宝の眠る地",
             "kr": "보물창고"
         },
+        "行为复现": {
+            "tw": "行為復現",
+            "en": "Replay",
+            "jp": "行動再現",
+            "kr": "행동 재현"
+        },
+        "行为复现中": {
+            "tw": "行為復現中",
+            "en": "Replaying",
+            "jp": "行動再現中",
+            "kr": "행동 재현 중"
+        },
         "装扮中": {
             "tw": "裝扮中",
             "en": "In use",
@@ -1882,6 +1906,57 @@
         }
     },
     "node_overrides": {
+        "Alarm_Select": [
+            {
+                "zh": "雨迹追查",
+                "tw": "雨跡追查",
+                "en": "Rain Hazard Suppression",
+                "jp": "雨跡調査",
+                "kr": "빗자국 조사"
+            },
+            {
+                "zh": "雨痕处治",
+                "tw": "雨痕處治",
+                "en": "Rain Hazard Containment",
+                "jp": "雨跡対策",
+                "kr": "빗자국 처리"
+            }
+        ],
+        "CUB_LackOfMaterial": {
+            "zh": "不足",
+            "tw": "不足",
+            "en": "Insufficient",
+            "jp": "足りません",
+            "kr": "부족"
+        },
+        "LimboStageRightest": {
+            "zh": "深眠片段",
+            "tw": "深眠片段",
+            "en": "Limbo Stage",
+            "jp": "深眠ステージ",
+            "kr": "무의식의 단편"
+        },
+        "LucidscapeFlagInAwards": {
+            "zh": "醒梦片段",
+            "tw": "醒夢片段",
+            "en": "Lucidscape Stage",
+            "jp": "明晰夢ステージ",
+            "kr": "각성의 단편"
+        },
+        "AP_NavInsufficientCanister": {
+            "zh": "显影罐不足",
+            "tw": "顯影罐不足",
+            "en": "Insufficient Penumbra Can",
+            "jp": "現像液缶が足りません",
+            "kr": "현상 탱크 부족"
+        },
+        "AP_UnlockInsufficientCanister": {
+            "zh": "显影罐不足",
+            "tw": "顯影罐不足",
+            "en": "Insufficient Penumbra Can",
+            "jp": "現像液缶が足りません",
+            "kr": "현상 탱크 부족"
+        },
         "8bitLevelEntry": {
             "zh": "进入",
             "tw": "進入",
@@ -1918,7 +1993,6 @@
         "口",
         "可一键合成",
         "后开启",
-        "售",
         "商品",
         "地下流通处",
         "坚持\\d+回合",
@@ -1926,7 +2000,6 @@
         "奖励区的棋子",
         "媒介",
         "察提",
-        "已",
         "已达",
         "市场(.*| 雏)形",
         "开始剧情",

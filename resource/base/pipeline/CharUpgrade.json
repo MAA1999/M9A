@@ -242,12 +242,28 @@
             "type": "OCR",
             "param": {
                 "roi": [
-                    1060,
+                    820,
                     62,
-                    159,
+                    399,
                     253
                 ],
-                "expected": "不足"
+                "roi_offset": [
+                    0,
+                    0,
+                    61,
+                    0
+                ],
+                // @i18n-src: ["材料不足","不足"]
+                "expected": [
+                    "材料不足",
+                    "(?i)\\bNeed\\s*more\\s*materials\\b",
+                    "素材が足りません",
+                    "재료 부족",
+                    "不足",
+                    "(?i)\\bInsufficient\\b",
+                    "足りません",
+                    "부족"
+                ]
             }
         },
         "focus": {

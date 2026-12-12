@@ -217,7 +217,13 @@
                     1280,
                     234
                 ],
-                "expected": "深眠片段",
+                // @i18n-src: ["深眠片段"]
+                "expected": [
+                    "深眠片段",
+                    "(?i)\\bLimbo\\s*Stage\\b",
+                    "深眠ステージ",
+                    "무의식의 단편"
+                ],
                 "order_by": "Horizontal",
                 "index": -1
             }

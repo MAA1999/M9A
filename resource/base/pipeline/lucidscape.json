@@ -629,7 +629,20 @@
                     165,
                     44
                 ],
-                "expected": "醒梦片段",
+                "roi_offset": [
+                    0,
+                    0,
+                    165,
+                    0
+                ],
+                // @i18n-src: ["醒梦片段"]
+                "expected": [
+                    "醒梦片段",
+                    "醒夢片段",
+                    "(?i)\\bLucidscape\\s*Stage\\b",
+                    "明晰夢ステージ",
+                    "각성의 단편"
+                ],
                 "only_rec": true
             }
         },

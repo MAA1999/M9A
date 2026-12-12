@@ -43,45 +43,43 @@ function mappingSanityProblems() {
     return out;
 }
 
-// 任务层 pipeline_override 也会覆盖 OCR expected：校验「映射来源串」在 tasks 的
-// expected 数组里已展开成完整多语，防止单语覆盖 base 的五语数组（tasks 为严格 JSON，
-// 不能放 @i18n-src，故这里只做覆盖校验，作者需把展开结果直接写进数组）。
+// task 是严格 JSON，无法写 @i18n-src。按 pipeline_override 节点检查字符串和数组。
 function taskExpectedProblems() {
     const out = [];
-    const walk = (node, file) => {
-        if (Array.isArray(node)) {
-            node.forEach((item) => walk(item, file));
-            return;
-        }
-        if (node && typeof node === "object") {
-            for (const [
-                k,
-                v,
-            ] of Object.entries(node)) {
-                if (k === "expected" && Array.isArray(v)) {
-                    for (const item of v) {
-                        if (typeof item !== "string") continue;
-                        const zh = normalizeText(item);
-                        if (!Object.prototype.hasOwnProperty.call(texts, zh)) continue;
-                        for (const {out: expanded} of expandRow(zh, texts[zh])) {
-                            if (!v.includes(expanded))
-                                out.push(`${file}: expected 含映射串「${item}」但缺少展开项 ${expanded}`);
-                        }
+    const walk = (node, file, nodeName = "") => {
+        if (!node || typeof node !== "object") return;
+        for (const [
+            key,
+            value,
+        ] of Object.entries(node)) {
+            if (key === "pipeline_override" && value && typeof value === "object") {
+                for (const [
+                    name,
+                    override,
+                ] of Object.entries(value))
+                    walk(override, file, name);
+            } else if (key === "expected") {
+                const items = asList(value);
+                const translated = new Set();
+                for (const item of items) {
+                    if (typeof item !== "string" || translated.has(item)) continue;
+                    const zh = normalizeText(item);
+                    const row = lookupRow(nodeName, zh);
+                    if (!row) {
+                        if (CJK.test(zh) && !untranslatableSet.has(zh))
+                            out.push(`${file}: ${nodeName} 的 expected「${item}」未收录`);
+                        continue;
+                    }
+                    for (const {out: expanded} of expandRow(zh, row)) {
+                        translated.add(expanded);
+                        if (!items.includes(expanded))
+                            out.push(`${file}: ${nodeName} 的 expected「${item}」缺少展开项 ${expanded}`);
                     }
                 }
-                walk(v, file);
-            }
+            } else walk(value, file, nodeName);
         }
     };
-    for (const file of walkJsonFiles("tasks")) {
-        let data;
-        try {
-            data = JSON.parse(readFileSync(file, "utf8"));
-        } catch {
-            continue;
-        }
-        walk(data, file);
-    }
+    for (const file of walkJsonFiles("tasks")) walk(JSON.parse(readFileSync(file, "utf8")), file);
     return out;
 }
 
@@ -226,48 +224,31 @@ function collectUnits(body) {
     return units;
 }
 
-// roi 生效值 =（roi 数字数组，或引用节点的生效 roi）叠加 roi_offset。
-// 返回 { values, offsetNode, anchorNode }：offsetNode 是 roi_offset 数组成员
-//（扩宽时原位重写）；没有 offsetNode 时用 anchorNode（roi 成员，在其值后插入）。
-// 字符串引用只借被引用节点的数值，编辑永远落在本节点，否则会改坏共享引用的节点。
-function resolveRoi(root, nodeName, recNode, body, allowBodyRoi, visiting = new Set()) {
-    if (visiting.has(nodeName)) return null;
-    visiting.add(nodeName);
-    const param = recNode?.type === "object" ? prop(recNode, "param") : undefined;
-    let roiMember = param?.type === "object" ? prop(param, "roi") : undefined;
-    let offsetMember = param?.type === "object" ? prop(param, "roi_offset") : undefined;
-    if (!roiMember && allowBodyRoi) {
-        roiMember = prop(body, "roi");
-        offsetMember = prop(body, "roi_offset");
-    }
-    if (!roiMember) return null;
-
-    let base;
-    if (roiMember.type === "string") {
-        const ref = root.children?.find((member) => member.children?.[0]?.value === roiMember.value)?.children?.[1];
-        if (ref?.type !== "object") return null;
-        const resolved = resolveRoi(root, roiMember.value, prop(ref, "recognition"), ref, true, visiting);
-        if (!resolved) return null;
-        base = resolved.values;
-    } else if (
-        roiMember.type === "array" &&
-        (roiMember.children?.length ?? 0) === 4 &&
-        roiMember.children.every((n) => typeof n.value === "number")
-    ) {
-        base = roiMember.children.map((n) => n.value);
-    } else {
+// 字符串 roi 是前置识别的结果框，运行前无法得知尺寸。只处理固定矩形，保留手调位移。
+function roiWidthEdit(unit, body, widths) {
+    const param = unit.recNode && prop(unit.recNode, "param");
+    const container = param && prop(param, "roi") ? param : unit.allowBodyRoi ? body : null;
+    if (!container) return null;
+    const roi = prop(container, "roi");
+    const offset = prop(container, "roi_offset");
+    const isRect = (node) =>
+        node?.type === "array" && node.children.length === 4 && node.children.every((n) => n.type === "number");
+    if (!isRect(roi)) return null;
+    if (offset && (!isRect(offset) || offset.children.some((n, i) => (i === 2 ? n.value < 0 : n.value !== 0))))
         return null;
-    }
 
-    if (
-        offsetMember?.type === "array" &&
-        (offsetMember.children?.length ?? 0) === 4 &&
-        offsetMember.children.every((n) => typeof n.value === "number")
-    ) {
-        const off = offsetMember.children.map((n) => n.value);
-        return {values: base.map((v, i) => v + off[i]), offsetNode: offsetMember, anchorNode: roiMember};
-    }
-    return {values: base, offsetNode: undefined, anchorNode: roiMember};
+    const x = roi.children[0].value;
+    const width = roi.children[2].value;
+    if (width <= 0) return null;
+    const source = Math.max(0, ...widths.map(([w]) => w));
+    const longest = Math.max(0, ...widths.flat());
+    const extra = source > 0 ? Math.ceil((width * longest) / source) - width : 0;
+    const desired = Math.max(0, Math.min(extra, SCREEN_WIDTH - x - width));
+    const current = offset?.children[2];
+    if (desired === (current?.value ?? 0)) return null;
+    if (current) return {start: current.offset, end: current.offset + current.length, replacement: String(desired)};
+    const end = roi.offset + roi.length;
+    return {start: end, end, replacement: `, "roi_offset": [0, 0, ${desired}, 0]`};
 }
 
 function lineIndent(text, offset) {
@@ -334,172 +315,103 @@ function deExpand(nodeName, items) {
 const stats = {files: 0, ocrNodes: 0, skipped: 0, changedNodes: 0, changedFiles: new Set()};
 const problemSet = new Set();
 
-// roi 引用链上的多个 OCR 节点可能在同一轮里先后扩宽（引用方的基准宽含被引用方的
-// offset），一轮写回后需要再算一轮才收敛——写回模式循环到不动点（上限 4 轮），
-// check 模式单轮判定（有变更即失败）。
-const MAX_PASSES = CHECK ? 1 : 4;
-const firstPass = {changedNodes: 0, changedFiles: new Set()};
-let passesUsed = 0;
-for (let pass = 1; pass <= MAX_PASSES; pass++) {
-    stats.files = 0;
-    stats.ocrNodes = 0;
-    stats.skipped = 0;
-    stats.changedNodes = 0;
-    stats.changedFiles = new Set();
+for (const file of walkJsonFiles(PIPELINE_DIR)) {
+    const text = readFileSync(file, "utf8");
+    const root = parseTree(text);
+    if (!root || root.type !== "object") continue;
+    stats.files++;
 
-    for (const file of walkJsonFiles(PIPELINE_DIR)) {
-        const text = readFileSync(file, "utf8");
-        const root = parseTree(text);
-        if (!root || root.type !== "object") continue;
-        stats.files++;
+    const edits = [];
+    for (const nodeProp of root.children ?? []) {
+        const nodeName = nodeProp.children?.[0]?.value;
+        const body = nodeProp.children?.[1];
+        if (typeof nodeName !== "string" || body?.type !== "object") continue;
 
-        const edits = [];
-        for (const nodeProp of root.children ?? []) {
-            const nodeName = nodeProp.children?.[0]?.value;
-            const body = nodeProp.children?.[1];
-            if (typeof nodeName !== "string" || body?.type !== "object") continue;
+        for (const unit of collectUnits(body)) {
+            const expectedMember = unit.member;
+            const expected = expectedMember.children[1];
+            if (expected.type !== "string" && expected.type !== "array") continue;
+            stats.ocrNodes++;
+            if (text.slice(expected.offset, expected.offset + expected.length).includes(SKIP_MARKER)) {
+                stats.skipped++;
+                continue;
+            }
 
-            for (const unit of collectUnits(body)) {
-                const expectedMember = unit.member;
-                const expected = expectedMember.children[1];
-                if (expected.type !== "string" && expected.type !== "array") continue;
-                stats.ocrNodes++;
-                if (text.slice(expected.offset, expected.offset + expected.length).includes(SKIP_MARKER)) {
-                    stats.skipped++;
+            const current = expected.type === "string" ? [expected.value] : expected.children.map((n) => n.value);
+            const marker = findSrcMarker(text, expectedMember.children[0].offset);
+            const intent = marker ?? deExpand(nodeName, current);
+
+            // 作者意图 -> 规范数组：键展开五语，非键项原样保留
+            const canonical = [];
+            const widths = []; // 每条被展开映射的 [旧宽, 新宽]（按剥离标记后的原文测宽）
+            for (const item of intent) {
+                if (typeof item !== "string") {
+                    canonical.push(item);
                     continue;
                 }
-
-                const current = expected.type === "string" ? [expected.value] : expected.children.map((n) => n.value);
-                const marker = findSrcMarker(text, expectedMember.children[0].offset);
-                const intent = marker ?? deExpand(nodeName, current);
-
-                // 作者意图 -> 规范数组：键展开五语，非键项原样保留
-                const canonical = [];
-                const widths = []; // 每条被展开映射的 [旧宽, 新宽]（按剥离标记后的原文测宽）
-                for (const item of intent) {
-                    if (typeof item !== "string") {
-                        canonical.push(item);
-                        continue;
-                    }
-                    const zh = normalizeText(item);
-                    const row = lookupRow(nodeName, zh);
-                    if (!row) {
-                        canonical.push(item);
-                        if (CJK.test(zh) && !untranslatableSet.has(zh)) {
-                            problemSet.add(
-                                `${file}: ${nodeName} 的 expected「${zh}」不在映射表中（补 texts/node_overrides 或 untranslatable，或 @i18n-skip）`,
-                            );
-                        }
-                        continue;
-                    }
-                    const expansion = expandRow(zh, row);
-                    canonical.push(...expansion.map((p) => p.out));
-                    widths.push([
-                        displayWidth(zh),
-                        ...expansion.map((p) => p.width),
-                    ]);
-                }
-
-                const arrayDiffers =
-                    canonical.length !== current.length || canonical.some((value, i) => value !== current[i]);
-                // 最后一条译文被移除时，仍须按已有标记还原原文，避免旧候选绕过写回和校验。
-                if (!marker && widths.length === 0) continue;
-
-                // ROI 扩宽：不改 roi，把 roi_offset 右边距补足到「基准宽 × 五语/简中宽度比」，
-                // 以 720p 屏宽截断。与数组是否变更无关、ensure-at-least 幂等：offset 右边距
-                // 不足计算值时补足，已达标不动；数值读取类节点不产生翻译展开，天然不走到这里。
-                let roiEdit = null;
-                if (widths.length > 0) {
-                    const roi = resolveRoi(root, nodeName, unit.recNode, body, unit.allowBodyRoi);
-                    if (roi) {
-                        const oldWidth = Math.max(...widths.map(([w]) => w));
-                        const newWidth = Math.max(
-                            ...widths.flatMap(
-                                ([
-                                    ,
-                                    ...ws
-                                ]) => ws,
-                            ),
+                const zh = normalizeText(item);
+                const row = lookupRow(nodeName, zh);
+                if (!row) {
+                    canonical.push(item);
+                    if (CJK.test(zh) && !untranslatableSet.has(zh)) {
+                        problemSet.add(
+                            `${file}: ${nodeName} 的 expected「${zh}」不在映射表中（补 texts/node_overrides 或 untranslatable，或 @i18n-skip）`,
                         );
-                        const ownRight = roi.offsetNode ? roi.offsetNode.children[2].value : 0;
-                        const baseW = roi.values[2] - ownRight; // 人工实测基准宽（不含本工具累计扩宽）
-                        if (newWidth > oldWidth && oldWidth > 0 && baseW > 0) {
-                            let desiredRight = Math.ceil((baseW * newWidth) / oldWidth) - baseW;
-                            // 钳制无条件生效：靠屏右缘的 ROI 不得越过 1280
-                            const maxRight = Math.floor(SCREEN_WIDTH - roi.values[0] - baseW);
-                            desiredRight = Math.min(desiredRight, Math.max(0, maxRight));
-                            const recalc = process.env.SYNC_RECALC === "1"; // 一次性收缩模式：宽度公式修正后把超配的 offset 精确设回计算值
-                            if (desiredRight > ownRight || (recalc && desiredRight !== ownRight)) {
-                                roiEdit = {desiredRight};
-                                if (roi.offsetNode) {
-                                    roiEdit.edit = {
-                                        start: roi.offsetNode.offset,
-                                        end: roi.offsetNode.offset + roi.offsetNode.length,
-                                        replacement: JSON.stringify(
-                                            roi.offsetNode.children.map((n, i) => (i === 2 ? desiredRight : n.value)),
-                                        ),
-                                    };
-                                } else if (roi.anchorNode) {
-                                    roiEdit.edit = {
-                                        start: roi.anchorNode.offset + roi.anchorNode.length,
-                                        end: roi.anchorNode.offset + roi.anchorNode.length,
-                                        replacement: `, "roi_offset": [0, 0, ${desiredRight}, 0]`,
-                                    };
-                                }
-                            }
-                        }
                     }
+                    continue;
                 }
-
-                if (marker && !arrayDiffers && !roiEdit) continue; // 幂等：意图、数组、ROI 都已就位
-
-                stats.changedNodes++;
-                stats.changedFiles.add(file);
-
-                const expectedKey = expectedMember.children[0];
-                const keyLineStart = text.lastIndexOf("\n", expectedKey.offset - 1) + 1;
-                const indent = lineIndent(text, expectedKey.offset);
-                if (!marker) {
-                    edits.push({
-                        start: keyLineStart,
-                        end: keyLineStart,
-                        replacement: `// @i18n-src: ${JSON.stringify(intent)}\n${indent}`,
-                    });
-                }
-                if (arrayDiffers) {
-                    edits.push({
-                        start: expected.offset,
-                        end: expected.offset + expected.length,
-                        replacement: buildArrayText(canonical, indent),
-                    });
-                }
-                if (roiEdit?.edit) edits.push(roiEdit.edit);
+                const expansion = expandRow(zh, row);
+                canonical.push(...expansion.map((p) => p.out));
+                widths.push([
+                    displayWidth(zh),
+                    ...expansion.map((p) => p.width),
+                ]);
             }
-        }
 
-        if (!CHECK) {
-            edits.sort((a, b) => b.start - a.start);
-            let result = text;
-            for (const edit of edits) {
-                result = result.slice(0, edit.start) + edit.replacement + result.slice(edit.end);
+            const arrayDiffers =
+                canonical.length !== current.length || canonical.some((value, i) => value !== current[i]);
+            // 最后一条译文被移除时，仍须按已有标记还原原文，避免旧候选绕过写回和校验。
+            if (!marker && widths.length === 0) continue;
+
+            const roiEdit = roiWidthEdit(unit, body, widths);
+            if (marker && !arrayDiffers && !roiEdit) continue; // 幂等：意图、数组、ROI 都已就位
+
+            stats.changedNodes++;
+            stats.changedFiles.add(file);
+
+            const expectedKey = expectedMember.children[0];
+            const indent = lineIndent(text, expectedKey.offset);
+            if (!marker) {
+                edits.push({
+                    start: expectedKey.offset,
+                    end: expectedKey.offset,
+                    replacement: `// @i18n-src: ${JSON.stringify(intent)}\n${indent}`,
+                });
             }
-            if (edits.length > 0) writeFileSync(file, result);
+            if (arrayDiffers) {
+                edits.push({
+                    start: expected.offset,
+                    end: expected.offset + expected.length,
+                    replacement: buildArrayText(canonical, indent),
+                });
+            }
+            if (roiEdit) edits.push(roiEdit);
         }
     }
-    passesUsed = pass;
-    if (pass === 1) {
-        firstPass.changedNodes = stats.changedNodes;
-        firstPass.changedFiles = new Set(stats.changedFiles);
+
+    if (!CHECK) {
+        edits.sort((a, b) => b.start - a.start);
+        let result = text;
+        for (const edit of edits) {
+            result = result.slice(0, edit.start) + edit.replacement + result.slice(edit.end);
+        }
+        if (edits.length > 0) writeFileSync(file, result);
     }
-    if (CHECK) break;
-    if (stats.changedNodes === 0) break;
-    if (pass === MAX_PASSES) console.warn(`! 已达 ${MAX_PASSES} 轮上限仍未收敛，请人工检查 roi 引用链`);
 }
 const problems = [...problemSet];
 
 // ---------------------------------------------------------------- 汇总
 
-const changedFiles = stats.changedFiles.size;
 if (CHECK) {
     const sanity = [
         ...mappingSanityProblems(),
@@ -512,7 +424,7 @@ if (CHECK) {
     }
     if (stats.changedNodes > 0) {
         console.error(
-            `x ${stats.changedNodes} 个 OCR 节点的 expected 与映射展开结果不一致，请运行: node tools/i18n/sync-ocr.mjs`,
+            `x ${stats.changedNodes} 个 OCR 节点的 expected 或 ROI 与映射展开结果不一致，请运行: node tools/i18n/sync-ocr.mjs`,
         );
         process.exit(1);
     }
@@ -524,7 +436,7 @@ if (CHECK) {
     console.log(`[OK] ocr expected is consistent (${stats.ocrNodes} OCR units, ${stats.skipped} skipped by marker)`);
 } else {
     console.log(
-        `files: ${stats.files} | OCR units: ${stats.ocrNodes} | skipped: ${stats.skipped} | changed: ${firstPass.changedNodes} nodes in ${firstPass.changedFiles.size} files (${passesUsed} pass${passesUsed > 1 ? "es" : ""} to converge)`,
+        `files: ${stats.files} | OCR units: ${stats.ocrNodes} | skipped: ${stats.skipped} | changed: ${stats.changedNodes} nodes in ${stats.changedFiles.size} files`,
     );
     if (problems.length > 0) {
         for (const problem of problems.slice(0, 20)) console.warn("! " + problem);
