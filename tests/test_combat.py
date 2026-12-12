@@ -1,4 +1,5 @@
 import json
+import re
 from pathlib import Path
 from types import SimpleNamespace
 
@@ -524,7 +525,8 @@ def test_select_combat_stage_wires_accumulate_for_resource_stage() -> None:
 
 def test_target_count_victory_click_is_defined_once_in_all_in() -> None:
     """胜利横幅点击节点是 all_in.json 的共享节点（combat / char_upgrade 只覆写 next）。"""
-    pipeline = json.loads(Path("resource/base/pipeline/all_in.json").read_text(encoding="utf-8"))
+    text = Path("resource/base/pipeline/all_in.json").read_text(encoding="utf-8")
+    pipeline = json.loads(re.sub(r"^\s*//.*$", "", text, flags=re.MULTILINE))  # pipeline 是 jsonc，整行注释先去掉
 
     node = pipeline["TargetCountVictoryClick"]
 

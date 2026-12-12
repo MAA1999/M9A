@@ -84,7 +84,13 @@
                             "enabled": true,
                             "recognition": {
                                 "param": {
-                                    "expected": "雨迹追查"
+                                    "expected": [
+                                        "雨迹追查",
+                                        "雨跡追查",
+                                        "(?i)\\bRain\\s*Hazard\\s*Suppression\\b",
+                                        "雨跡調査",
+                                        "빗자국 조사"
+                                    ]
                                 }
                             }
                         },
@@ -134,7 +140,13 @@
                             "enabled": true,
                             "recognition": {
                                 "param": {
-                                    "expected": "雨迹追查"
+                                    "expected": [
+                                        "雨迹追查",
+                                        "雨跡追查",
+                                        "(?i)\\bRain\\s*Hazard\\s*Suppression\\b",
+                                        "雨跡調査",
+                                        "빗자국 조사"
+                                    ]
                                 }
                             }
                         },
@@ -184,7 +196,13 @@
                             "enabled": true,
                             "recognition": {
                                 "param": {
-                                    "expected": "雨痕处治"
+                                    "expected": [
+                                        "雨痕处治",
+                                        "雨痕處治",
+                                        "(?i)\\bRain\\s*Hazard\\s*Containment\\b",
+                                        "雨跡対策",
+                                        "빗자국 처리"
+                                    ]
                                 }
                             }
                         },
@@ -234,7 +252,13 @@
                             "enabled": true,
                             "recognition": {
                                 "param": {
-                                    "expected": "雨痕处治"
+                                    "expected": [
+                                        "雨痕处治",
+                                        "雨痕處治",
+                                        "(?i)\\bRain\\s*Hazard\\s*Containment\\b",
+                                        "雨跡対策",
+                                        "빗자국 처리"
+                                    ]
                                 }
                             }
                         },

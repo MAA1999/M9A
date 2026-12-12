@@ -35,7 +35,19 @@
                     400,
                     120
                 ],
-                "expected": ["获得"]
+                "roi_offset": [
+                    0,
+                    0,
+                    400,
+                    0
+                ],
+                // @i18n-src: ["获得"]
+                "expected": [
+                    "获得",
+                    "獲得",
+                    "(?i)\\bAcquired\\b",
+                    "획득"
+                ]
             }
         },
         "action": {
@@ -94,7 +106,20 @@
                     220,
                     60
                 ],
-                "expected": ["获得物品"]
+                "roi_offset": [
+                    0,
+                    0,
+                    110,
+                    0
+                ],
+                // @i18n-src: ["获得物品"]
+                "expected": [
+                    "获得物品",
+                    "獲得物品",
+                    "(?i)\\bObtained\\b",
+                    "アイテム獲得",
+                    "획득 아이템"
+                ]
             }
         },
         "action": {
@@ -114,17 +139,43 @@
     "EventShopClear": {
         "desc": "入口守卫：活动商店页能识别到「限购」或「限时贩卖」才继续",
         "recognition": {
-            "type": "OCR",
+            "type": "Or",
             "param": {
-                "roi": [
-                    40,
-                    180,
-                    1240,
-                    540
-                ],
-                "expected": [
-                    "限购",
-                    "限时贩卖"
+                "any_of": [
+                    "EventShopLimitLabelKR",
+                    {
+                        "sub_name": "ShopText",
+                        "recognition": {
+                            "type": "OCR",
+                            "param": {
+                                "roi": [
+                                    40,
+                                    180,
+                                    1240,
+                                    540
+                                ],
+                                // @i18n-src: ["限购：","限时贩卖"]
+                                "expected": [
+                                    "限购：",
+                                    "限購：",
+                                    "(?i)\\bLimit\\s*:",
+                                    "数量限定:",
+                                    "한정 구매:",
+                                    "限购",
+                                    "限購",
+                                    "(?i)\\bPurchase\\s*limit\\b",
+                                    "数量限定",
+                                    "購入制限",
+                                    "한정 구매",
+                                    "限时贩卖",
+                                    "限時販賣",
+                                    "(?i)\\bTime\\s*-\\s*limited\\b",
+                                    "期間限定",
+                                    "한정 판매"
+                                ]
+                            }
+                        }
+                    }
                 ]
             }
         },
@@ -187,6 +238,22 @@
             }
         }
     },
+    "EventShopLimitLabelKR": {
+        "desc": "基础 OCR 模型不支持韩文，用「한정 구매:」定位，右侧单独读数。",
+        "recognition": {
+            "type": "TemplateMatch",
+            "param": {
+                "roi": [
+                    40,
+                    100,
+                    1200,
+                    565
+                ],
+                "template": "EventShop/LimitLabelKR.png",
+                "threshold": 0.8
+            }
+        }
+    },
     "EventShopLimitText": {
         "recognition": {
             "type": "OCR",
@@ -197,7 +264,9 @@
                     1200,
                     565
                 ],
-                "expected": "限购[:：][ ]*[1-9][0-9]*"
+                // language_10030108「限购：%s」，只捕获数量，不能匹配商品角标或价格。
+                "expected": "(?i)(?:限[购購]|\\bPurchase\\s*limit|購入制限|한정\\s*구매)\\s*[:：]\\s*([0-9]+)",
+                "condition": "$1 > 0"
             }
         }
     },
@@ -205,8 +274,19 @@
         "recognition": {
             "type": "OCR",
             "param": {
-                "expected": "限购\\s*[:：]?\\s*([0-9]+)",
+                "expected": "限[购購]\\s*[:：]?\\s*([0-9]+)",
                 "only_rec": true,
+                "condition": "$1 > 0"
+            }
+        }
+    },
+    "EventShopLimitCountKR": {
+        "recognition": {
+            "type": "OCR",
+            "param": {
+                "expected": "^([0-9]+)$",
+                "only_rec": true,
+                "threshold": 0.95,
                 "condition": "$1 > 0"
             }
         }
@@ -377,7 +457,19 @@
                     400,
                     120
                 ],
-                "expected": ["获得"]
+                "roi_offset": [
+                    0,
+                    0,
+                    400,
+                    0
+                ],
+                // @i18n-src: ["获得"]
+                "expected": [
+                    "获得",
+                    "獲得",
+                    "(?i)\\bAcquired\\b",
+                    "획득"
+                ]
             }
         },
         "action": {
@@ -409,7 +501,20 @@
                     220,
                     60
                 ],
-                "expected": ["获得物品"]
+                "roi_offset": [
+                    0,
+                    0,
+                    110,
+                    0
+                ],
+                // @i18n-src: ["获得物品"]
+                "expected": [
+                    "获得物品",
+                    "獲得物品",
+                    "(?i)\\bObtained\\b",
+                    "アイテム獲得",
+                    "획득 아이템"
+                ]
             }
         },
         "action": {
