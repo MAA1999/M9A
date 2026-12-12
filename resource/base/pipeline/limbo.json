@@ -31,7 +31,7 @@
                 "expected": [
                     "人工梦游",
                     "人工夢遊",
-                    "(?i)Artificial\\s*Somnambulism\\b",
+                    "(?i)\\bArtificial\\s*Somnambulism\\b",
                     "가상 몽유"
                 ]
             }
@@ -94,13 +94,9 @@
                                 "expected": [
                                     "点击",
                                     "空白",
-                                    "狁鄢",
-                                    "(?i)Ziel\\b",
-                                    "SnowRabbit",
-                                    "jinggun",
                                     "关闭",
                                     "關閉",
-                                    "(?i)Close\\b",
+                                    "(?i)\\bClose\\b",
                                     "閉じる",
                                     "닫기"
                                 ],
@@ -128,13 +124,9 @@
                                 "expected": [
                                     "点击",
                                     "空白",
-                                    "狁鄢",
-                                    "(?i)Ziel\\b",
-                                    "SnowRabbit",
-                                    "jinggun",
                                     "关闭",
                                     "關閉",
-                                    "(?i)Close\\b",
+                                    "(?i)\\bClose\\b",
                                     "閉じる",
                                     "닫기"
                                 ],
@@ -276,7 +268,7 @@
                 "expected": [
                     "本层酬劳",
                     "本層酬勞",
-                    "(?i)Reward\\b",
+                    "(?i)\\bReward\\b",
                     "本層の報酬",
                     "단계 보상"
                 ],
@@ -313,7 +305,7 @@
                 "expected": [
                     "本层酬劳",
                     "本層酬勞",
-                    "(?i)Reward\\b",
+                    "(?i)\\bReward\\b",
                     "本層の報酬",
                     "단계 보상"
                 ],
@@ -349,7 +341,7 @@
                 "expected": [
                     "深眠试验",
                     "深眠試驗",
-                    "(?i)Limbo\\s*Experiment\\b",
+                    "(?i)\\bLimbo\\s*Experiment\\b",
                     "深眠試験",
                     "무의식 테스트"
                 ],
@@ -383,7 +375,7 @@
                 "expected": [
                     "深眠试验",
                     "深眠試驗",
-                    "(?i)Limbo\\s*Experiment\\b",
+                    "(?i)\\bLimbo\\s*Experiment\\b",
                     "深眠試験",
                     "무의식 테스트"
                 ],
@@ -417,12 +409,12 @@
                 "expected": [
                     "已领取",
                     "已領取",
-                    "(?i)Claimed\\b",
+                    "(?i)\\bClaimed\\b",
                     "受取済み",
                     "수령 완료",
                     "未达成",
                     "未達成",
-                    "(?i)Incomplete\\b",
+                    "(?i)\\bIncomplete\\b",
                     "미달성"
                 ],
                 "only_rec": true
@@ -455,12 +447,12 @@
                 "expected": [
                     "已领取",
                     "已領取",
-                    "(?i)Claimed\\b",
+                    "(?i)\\bClaimed\\b",
                     "受取済み",
                     "수령 완료",
                     "未达成",
                     "未達成",
-                    "(?i)Incomplete\\b",
+                    "(?i)\\bIncomplete\\b",
                     "미달성"
                 ],
                 "only_rec": true
@@ -529,12 +521,12 @@
                 "expected": [
                     "已领取",
                     "已領取",
-                    "(?i)Claimed\\b",
+                    "(?i)\\bClaimed\\b",
                     "受取済み",
                     "수령 완료",
                     "未达成",
                     "未達成",
-                    "(?i)Incomplete\\b",
+                    "(?i)\\bIncomplete\\b",
                     "미달성"
                 ],
                 "only_rec": true
@@ -683,7 +675,7 @@
                 "expected": [
                     "开始行动",
                     "開始行動",
-                    "(?i)Start\\b",
+                    "(?i)\\bStart\\b",
                     "行動開始",
                     "행동 시작"
                 ]
@@ -728,7 +720,7 @@
                 "expected": [
                     "开始行动",
                     "開始行動",
-                    "(?i)Start\\b",
+                    "(?i)\\bStart\\b",
                     "行動開始",
                     "행동 시작"
                 ]
@@ -766,7 +758,7 @@
                 "expected": [
                     "战斗失败",
                     "戰鬥失敗",
-                    "(?i)DEFEAT\\b",
+                    "(?i)\\bDEFEAT\\b",
                     "FAILED",
                     "전투 패배"
                 ],
@@ -802,9 +794,7 @@
                 "expected": [
                     "战斗胜利",
                     "戰鬥勝利",
-                    "(?i)Battle\\s*Victory\\b",
-                    "(?i)VICTORY\\b",
-                    "VICTORY",
+                    "(?i)\\bBattle\\s*Victory\\b",
                     "バトル勝利",
                     "전투 승리"
                 ]
@@ -861,7 +851,7 @@
                 "expected": [
                     "开始行动",
                     "開始行動",
-                    "(?i)Start\\b",
+                    "(?i)\\bStart\\b",
                     "行動開始",
                     "행동 시작"
                 ]
@@ -905,7 +895,7 @@
                 "expected": [
                     "开始行动",
                     "開始行動",
-                    "(?i)Start\\b",
+                    "(?i)\\bStart\\b",
                     "行動開始",
                     "행동 시작"
                 ]
@@ -943,9 +933,7 @@
                 "expected": [
                     "战斗胜利",
                     "戰鬥勝利",
-                    "(?i)Battle\\s*Victory\\b",
-                    "(?i)VICTORY\\b",
-                    "VICTORY",
+                    "(?i)\\bBattle\\s*Victory\\b",
                     "バトル勝利",
                     "전투 승리"
                 ]
@@ -980,7 +968,7 @@
                 "expected": [
                     "本层酬劳",
                     "本層酬勞",
-                    "(?i)Reward\\b",
+                    "(?i)\\bReward\\b",
                     "本層の報酬",
                     "단계 보상"
                 ],
@@ -1121,7 +1109,7 @@
                 "expected": [
                     "深眠试验酬劳",
                     "深眠試驗酬勞",
-                    "(?i)Limbo\\s*Experiment\\s*Rewards\\b",
+                    "(?i)\\bLimbo\\s*Experiment\\s*Rewards\\b",
                     "深眠試験報酬",
                     "무의식 테스트 보상"
                 ]
@@ -1251,7 +1239,7 @@
                 "expected": [
                     "深眠试验酬劳",
                     "深眠試驗酬勞",
-                    "(?i)Limbo\\s*Experiment\\s*Rewards\\b",
+                    "(?i)\\bLimbo\\s*Experiment\\s*Rewards\\b",
                     "深眠試験報酬",
                     "무의식 테스트 보상"
                 ]

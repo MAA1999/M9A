@@ -196,7 +196,7 @@
                 "expected": [
                     "仓库已满",
                     "倉庫已滿",
-                    "(?i)Storage\\s*Full\\b",
+                    "(?i)\\bStorage\\s*Full\\b",
                     "倉庫がいっぱいです",
                     "창고 가득 참"
                 ]
@@ -227,7 +227,7 @@
                 // @i18n-src: ["心相"]
                 "expected": [
                     "心相",
-                    "(?i)Psychube\\b",
+                    "(?i)\\bPsychube\\b",
                     "의지"
                 ]
             }
@@ -269,7 +269,7 @@
                 "expected": [
                     "解离",
                     "解離",
-                    "(?i)Dissociation\\b",
+                    "(?i)\\bDissociation\\b",
                     "분리"
                 ]
             }
@@ -456,7 +456,7 @@
                 "expected": [
                     "仓库",
                     "倉庫",
-                    "(?i)Warehouse\\b",
+                    "(?i)\\bWarehouse\\b",
                     "창고"
                 ],
                 "only_rec": true
@@ -559,7 +559,7 @@
                 "expected": [
                     "已领取全部奖励",
                     "已領取全部獎勵",
-                    "(?i)All\\s*Rewards\\s*Claimed\\b",
+                    "(?i)\\bAll\\s*Rewards\\s*Claimed\\b",
                     "全て受取済み",
                     "모든 보상을 획득했습니다\\."
                 ],
@@ -591,15 +591,15 @@
                 // @i18n-src: ["故事","映像","轶事"]
                 "expected": [
                     "故事",
-                    "(?i)Story\\b",
+                    "(?i)\\bStory\\b",
                     "ストーリー",
                     "스토리",
                     "映像",
-                    "(?i)Reflections\\b",
+                    "(?i)\\bReflections\\b",
                     "영상",
                     "轶事",
                     "軼事",
-                    "(?i)Anecdote\\b",
+                    "(?i)\\bAnecdote\\b",
                     "エピソード",
                     "일화"
                 ],
@@ -626,11 +626,11 @@
                 // @i18n-src: ["映像","轶事"]
                 "expected": [
                     "映像",
-                    "(?i)Reflections\\b",
+                    "(?i)\\bReflections\\b",
                     "영상",
                     "轶事",
                     "軼事",
-                    "(?i)Anecdote\\b",
+                    "(?i)\\bAnecdote\\b",
                     "エピソード",
                     "일화"
                 ]
@@ -717,7 +717,7 @@
                 // @i18n-src: ["再想想"]
                 "expected": [
                     "再想想",
-                    "(?i)Cancel\\b",
+                    "(?i)\\bCancel\\b",
                     "やめる",
                     "다시 생각하기"
                 ]
@@ -879,7 +879,7 @@
                                 "expected": [
                                     "狂想与解构",
                                     "狂想與解構",
-                                    "(?i)Euphoria\\s*and\\s*Lucidity\\b",
+                                    "(?i)\\bEuphoria\\s*and\\s*Lucidity\\b",
                                     "狂想と脱構築",
                                     "광상과 탈구축"
                                 ]
@@ -944,7 +944,7 @@
                                 "expected": [
                                     "崭新的电波",
                                     "嶄新的電波",
-                                    "(?i)Breaking\\s*Signals\\b",
+                                    "(?i)\\bBreaking\\s*Signals\\b",
                                     "真新しい電波",
                                     "새로운 전파"
                                 ]
@@ -989,7 +989,7 @@
                                 "expected": [
                                     "领取",
                                     "領取",
-                                    "(?i)Claim\\b",
+                                    "(?i)\\bClaim\\b",
                                     "受け取る",
                                     "수령"
                                 ],
@@ -1027,7 +1027,7 @@
                                 "expected": [
                                     "领取",
                                     "領取",
-                                    "(?i)Claim\\b",
+                                    "(?i)\\bClaim\\b",
                                     "受け取る",
                                     "수령"
                                 ],
@@ -1097,7 +1097,7 @@
                                 "expected": [
                                     "吼吼狂欢夜",
                                     "吼吼狂歡夜",
-                                    "(?i)Roaring\\s*Revelry\\b",
+                                    "(?i)\\bRoaring\\s*Revelry\\b",
                                     "ほえほえフェスティバル",
                                     "포효의 축제"
                                 ]
@@ -1154,11 +1154,10 @@
                                 "expected": [
                                     "进行中",
                                     "進行中",
-                                    "(?i)Ongoing\\b",
+                                    "(?i)\\bOngoing\\b",
                                     "진행 중",
                                     "前往",
-                                    "(?i)Go\\b",
-                                    "(?i)Tune\\s*In\\b",
+                                    "(?i)\\bGo\\b",
                                     "進む",
                                     "이동"
                                 ]
@@ -1184,7 +1183,7 @@
                                 // @i18n-src: ["已完成"]
                                 "expected": [
                                     "已完成",
-                                    "(?i)Completed\\b",
+                                    "(?i)\\bCompleted\\b",
                                     "クリア済",
                                     "완료"
                                 ],
@@ -1213,7 +1212,7 @@
                                     "已达",
                                     "分贝等级",
                                     "分貝等級",
-                                    "(?i)Decibel\\s*Lv\\s*\\.",
+                                    "(?i)\\bDecibel\\s*Lv\\s*\\.",
                                     "デシベルLv\\.",
                                     "데시벨 레벨",
                                     "上限"
@@ -1247,7 +1246,7 @@
                 "expected": [
                     "领取",
                     "領取",
-                    "(?i)Claim\\b",
+                    "(?i)\\bClaim\\b",
                     "受け取る",
                     "수령"
                 ]
@@ -1285,7 +1284,7 @@
                                 "expected": [
                                     "播种于月光下",
                                     "播種於月光下",
-                                    "(?i)Moonlight\\s*Gardening\\b",
+                                    "(?i)\\bMoonlight\\s*Gardening\\b",
                                     "月光の種蒔き",
                                     "달빛 아래 씨앗"
                                 ]
@@ -1327,7 +1326,7 @@
                 "expected": [
                     "领取",
                     "領取",
-                    "(?i)Claim\\b",
+                    "(?i)\\bClaim\\b",
                     "受け取る",
                     "수령"
                 ]
@@ -1535,7 +1534,7 @@
                 "expected": [
                     "分贝等级",
                     "分貝等級",
-                    "(?i)Decibel\\s*Lv\\s*\\.",
+                    "(?i)\\bDecibel\\s*Lv\\s*\\.",
                     "デシベルLv\\.",
                     "데시벨 레벨"
                 ]
@@ -1570,7 +1569,7 @@
                 "expected": [
                     "风尚剪影特辑",
                     "風尚剪影特輯",
-                    "(?i)Silhouettes\\s*of\\s*Fashion\\b",
+                    "(?i)\\bSilhouettes\\s*of\\s*Fashion\\b",
                     "コスチューム特集",
                     "스타일 실루엣 특집"
                 ]

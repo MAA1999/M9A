@@ -45,7 +45,7 @@
                 "expected": [
                     "获得",
                     "獲得",
-                    "(?i)Acquired\\b",
+                    "(?i)\\bAcquired\\b",
                     "획득"
                 ]
             }
@@ -116,7 +116,7 @@
                 "expected": [
                     "获得物品",
                     "獲得物品",
-                    "(?i)Obtained\\b",
+                    "(?i)\\bObtained\\b",
                     "アイテム獲得",
                     "획득 아이템"
                 ]
@@ -152,7 +152,7 @@
                     "限购",
                     "限时贩卖",
                     "限時販賣",
-                    "(?i)Time\\s*-\\s*limited\\b",
+                    "(?i)\\bTime\\s*-\\s*limited\\b",
                     "期間限定",
                     "한정 판매"
                 ]
@@ -417,7 +417,7 @@
                 "expected": [
                     "获得",
                     "獲得",
-                    "(?i)Acquired\\b",
+                    "(?i)\\bAcquired\\b",
                     "획득"
                 ]
             }
@@ -461,7 +461,7 @@
                 "expected": [
                     "获得物品",
                     "獲得物品",
-                    "(?i)Obtained\\b",
+                    "(?i)\\bObtained\\b",
                     "アイテム獲得",
                     "획득 아이템"
                 ]

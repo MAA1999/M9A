@@ -42,7 +42,7 @@
                 "expected": [
                     "兑换码",
                     "兌換碼",
-                    "(?i)Exchange\\s*Code\\b",
+                    "(?i)\\bExchange\\s*Code\\b",
                     "交換コード",
                     "교환 코드"
                 ]
@@ -99,7 +99,7 @@
                 "expected": [
                     "兑换奖励",
                     "兌換獎勵",
-                    "(?i)Exchange\\s*for\\s*Reward\\b",
+                    "(?i)\\bExchange\\s*for\\s*Reward\\b",
                     "報酬交換",
                     "보상 교환"
                 ],
@@ -132,7 +132,7 @@
                 "expected": [
                     "输入兑换码",
                     "輸入兌換碼",
-                    "(?i)Enter\\s*exchange\\s*code\\b",
+                    "(?i)\\bEnter\\s*exchange\\s*code\\b",
                     "交換コードを入力",
                     "교환 코드 입력"
                 ],
@@ -214,7 +214,7 @@
                 // @i18n-src: ["取消"]
                 "expected": [
                     "取消",
-                    "(?i)Cancel\\b",
+                    "(?i)\\bCancel\\b",
                     "キャンセル",
                     "취소"
                 ],
@@ -246,7 +246,7 @@
                 "expected": [
                     "兑换码",
                     "兌換碼",
-                    "(?i)Exchange\\s*Code\\b",
+                    "(?i)\\bExchange\\s*Code\\b",
                     "交換コード",
                     "교환 코드"
                 ]
@@ -274,7 +274,7 @@
                 "expected": [
                     "确定",
                     "確定",
-                    "(?i)Confirm\\b",
+                    "(?i)\\bConfirm\\b",
                     "決定",
                     "확인"
                 ],
@@ -315,7 +315,7 @@
                 "expected": [
                     "兑换奖励",
                     "兌換獎勵",
-                    "(?i)Exchange\\s*for\\s*Reward\\b",
+                    "(?i)\\bExchange\\s*for\\s*Reward\\b",
                     "報酬交換",
                     "보상 교환"
                 ],
@@ -354,8 +354,7 @@
                 // @i18n-src: ["前往"]
                 "expected": [
                     "前往",
-                    "(?i)Go\\b",
-                    "(?i)Tune\\s*In\\b",
+                    "(?i)\\bGo\\b",
                     "進む",
                     "이동"
                 ]

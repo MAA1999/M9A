@@ -72,7 +72,7 @@
                 "expected": [
                     "浅眠域",
                     "淺眠域",
-                    "(?i)Surface\\b",
+                    "(?i)\\bSurface\\b",
                     "의식 영역"
                 ],
                 "only_rec": true
@@ -125,7 +125,7 @@
                 // @i18n-src: ["首通"]
                 "expected": [
                     "首通",
-                    "(?i)1st\\s*Clear\\b",
+                    "(?i)\\b1st\\s*Clear\\b",
                     "初クリア",
                     "첫 클리어"
                 ],
@@ -158,12 +158,12 @@
                 "expected": [
                     "已领取",
                     "已領取",
-                    "(?i)Claimed\\b",
+                    "(?i)\\bClaimed\\b",
                     "受取済み",
                     "수령 완료",
                     "未达成",
                     "未達成",
-                    "(?i)Incomplete\\b",
+                    "(?i)\\bIncomplete\\b",
                     "미달성"
                 ],
                 "only_rec": true
@@ -264,7 +264,7 @@
                 "expected": [
                     "开始行动",
                     "開始行動",
-                    "(?i)Start\\b",
+                    "(?i)\\bStart\\b",
                     "行動開始",
                     "행동 시작"
                 ],
@@ -323,7 +323,7 @@
                 "expected": [
                     "开始行动",
                     "開始行動",
-                    "(?i)Start\\b",
+                    "(?i)\\bStart\\b",
                     "行動開始",
                     "행동 시작"
                 ],
@@ -362,8 +362,7 @@
                 "expected": [
                     "确认",
                     "確認",
-                    "(?i)Confirm\\b",
-                    "(?i)Exit\\b",
+                    "(?i)\\bConfirm\\b",
                     "決定",
                     "확인"
                 ],
@@ -408,7 +407,7 @@
                 "expected": [
                     "战斗失败",
                     "戰鬥失敗",
-                    "(?i)DEFEAT\\b",
+                    "(?i)\\bDEFEAT\\b",
                     "FAILED",
                     "전투 패배"
                 ],
@@ -448,9 +447,7 @@
                 "expected": [
                     "战斗胜利",
                     "戰鬥勝利",
-                    "(?i)Battle\\s*Victory\\b",
-                    "(?i)VICTORY\\b",
-                    "VICTORY",
+                    "(?i)\\bBattle\\s*Victory\\b",
                     "バトル勝利",
                     "전투 승리"
                 ]
@@ -496,10 +493,8 @@
                 // @i18n-src: ["跳过"]
                 "expected": [
                     "跳过",
-                    "SKIP",
                     "跳過",
-                    "(?i)SKIP\\b",
-                    "(?i)Skip\\b",
+                    "(?i)\\bSkip\\b",
                     "スキップ",
                     "건너뛰기"
                 ],
@@ -614,7 +609,7 @@
                 "expected": [
                     "本层酬劳",
                     "本層酬勞",
-                    "(?i)Reward\\b",
+                    "(?i)\\bReward\\b",
                     "本層の報酬",
                     "단계 보상"
                 ],
@@ -670,12 +665,12 @@
                 "expected": [
                     "已领取",
                     "已領取",
-                    "(?i)Claimed\\b",
+                    "(?i)\\bClaimed\\b",
                     "受取済み",
                     "수령 완료",
                     "未达成",
                     "未達成",
-                    "(?i)Incomplete\\b",
+                    "(?i)\\bIncomplete\\b",
                     "미달성"
                 ],
                 "only_rec": true
@@ -717,7 +712,7 @@
                 "expected": [
                     "领取",
                     "領取",
-                    "(?i)Claim\\b",
+                    "(?i)\\bClaim\\b",
                     "受け取る",
                     "수령"
                 ],

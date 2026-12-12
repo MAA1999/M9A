@@ -29,6 +29,63 @@ const mapping = JSON.parse(readFileSync(MAPPING_FILE, "utf8"));
 const {texts, node_overrides: nodeOverrides, untranslatable} = mapping;
 const untranslatableSet = new Set(untranslatable);
 
+// 生成期/CI 哨兵：候选必须是可信译文。英文值不得含中日韩字符（UGC/玩家内容串常见），
+// 命中即判失败；这条能挡住「脏候选混入公开资源」的一类回归。
+function mappingSanityProblems() {
+    const out = [];
+    for (const [
+        zh,
+        row,
+    ] of Object.entries(texts)) {
+        for (const v of asList(row.en)) {
+            if (CJK.test(v)) out.push(`mapping ${zh} -> en「${v}」含中日韩字符，疑似 UGC/脏数据`);
+        }
+    }
+    return out;
+}
+
+// 任务层 pipeline_override 也会覆盖 OCR expected：校验「映射来源串」在 tasks 的
+// expected 数组里已展开成完整多语，防止单语覆盖 base 的五语数组（tasks 为严格 JSON，
+// 不能放 @i18n-src，故这里只做覆盖校验，作者需把展开结果直接写进数组）。
+function taskExpectedProblems() {
+    const out = [];
+    const walk = (node, file) => {
+        if (Array.isArray(node)) {
+            node.forEach((item) => walk(item, file));
+            return;
+        }
+        if (node && typeof node === "object") {
+            for (const [
+                k,
+                v,
+            ] of Object.entries(node)) {
+                if (k === "expected" && Array.isArray(v)) {
+                    for (const item of v) {
+                        if (typeof item !== "string") continue;
+                        const zh = normalizeText(item);
+                        if (!Object.prototype.hasOwnProperty.call(texts, zh)) continue;
+                        for (const {out: expanded} of expandRow(zh, texts[zh])) {
+                            if (!v.includes(expanded))
+                                out.push(`${file}: expected 含映射串「${item}」但缺少展开项 ${expanded}`);
+                        }
+                    }
+                }
+                walk(v, file);
+            }
+        }
+    };
+    for (const file of walkJsonFiles("tasks")) {
+        let data;
+        try {
+            data = JSON.parse(readFileSync(file, "utf8"));
+        } catch {
+            continue;
+        }
+        walk(data, file);
+    }
+    return out;
+}
+
 function normalizeText(text) {
     return text.replace(/\r\n?/g, "\n").trim().replace(/\s+/g, " ");
 }
@@ -42,14 +99,15 @@ function stripTags(text) {
     return text.replace(/<[^>]*>/g, "");
 }
 
-// 英文转 (?i) 忽略大小写、词间空格放宽为 \s* 的宽松正则；末尾是字母/数字时
-// 追加 \b 词边界——regex_search 是子串匹配，没有 \b 时「…I」会命中「…II」、
-// 「1」会命中「10」的前缀
+// 英文转 (?i) 忽略大小写、词间空格放宽为 \s* 的宽松正则。regex_search 是**子串匹配**：
+// 首尾都要加 \b 词边界——只加尾部时「Start\b」会命中「Restart」、「Select\b」会命中
+// 「Deselect」、「Go\b」会命中「Cargo」；首部在首字符是字母/数字时才加。
 function englishOcrRegex(text) {
     const tokens = text.match(/[A-Za-z0-9]+|[^A-Za-z0-9\s]+/g);
     if (!tokens) return "";
-    const boundary = /[A-Za-z0-9]$/.test(text) ? "\\b" : "";
-    return `(?i)${tokens.map(escapeRegexLiteral).join("\\s*")}${boundary}`;
+    const lead = /^[A-Za-z0-9]/.test(text) ? "\\b" : "";
+    const trail = /[A-Za-z0-9]$/.test(text) ? "\\b" : "";
+    return `(?i)${lead}${tokens.map(escapeRegexLiteral).join("\\s*")}${trail}`;
 }
 
 function asList(value) {
@@ -446,6 +504,15 @@ const problems = [...problemSet];
 
 const changedFiles = stats.changedFiles.size;
 if (CHECK) {
+    const sanity = [
+        ...mappingSanityProblems(),
+        ...taskExpectedProblems(),
+    ];
+    if (sanity.length > 0) {
+        for (const p of sanity.slice(0, 20)) console.error("x " + p);
+        if (sanity.length > 20) console.error(`x ... and ${sanity.length - 20} more`);
+        process.exit(1);
+    }
     if (stats.changedNodes > 0) {
         console.error(
             `x ${stats.changedNodes} 个 OCR 节点的 expected 与映射展开结果不一致，请运行: node tools/i18n/sync-ocr.mjs`,

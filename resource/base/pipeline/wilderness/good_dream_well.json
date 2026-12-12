@@ -33,7 +33,7 @@
                                 "expected": [
                                     "好梦井",
                                     "好夢井",
-                                    "(?i)Dreamwell\\b",
+                                    "(?i)\\bDreamwell\\b",
                                     "夢見の井戸",
                                     "꿈의 우물"
                                 ],
@@ -62,7 +62,7 @@
                                 "expected": [
                                     "好梦井",
                                     "好夢井",
-                                    "(?i)Dreamwell\\b",
+                                    "(?i)\\bDreamwell\\b",
                                     "夢見の井戸",
                                     "꿈의 우물"
                                 ],
@@ -91,7 +91,7 @@
                                 "expected": [
                                     "好梦井",
                                     "好夢井",
-                                    "(?i)Dreamwell\\b",
+                                    "(?i)\\bDreamwell\\b",
                                     "夢見の井戸",
                                     "꿈의 우물"
                                 ],
@@ -142,7 +142,7 @@
                 "expected": [
                     "我的好梦井",
                     "我的好夢井",
-                    "(?i)My\\s*Dreamwell\\b",
+                    "(?i)\\bMy\\s*Dreamwell\\b",
                     "あなたの座標",
                     "나의 꿈의 우물"
                 ]
@@ -177,7 +177,7 @@
                 "expected": [
                     "好梦井定位",
                     "好夢井定位",
-                    "(?i)Display\\s*Dreamwell\\b",
+                    "(?i)\\bDisplay\\s*Dreamwell\\b",
                     "夢見の井戸に戻る",
                     "꿈의 우물 포지션"
                 ],
@@ -216,7 +216,7 @@
                 "expected": [
                     "打捞",
                     "打撈",
-                    "(?i)Salvage\\b",
+                    "(?i)\\bSalvage\\b",
                     "引き上げ",
                     "인양"
                 ]
@@ -254,12 +254,12 @@
                 "expected": [
                     "剩余",
                     "剩餘",
-                    "(?i)Remaining\\b",
+                    "(?i)\\bRemaining\\b",
                     "残り",
                     "남음",
                     "耗时",
                     "耗時： ",
-                    "(?i)Duration\\s*:\\.",
+                    "(?i)\\bDuration\\s*:\\.",
                     "所要時間： ",
                     "소모 시간:"
                 ]
@@ -291,7 +291,7 @@
                 "expected": [
                     "打捞",
                     "打撈",
-                    "(?i)Salvage\\b",
+                    "(?i)\\bSalvage\\b",
                     "引き上げ",
                     "인양"
                 ]
@@ -350,7 +350,7 @@
                 "expected": [
                     "收获馈赠",
                     "收穫饋贈",
-                    "(?i)Claim\\b",
+                    "(?i)\\bClaim\\b",
                     "開ける",
                     "선물 획득"
                 ],

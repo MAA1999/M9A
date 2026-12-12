@@ -27,7 +27,7 @@
                 "expected": [
                     "模拟",
                     "模擬",
-                    "(?i)Simulation\\b",
+                    "(?i)\\bSimulation\\b",
                     "모의"
                 ],
                 "only_rec": true
@@ -116,7 +116,7 @@
                 "expected": [
                     "模拟",
                     "模擬",
-                    "(?i)Simulation\\b",
+                    "(?i)\\bSimulation\\b",
                     "모의"
                 ],
                 "only_rec": true
@@ -159,9 +159,7 @@
                 "expected": [
                     "选择",
                     "選擇",
-                    "(?i)Activate\\b",
-                    "(?i)Select\\b",
-                    "解放",
+                    "(?i)\\bSelect\\b",
                     "選択",
                     "선택"
                 ],
@@ -191,14 +189,12 @@
                 // @i18n-src: ["下一步","开始模拟"]
                 "expected": [
                     "下一步",
-                    "(?i)Next\\b",
-                    "(?i)The\\s*Next\\s*Step\\b",
-                    "次の一手",
+                    "(?i)\\bNext\\b",
                     "次へ",
                     "다음",
                     "开始模拟",
                     "開始模擬",
-                    "(?i)Start\\b",
+                    "(?i)\\bStart\\b",
                     "スタート",
                     "시뮬레이션 시작"
                 ],
@@ -229,7 +225,7 @@
                 "expected": [
                     "开始",
                     "開始",
-                    "(?i)Start\\b",
+                    "(?i)\\bStart\\b",
                     "시작"
                 ],
                 "only_rec": true
@@ -298,9 +294,7 @@
                 "expected": [
                     "失败",
                     "失敗",
-                    "(?i)Failed\\b",
-                    "(?i)Miss\\b",
-                    "MISS",
+                    "(?i)\\bFailed\\b",
                     "실패"
                 ],
                 "only_rec": true

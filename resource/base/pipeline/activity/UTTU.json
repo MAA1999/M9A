@@ -49,7 +49,7 @@
                 "expected": [
                     "开始探索",
                     "開始探索",
-                    "(?i)Start\\b",
+                    "(?i)\\bStart\\b",
                     "探索開始",
                     "탐색 시작"
                 ]
@@ -80,7 +80,7 @@
                 "expected": [
                     "获得名人卡",
                     "獲得名人卡",
-                    "(?i)FAME\\s*Cards\\s*Obtained\\b",
+                    "(?i)\\bFAME\\s*Cards\\s*Obtained\\b",
                     "名士カード獲得",
                     "유명인 카드 획득"
                 ]
@@ -109,7 +109,7 @@
                 // @i18n-src: ["回合"]
                 "expected": [
                     "回合",
-                    "(?i)Round\\b",
+                    "(?i)\\bRound\\b",
                     "ターン",
                     "턴"
                 ]
@@ -139,7 +139,7 @@
                 "expected": [
                     "最佳通关回合数",
                     "最佳通關回合數",
-                    "(?i)Rounds\\s*Taken\\b",
+                    "(?i)\\bRounds\\s*Taken\\b",
                     "最短クリアターン数",
                     "최고 클리어 턴 수"
                 ]
@@ -170,7 +170,7 @@
                 "expected": [
                     "市场货架",
                     "市場貨架",
-                    "(?i)UTTU\\s*Shop\\b",
+                    "(?i)\\bUTTU\\s*Shop\\b",
                     "マート売り場",
                     "마켓 출시"
                 ]
@@ -198,7 +198,7 @@
                 "expected": [
                     "战斗失败",
                     "戰鬥失敗",
-                    "(?i)DEFEAT\\b",
+                    "(?i)\\bDEFEAT\\b",
                     "FAILED",
                     "전투 패배"
                 ]

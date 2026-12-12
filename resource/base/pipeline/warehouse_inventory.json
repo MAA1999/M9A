@@ -39,7 +39,7 @@
                 "expected": [
                     "仓库",
                     "倉庫",
-                    "(?i)Warehouse\\b",
+                    "(?i)\\bWarehouse\\b",
                     "창고"
                 ],
                 "only_rec": true
@@ -74,7 +74,7 @@
                 // @i18n-src: ["素材"]
                 "expected": [
                     "素材",
-                    "(?i)Materials\\b",
+                    "(?i)\\bMaterials\\b",
                     "재료"
                 ]
             }

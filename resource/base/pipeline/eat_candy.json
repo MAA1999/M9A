@@ -55,11 +55,11 @@
                 // @i18n-src: ["活性","恢复"]
                 "expected": [
                     "活性",
-                    "(?i)Activity\\b",
+                    "(?i)\\bActivity\\b",
                     "활성",
                     "恢复",
                     "恢復",
-                    "(?i)Recovery\\b",
+                    "(?i)\\bRecovery\\b",
                     "回復",
                     "회복"
                 ]
@@ -205,11 +205,11 @@
                 // @i18n-src: ["活性","恢复"]
                 "expected": [
                     "活性",
-                    "(?i)Activity\\b",
+                    "(?i)\\bActivity\\b",
                     "활성",
                     "恢复",
                     "恢復",
-                    "(?i)Recovery\\b",
+                    "(?i)\\bRecovery\\b",
                     "回復",
                     "회복"
                 ]
@@ -301,7 +301,7 @@
                 "expected": [
                     "兑换",
                     "兌換",
-                    "(?i)Exchange\\b",
+                    "(?i)\\bExchange\\b",
                     "交換",
                     "교환"
                 ],
@@ -331,11 +331,11 @@
                 // @i18n-src: ["活性","恢复"]
                 "expected": [
                     "活性",
-                    "(?i)Activity\\b",
+                    "(?i)\\bActivity\\b",
                     "활성",
                     "恢复",
                     "恢復",
-                    "(?i)Recovery\\b",
+                    "(?i)\\bRecovery\\b",
                     "回復",
                     "회복"
                 ]

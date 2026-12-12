@@ -85,7 +85,7 @@
                 "expected": [
                     "解离",
                     "解離",
-                    "(?i)Dissociation\\b",
+                    "(?i)\\bDissociation\\b",
                     "분리"
                 ],
                 "only_rec": true
@@ -466,11 +466,11 @@
                 "expected": [
                     "正在",
                     "更新",
-                    "(?i)Update\\b",
+                    "(?i)\\bUpdate\\b",
                     "업데이트",
                     "下载",
                     "下載",
-                    "(?i)Download\\b",
+                    "(?i)\\bDownload\\b",
                     "ダウンロード",
                     "다운로드"
                 ]
@@ -507,12 +507,12 @@
                 "expected": [
                     "下载",
                     "下載",
-                    "(?i)Download\\b",
+                    "(?i)\\bDownload\\b",
                     "ダウンロード",
                     "다운로드",
                     "重试",
                     "重試",
-                    "(?i)Retry\\b",
+                    "(?i)\\bRetry\\b",
                     "リトライ",
                     "재시도"
                 ]
@@ -535,10 +535,8 @@
                 // @i18n-src: ["跳过"]
                 "expected": [
                     "跳过",
-                    "SKIP",
                     "跳過",
-                    "(?i)SKIP\\b",
-                    "(?i)Skip\\b",
+                    "(?i)\\bSkip\\b",
                     "スキップ",
                     "건너뛰기"
                 ]
@@ -1115,17 +1113,16 @@
                     "点击",
                     "揭开",
                     "揭開",
-                    "(?i)Lift\\s*the\\s*boxes\\s*\\.",
+                    "(?i)\\bLift\\s*the\\s*boxes\\s*\\.",
                     "カバーを引き剥がす",
                     "밝히자",
                     "奥秘",
                     "奧秘",
-                    "(?i)Intelligence\\b",
+                    "(?i)\\bIntelligence\\b",
                     "비밀",
                     "继续",
                     "繼續",
-                    "(?i)Continue\\b",
-                    "(?i)Resume\\b",
+                    "(?i)\\bResume\\b",
                     "続ける",
                     "계속"
                 ]
@@ -1155,13 +1152,12 @@
                 "expected": [
                     "确认",
                     "確認",
-                    "(?i)Confirm\\b",
-                    "(?i)Exit\\b",
+                    "(?i)\\bConfirm\\b",
                     "決定",
                     "확인",
                     "确定",
                     "確定",
-                    "(?i)Confirm\\b",
+                    "(?i)\\bConfirm\\b",
                     "決定",
                     "확인"
                 ]
@@ -1191,12 +1187,12 @@
                 "expected": [
                     "战斗",
                     "戰鬥",
-                    "(?i)Battle\\b",
+                    "(?i)\\bBattle\\b",
                     "バトル",
                     "전투",
                     "胜利",
                     "勝利",
-                    "(?i)Victory\\b",
+                    "(?i)\\bVictory\\b",
                     "승리"
                 ]
             }
@@ -1219,7 +1215,7 @@
                 "expected": [
                     "以后再说",
                     "以後再說",
-                    "(?i)Later\\b",
+                    "(?i)\\bLater\\b",
                     "また今度",
                     "나중에"
                 ],

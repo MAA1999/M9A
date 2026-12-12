@@ -20,7 +20,7 @@
                 "expected": [
                     "个人属性",
                     "個人屬性",
-                    "(?i)Personal\\s*Stats\\b",
+                    "(?i)\\bPersonal\\s*Stats\\b",
                     "個人ステータス",
                     "개인 속성"
                 ]
@@ -155,9 +155,7 @@
                 // @i18n-src: ["提升"]
                 "expected": [
                     "提升",
-                    "(?i)\\+",
-                    "(?i)Level\\s*Up\\b",
-                    "\\+",
+                    "(?i)\\bLevel\\s*Up\\b",
                     "Lv UP",
                     "증가"
                 ]
@@ -190,7 +188,7 @@
                 // @i18n-src: ["洞悉"]
                 "expected": [
                     "洞悉",
-                    "(?i)Insight\\b",
+                    "(?i)\\bInsight\\b",
                     "洞察",
                     "통찰"
                 ]
@@ -224,7 +222,7 @@
                 // @i18n-src: ["洞悉"]
                 "expected": [
                     "洞悉",
-                    "(?i)Insight\\b",
+                    "(?i)\\bInsight\\b",
                     "洞察",
                     "통찰"
                 ],
@@ -300,7 +298,7 @@
                 // @i18n-src: ["洞悉"]
                 "expected": [
                     "洞悉",
-                    "(?i)Insight\\b",
+                    "(?i)\\bInsight\\b",
                     "洞察",
                     "통찰"
                 ],
@@ -337,7 +335,7 @@
                 // @i18n-src: ["合成"]
                 "expected": [
                     "合成",
-                    "(?i)Craft\\b",
+                    "(?i)\\bCraft\\b",
                     "합성"
                 ]
             }
@@ -372,8 +370,7 @@
                 "expected": [
                     "确认",
                     "確認",
-                    "(?i)Confirm\\b",
-                    "(?i)Exit\\b",
+                    "(?i)\\bConfirm\\b",
                     "決定",
                     "확인"
                 ]
@@ -409,7 +406,7 @@
                 "expected": [
                     "等级上限",
                     "等級上限",
-                    "(?i)Level\\s*cap\\b",
+                    "(?i)\\bLevel\\s*cap\\b",
                     "レベル上限",
                     "레벨 최대치"
                 ]
@@ -516,21 +513,21 @@
                 "expected": [
                     "群山之声",
                     "群山之聲",
-                    "(?i)Mountain\\s*Echoes\\b",
+                    "(?i)\\bMountain\\s*Echoes\\b",
                     "山脈の声",
                     "산울림",
                     "星陨之所",
                     "星隕之所",
-                    "(?i)Starfall\\s*Locale\\b",
+                    "(?i)\\bStarfall\\s*Locale\\b",
                     "流星の丘",
                     "별들의 거처",
                     "深林之形",
-                    "(?i)Sylvanus\\s*Shape\\b",
+                    "(?i)\\bSylvanus\\s*Shape\\b",
                     "森林の姿",
                     "숲의 모양",
                     "荒兽之野",
                     "荒獸之野",
-                    "(?i)Brutes\\s*Wilds\\b",
+                    "(?i)\\bBrutes\\s*Wilds\\b",
                     "野獣の地",
                     "짐승의 야성"
                 ],
@@ -620,7 +617,7 @@
                 // @i18n-src: ["洞悉"]
                 "expected": [
                     "洞悉",
-                    "(?i)Insight\\b",
+                    "(?i)\\bInsight\\b",
                     "洞察",
                     "통찰"
                 ],
@@ -650,7 +647,7 @@
                 "expected": [
                     "个人属性",
                     "個人屬性",
-                    "(?i)Personal\\s*Stats\\b",
+                    "(?i)\\bPersonal\\s*Stats\\b",
                     "個人ステータス",
                     "개인 속성"
                 ]
@@ -699,7 +696,7 @@
                 "expected": [
                     "共鸣提升",
                     "共鳴提升",
-                    "(?i)Level\\s*Up\\b",
+                    "(?i)\\bLevel\\s*Up\\b",
                     "共鳴Lv UP",
                     "공명 강화",
                     "察提"
@@ -735,7 +732,7 @@
                 // @i18n-src: ["合成"]
                 "expected": [
                     "合成",
-                    "(?i)Craft\\b",
+                    "(?i)\\bCraft\\b",
                     "합성"
                 ]
             }
@@ -807,12 +804,12 @@
                 "expected": [
                     "提升共鸣",
                     "提升共鳴",
-                    "(?i)Level\\s*Up\\b",
+                    "(?i)\\bLevel\\s*Up\\b",
                     "Lv UP",
                     "공명 강화",
                     "提升觉察",
                     "提升覺察",
-                    "(?i)Level\\s*Up\\b",
+                    "(?i)\\bLevel\\s*Up\\b",
                     "Lv UP",
                     "감지 강화"
                 ]

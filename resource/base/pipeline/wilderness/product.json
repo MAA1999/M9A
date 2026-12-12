@@ -27,7 +27,7 @@
                 // @i18n-src: ["魔精公司"]
                 "expected": [
                     "魔精公司",
-                    "(?i)Critter\\s*Center\\b",
+                    "(?i)\\bCritter\\s*Center\\b",
                     "魔精社",
                     "크리터 회사"
                 ],
@@ -81,7 +81,7 @@
                                 "expected": [
                                     "好梦井",
                                     "好夢井",
-                                    "(?i)Dreamwell\\b",
+                                    "(?i)\\bDreamwell\\b",
                                     "夢見の井戸",
                                     "꿈의 우물"
                                 ],
@@ -115,7 +115,7 @@
                 "expected": [
                     "生产",
                     "生產",
-                    "(?i)Production\\b",
+                    "(?i)\\bProduction\\b",
                     "生産",
                     "생산"
                 ],
@@ -169,7 +169,7 @@
                 // @i18n-src: ["收取"]
                 "expected": [
                     "收取",
-                    "(?i)Claim\\b",
+                    "(?i)\\bClaim\\b",
                     "受け取る",
                     "획득"
                 ]
@@ -256,7 +256,7 @@
                 "expected": [
                     "批量放入产品",
                     "批量放入產品",
-                    "(?i)Auto\\s*Select\\s*Products\\b",
+                    "(?i)\\bAuto\\s*Select\\s*Products\\b",
                     "一括で製品を配置",
                     "제품 대량 투입"
                 ]
@@ -313,7 +313,7 @@
                 // @i18n-src: ["批量放入"]
                 "expected": [
                     "批量放入",
-                    "(?i)Confirm\\b",
+                    "(?i)\\bConfirm\\b",
                     "一括配置",
                     "대량 투입"
                 ]
@@ -348,12 +348,7 @@
                 "expected": [
                     "分派",
                     "魔精",
-                    "Soae",
-                    "(?i)Anima\\b",
-                    "(?i)Critter\\b",
-                    "(?i)Critters\\b",
-                    "haku\\. A",
-                    "루미너스",
+                    "(?i)\\bCritter\\b",
                     "크리터"
                 ]
             }
@@ -388,18 +383,12 @@
                 "expected": [
                     "当前",
                     "當前",
-                    "(?i)Current\\b",
-                    "現在",
+                    "(?i)\\bCurrent\\b",
                     "選択中",
                     "현재",
                     "分派",
                     "魔精",
-                    "Soae",
-                    "(?i)Anima\\b",
-                    "(?i)Critter\\b",
-                    "(?i)Critters\\b",
-                    "haku\\. A",
-                    "루미너스",
+                    "(?i)\\bCritter\\b",
                     "크리터"
                 ]
             }

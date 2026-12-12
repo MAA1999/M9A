@@ -29,11 +29,11 @@
                 // @i18n-src: ["故事模式","探索模式","STORY MODE","HARD MODE"]
                 "expected": [
                     "故事模式",
-                    "(?i)Story\\s*Mode\\b",
+                    "(?i)\\bStory\\s*Mode\\b",
                     "ストーリー",
                     "스토리 모드",
                     "探索模式",
-                    "(?i)Hard\\s*Mode\\b",
+                    "(?i)\\bHard\\s*Mode\\b",
                     "探索モード",
                     "탐색 모드",
                     "STORY MODE",
@@ -82,7 +82,7 @@
                 "expected": [
                     "领取",
                     "領取",
-                    "(?i)Claim\\b",
+                    "(?i)\\bClaim\\b",
                     "受け取る",
                     "수령",
                     "CLAIM"
@@ -108,7 +108,7 @@
                 "expected": [
                     "开始行动",
                     "開始行動",
-                    "(?i)Start\\b",
+                    "(?i)\\bStart\\b",
                     "行動開始",
                     "행동 시작"
                 ]
@@ -224,7 +224,7 @@
                 "expected": [
                     "开始行动",
                     "開始行動",
-                    "(?i)Start\\b",
+                    "(?i)\\bStart\\b",
                     "行動開始",
                     "행동 시작"
                 ]
@@ -262,12 +262,12 @@
                 "expected": [
                     "战斗",
                     "戰鬥",
-                    "(?i)Battle\\b",
+                    "(?i)\\bBattle\\b",
                     "バトル",
                     "전투",
                     "胜利",
                     "勝利",
-                    "(?i)Victory\\b",
+                    "(?i)\\bVictory\\b",
                     "승리"
                 ]
             }
@@ -355,11 +355,11 @@
                 // @i18n-src: ["故事模式","探索模式","STORY MODE","HARD MODE"]
                 "expected": [
                     "故事模式",
-                    "(?i)Story\\s*Mode\\b",
+                    "(?i)\\bStory\\s*Mode\\b",
                     "ストーリー",
                     "스토리 모드",
                     "探索模式",
-                    "(?i)Hard\\s*Mode\\b",
+                    "(?i)\\bHard\\s*Mode\\b",
                     "探索モード",
                     "탐색 모드",
                     "STORY MODE",
@@ -387,8 +387,7 @@
                 // @i18n-src: ["前往","GO"]
                 "expected": [
                     "前往",
-                    "(?i)Go\\b",
-                    "(?i)Tune\\s*In\\b",
+                    "(?i)\\bGo\\b",
                     "進む",
                     "이동",
                     "GO"
@@ -433,7 +432,7 @@
                                 // @i18n-src: ["消耗"]
                                 "expected": [
                                     "消耗",
-                                    "(?i)Cost\\b",
+                                    "(?i)\\bCost\\b",
                                     "消費",
                                     "소모"
                                 ]

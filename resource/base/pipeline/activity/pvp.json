@@ -51,7 +51,7 @@
                 "expected": [
                     "入场阶段",
                     "入場階段",
-                    "(?i)Preparation\\s*Zone\\b",
+                    "(?i)\\bPreparation\\s*Zone\\b",
                     "入場段階",
                     "입장 단계"
                 ]
@@ -90,7 +90,7 @@
                 // @i18n-src: ["反制"]
                 "expected": [
                     "反制",
-                    "(?i)Counter\\b",
+                    "(?i)\\bCounter\\b",
                     "カウンター",
                     "카운터"
                 ]
@@ -117,9 +117,7 @@
                 "expected": [
                     "选择",
                     "選擇",
-                    "(?i)Activate\\b",
-                    "(?i)Select\\b",
-                    "解放",
+                    "(?i)\\bSelect\\b",
                     "選択",
                     "선택"
                 ]
@@ -340,9 +338,7 @@
                 "expected": [
                     "选择",
                     "選擇",
-                    "(?i)Activate\\b",
-                    "(?i)Select\\b",
-                    "解放",
+                    "(?i)\\bSelect\\b",
                     "選択",
                     "선택"
                 ],
@@ -378,9 +374,7 @@
                 "expected": [
                     "选择",
                     "選擇",
-                    "(?i)Activate\\b",
-                    "(?i)Select\\b",
-                    "解放",
+                    "(?i)\\bSelect\\b",
                     "選択",
                     "선택"
                 ],
@@ -409,7 +403,7 @@
                 "expected": [
                     "缪斯赠予",
                     "繆斯贈予",
-                    "(?i)Musae\\s*'\\s*s\\s*Gift\\b",
+                    "(?i)\\bMusae\\s*'\\s*s\\s*Gift\\b",
                     "ムーサの贈り物",
                     "뮤즈 수여"
                 ]
@@ -443,7 +437,7 @@
                 "expected": [
                     "领取",
                     "領取",
-                    "(?i)Claim\\b",
+                    "(?i)\\bClaim\\b",
                     "受け取る",
                     "수령"
                 ],
@@ -478,7 +472,7 @@
                 "expected": [
                     "获得",
                     "獲得",
-                    "(?i)Acquired\\b",
+                    "(?i)\\bAcquired\\b",
                     "획득"
                 ]
             }
@@ -692,8 +686,7 @@
                 "expected": [
                     "确认",
                     "確認",
-                    "(?i)Confirm\\b",
-                    "(?i)Exit\\b",
+                    "(?i)\\bConfirm\\b",
                     "決定",
                     "확인"
                 ],
@@ -747,7 +740,7 @@
                 "expected": [
                     "开始",
                     "開始",
-                    "(?i)Start\\b",
+                    "(?i)\\bStart\\b",
                     "시작"
                 ]
             }
@@ -779,7 +772,7 @@
                 // @i18n-src: ["回合"]
                 "expected": [
                     "回合",
-                    "(?i)Round\\b",
+                    "(?i)\\bRound\\b",
                     "ターン",
                     "턴"
                 ]
@@ -812,7 +805,7 @@
                 "expected": [
                     "战斗",
                     "戰鬥",
-                    "(?i)Battle\\b",
+                    "(?i)\\bBattle\\b",
                     "バトル",
                     "전투"
                 ]
@@ -878,10 +871,7 @@
                 "expected": [
                     "离场",
                     "離場",
-                    "(?i)Abandon\\b",
-                    "(?i)Exit\\b",
-                    "(?i)Give\\s*Up\\b",
-                    "退場",
+                    "(?i)\\bExit\\b",
                     "離れる",
                     "떠나기"
                 ]
@@ -915,8 +905,7 @@
                 "expected": [
                     "确认",
                     "確認",
-                    "(?i)Confirm\\b",
-                    "(?i)Exit\\b",
+                    "(?i)\\bConfirm\\b",
                     "決定",
                     "확인"
                 ]
@@ -950,7 +939,7 @@
                 "expected": [
                     "比赛回顾",
                     "比賽回顧",
-                    "(?i)Battle\\s*Recap\\b",
+                    "(?i)\\bBattle\\s*Recap\\b",
                     "試合の振り返り",
                     "경기 회고"
                 ]

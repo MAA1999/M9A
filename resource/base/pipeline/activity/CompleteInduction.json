@@ -48,7 +48,7 @@
                 "expected": [
                     "开始研究",
                     "開始研究",
-                    "(?i)Start\\b",
+                    "(?i)\\bStart\\b",
                     "研究開始",
                     "연구 시작"
                 ]
@@ -107,7 +107,7 @@
                 "expected": [
                     "开始研究",
                     "開始研究",
-                    "(?i)Start\\b",
+                    "(?i)\\bStart\\b",
                     "研究開始",
                     "연구 시작"
                 ]
@@ -126,7 +126,7 @@
                 "expected": [
                     "选择类别",
                     "選擇類別",
-                    "(?i)Select\\s*Category\\b",
+                    "(?i)\\bSelect\\s*Category\\b",
                     "カテゴリー",
                     "카테고리 선택"
                 ]
@@ -164,7 +164,7 @@
                 "expected": [
                     "选择研究员",
                     "選擇研究員",
-                    "(?i)Select\\s*Researchers\\b",
+                    "(?i)\\bSelect\\s*Researchers\\b",
                     "研究員選択",
                     "연구원 선택"
                 ],
@@ -197,7 +197,7 @@
                 // @i18n-src: ["取消"]
                 "expected": [
                     "取消",
-                    "(?i)Cancel\\b",
+                    "(?i)\\bCancel\\b",
                     "キャンセル",
                     "취소"
                 ],
@@ -237,7 +237,7 @@
                 "expected": [
                     "研究计划",
                     "研究計畫",
-                    "(?i)Research\\s*Plan\\b",
+                    "(?i)\\bResearch\\s*Plan\\b",
                     "研究計画",
                     "연구 계획"
                 ],
@@ -270,7 +270,7 @@
                 "expected": [
                     "开发进度",
                     "開發進度",
-                    "(?i)Progress\\b",
+                    "(?i)\\bProgress\\b",
                     "進行度",
                     "개발 진행 상황"
                 ],
@@ -307,7 +307,7 @@
                 "expected": [
                     "点击空白退出",
                     "點擊空白退出",
-                    "(?i)Tap\\s*anywhere\\s*blank\\s*to\\s*exit\\b",
+                    "(?i)\\bTap\\s*anywhere\\s*blank\\s*to\\s*exit\\b",
                     "タップして閉じる",
                     "빈 곳을 터치해 나가기"
                 ],
@@ -349,7 +349,7 @@
                 "expected": [
                     "点击继续",
                     "點擊繼續",
-                    "(?i)Tap\\s*to\\s*Continue\\b",
+                    "(?i)\\bTap\\s*to\\s*Continue\\b",
                     "タップして続ける",
                     "계속하기"
                 ],
@@ -381,8 +381,7 @@
                 "expected": [
                     "确认",
                     "確認",
-                    "(?i)Confirm\\b",
-                    "(?i)Exit\\b",
+                    "(?i)\\bConfirm\\b",
                     "決定",
                     "확인"
                 ],
@@ -433,9 +432,7 @@
                 // @i18n-src: ["下一步"]
                 "expected": [
                     "下一步",
-                    "(?i)Next\\b",
-                    "(?i)The\\s*Next\\s*Step\\b",
-                    "次の一手",
+                    "(?i)\\bNext\\b",
                     "次へ",
                     "다음"
                 ],
@@ -467,7 +464,7 @@
                 "expected": [
                     "确定",
                     "確定",
-                    "(?i)Confirm\\b",
+                    "(?i)\\bConfirm\\b",
                     "決定",
                     "확인"
                 ],
@@ -523,10 +520,7 @@
                 "expected": [
                     "解锁",
                     "解鎖",
-                    "(?i)Recruit\\b",
-                    "(?i)Unlock\\b",
-                    "募集",
-                    "取得",
+                    "(?i)\\bUnlock\\b",
                     "開放",
                     "해제"
                 ]
@@ -556,9 +550,7 @@
                 // @i18n-src: ["下一步"]
                 "expected": [
                     "下一步",
-                    "(?i)Next\\b",
-                    "(?i)The\\s*Next\\s*Step\\b",
-                    "次の一手",
+                    "(?i)\\bNext\\b",
                     "次へ",
                     "다음"
                 ],
@@ -590,7 +582,7 @@
                 "expected": [
                     "进入玩法",
                     "進入玩法",
-                    "(?i)Enter\\b",
+                    "(?i)\\bEnter\\b",
                     "始める",
                     "콘텐츠 진입"
                 ]

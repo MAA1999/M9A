@@ -14,7 +14,7 @@
                 "expected": [
                     "派对启程",
                     "派對啟程",
-                    "(?i)Fast\\s*Match\\b",
+                    "(?i)\\bFast\\s*Match\\b",
                     "スタート",
                     "파티 시작"
                 ]
@@ -51,7 +51,7 @@
                 "expected": [
                     "点击空白退出",
                     "點擊空白退出",
-                    "(?i)Tap\\s*anywhere\\s*blank\\s*to\\s*exit\\b",
+                    "(?i)\\bTap\\s*anywhere\\s*blank\\s*to\\s*exit\\b",
                     "タップして閉じる",
                     "빈 곳을 터치해 나가기"
                 ]

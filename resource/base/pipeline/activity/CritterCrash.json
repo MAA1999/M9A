@@ -224,7 +224,7 @@
                 "expected": [
                     "选择领队",
                     "選擇領隊",
-                    "(?i)Select\\s*Player\\b",
+                    "(?i)\\bSelect\\s*Player\\b",
                     "棋士選択",
                     "리더 선택"
                 ],
@@ -259,7 +259,7 @@
                 "expected": [
                     "对战结束",
                     "對戰結束",
-                    "(?i)Battle\\s*Complete\\b",
+                    "(?i)\\bBattle\\s*Complete\\b",
                     "ラウンド終了",
                     "대전 종료"
                 ],
@@ -413,7 +413,7 @@
                 "expected": [
                     "翻斗历程",
                     "翻鬥歷程",
-                    "(?i)Crash\\s*Journey\\b",
+                    "(?i)\\bCrash\\s*Journey\\b",
                     "対決履歴",
                     "오토 체스 과정"
                 ],
@@ -550,9 +550,7 @@
                 // @i18n-src: ["下一步"]
                 "expected": [
                     "下一步",
-                    "(?i)Next\\b",
-                    "(?i)The\\s*Next\\s*Step\\b",
-                    "次の一手",
+                    "(?i)\\bNext\\b",
                     "次へ",
                     "다음"
                 ],
@@ -709,8 +707,7 @@
                 "expected": [
                     "确认",
                     "確認",
-                    "(?i)Confirm\\b",
-                    "(?i)Exit\\b",
+                    "(?i)\\bConfirm\\b",
                     "決定",
                     "확인"
                 ],
@@ -761,7 +758,7 @@
                 "expected": [
                     "选择领队",
                     "選擇領隊",
-                    "(?i)Select\\s*Player\\b",
+                    "(?i)\\bSelect\\s*Player\\b",
                     "棋士選択",
                     "리더 선택"
                 ],
@@ -1019,7 +1016,7 @@
                 "expected": [
                     "对战结束",
                     "對戰結束",
-                    "(?i)Battle\\s*Complete\\b",
+                    "(?i)\\bBattle\\s*Complete\\b",
                     "ラウンド終了",
                     "대전 종료"
                 ],
@@ -1155,9 +1152,7 @@
                 "expected": [
                     "选择",
                     "選擇",
-                    "(?i)Activate\\b",
-                    "(?i)Select\\b",
-                    "解放",
+                    "(?i)\\bSelect\\b",
                     "選択",
                     "선택"
                 ]
@@ -1211,9 +1206,7 @@
                 "expected": [
                     "放弃",
                     "放棄",
-                    "(?i)Give\\s*Up\\b",
-                    "(?i)Quit\\b",
-                    "(?i)Skip\\b",
+                    "(?i)\\bGive\\s*Up\\b",
                     "やめる",
                     "포기"
                 ],
@@ -1244,8 +1237,7 @@
                 "expected": [
                     "确认",
                     "確認",
-                    "(?i)Confirm\\b",
-                    "(?i)Exit\\b",
+                    "(?i)\\bConfirm\\b",
                     "決定",
                     "확인"
                 ],
@@ -1271,9 +1263,7 @@
                 "expected": [
                     "选择",
                     "選擇",
-                    "(?i)Activate\\b",
-                    "(?i)Select\\b",
-                    "解放",
+                    "(?i)\\bSelect\\b",
                     "選択",
                     "선택"
                 ]
@@ -1685,7 +1675,7 @@
                 "expected": [
                     "棋子等级已满",
                     "棋子等級已滿",
-                    "(?i)Level\\s*Maxed\\b",
+                    "(?i)\\bLevel\\s*Maxed\\b",
                     "コマのレベルが最大です",
                     "기물 최고 레벨 달성"
                 ],

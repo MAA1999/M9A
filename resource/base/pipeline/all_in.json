@@ -103,11 +103,11 @@
                 // @i18n-src: ["活性","恢复"]
                 "expected": [
                     "活性",
-                    "(?i)Activity\\b",
+                    "(?i)\\bActivity\\b",
                     "활성",
                     "恢复",
                     "恢復",
-                    "(?i)Recovery\\b",
+                    "(?i)\\bRecovery\\b",
                     "回復",
                     "회복"
                 ]
@@ -164,12 +164,12 @@
                 "expected": [
                     "战斗",
                     "戰鬥",
-                    "(?i)Battle\\b",
+                    "(?i)\\bBattle\\b",
                     "バトル",
                     "전투",
                     "胜利",
                     "勝利",
-                    "(?i)Victory\\b",
+                    "(?i)\\bVictory\\b",
                     "승리"
                 ]
             }
@@ -222,12 +222,12 @@
                 "expected": [
                     "战斗",
                     "戰鬥",
-                    "(?i)Battle\\b",
+                    "(?i)\\bBattle\\b",
                     "バトル",
                     "전투",
                     "胜利",
                     "勝利",
-                    "(?i)Victory\\b",
+                    "(?i)\\bVictory\\b",
                     "승리"
                 ]
             }
@@ -579,11 +579,11 @@
                 // @i18n-src: ["活性","恢复"]
                 "expected": [
                     "活性",
-                    "(?i)Activity\\b",
+                    "(?i)\\bActivity\\b",
                     "활성",
                     "恢复",
                     "恢復",
-                    "(?i)Recovery\\b",
+                    "(?i)\\bRecovery\\b",
                     "回復",
                     "회복"
                 ]
@@ -657,12 +657,12 @@
                 "expected": [
                     "战斗",
                     "戰鬥",
-                    "(?i)Battle\\b",
+                    "(?i)\\bBattle\\b",
                     "バトル",
                     "전투",
                     "胜利",
                     "勝利",
-                    "(?i)Victory\\b",
+                    "(?i)\\bVictory\\b",
                     "승리"
                 ]
             }

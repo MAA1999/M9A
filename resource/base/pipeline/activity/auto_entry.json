@@ -20,7 +20,7 @@
                 "expected": [
                     "显影罐",
                     "顯影罐",
-                    "(?i)Penumbra\\s*Can\\b",
+                    "(?i)\\bPenumbra\\s*Can\\b",
                     "現像液缶",
                     "현상 탱크"
                 ]
@@ -151,12 +151,12 @@
                 "expected": [
                     "活动正篇",
                     "活動正篇",
-                    "(?i)Main\\s*Event\\b",
+                    "(?i)\\bMain\\s*Event\\b",
                     "イベント本編",
                     "이벤트 본편",
                     "主线正篇",
                     "主線正篇",
-                    "(?i)Main\\s*Story\\b",
+                    "(?i)\\bMain\\s*Story\\b",
                     "メインストーリー",
                     "메인 본편"
                 ]
@@ -191,12 +191,12 @@
                 "expected": [
                     "活动正篇",
                     "活動正篇",
-                    "(?i)Main\\s*Event\\b",
+                    "(?i)\\bMain\\s*Event\\b",
                     "イベント本編",
                     "이벤트 본편",
                     "主线正篇",
                     "主線正篇",
-                    "(?i)Main\\s*Story\\b",
+                    "(?i)\\bMain\\s*Story\\b",
                     "メインストーリー",
                     "메인 본편"
                 ]
@@ -231,12 +231,12 @@
                 "expected": [
                     "活动正篇",
                     "活動正篇",
-                    "(?i)Main\\s*Event\\b",
+                    "(?i)\\bMain\\s*Event\\b",
                     "イベント本編",
                     "이벤트 본편",
                     "主线正篇",
                     "主線正篇",
-                    "(?i)Main\\s*Story\\b",
+                    "(?i)\\bMain\\s*Story\\b",
                     "メインストーリー",
                     "메인 본편"
                 ]
@@ -378,7 +378,7 @@
                 // @i18n-src: ["映像"]
                 "expected": [
                     "映像",
-                    "(?i)Reflections\\b",
+                    "(?i)\\bReflections\\b",
                     "영상"
                 ]
             }
@@ -404,7 +404,7 @@
                 "expected": [
                     "入场",
                     "入場",
-                    "(?i)Enter\\b",
+                    "(?i)\\bEnter\\b",
                     "입장"
                 ]
             }
@@ -445,7 +445,7 @@
                     "步入",
                     "剧情",
                     "劇情",
-                    "(?i)Fixed\\b",
+                    "(?i)\\bFixed\\b",
                     "ストーリー",
                     "스토리"
                 ]
@@ -471,7 +471,7 @@
                 "expected": [
                     "入场",
                     "入場",
-                    "(?i)Enter\\b",
+                    "(?i)\\bEnter\\b",
                     "입장"
                 ]
             }

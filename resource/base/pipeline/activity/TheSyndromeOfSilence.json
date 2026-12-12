@@ -34,7 +34,7 @@
                 "expected": [
                     "无声综合征",
                     "無聲症候群",
-                    "(?i)The\\s*Syndrome\\s*of\\s*Silence\\b",
+                    "(?i)\\bThe\\s*Syndrome\\s*of\\s*Silence\\b",
                     "サイレンス症候群",
                     "침묵 증후군"
                 ]
@@ -149,7 +149,7 @@
                 "expected": [
                     "好旅伴详情",
                     "好旅伴詳情",
-                    "(?i)Keepsake\\s*Details\\b",
+                    "(?i)\\bKeepsake\\s*Details\\b",
                     "同行者の詳細",
                     "좋은 동반자 상세보기"
                 ],
@@ -196,7 +196,7 @@
                 // @i18n-src: ["添加"]
                 "expected": [
                     "添加",
-                    "(?i)Add\\b",
+                    "(?i)\\bAdd\\b",
                     "追加",
                     "추가"
                 ],
@@ -279,7 +279,7 @@
                 // @i18n-src: ["添加"]
                 "expected": [
                     "添加",
-                    "(?i)Add\\b",
+                    "(?i)\\bAdd\\b",
                     "追加",
                     "추가"
                 ],
@@ -336,8 +336,7 @@
                 "expected": [
                     "确认",
                     "確認",
-                    "(?i)Confirm\\b",
-                    "(?i)Exit\\b",
+                    "(?i)\\bConfirm\\b",
                     "決定",
                     "확인"
                 ],
@@ -436,7 +435,7 @@
                 "expected": [
                     "旅途所获",
                     "旅途所獲",
-                    "(?i)Collected\\s*Pieces\\b",
+                    "(?i)\\bCollected\\s*Pieces\\b",
                     "旅路の収穫",
                     "여정 수확"
                 ]
@@ -499,7 +498,7 @@
                 "expected": [
                     "评分结算",
                     "評分結算",
-                    "(?i)Results\\b",
+                    "(?i)\\bResults\\b",
                     "スコア獲得",
                     "평점 결산"
                 ],
@@ -589,8 +588,7 @@
                 "expected": [
                     "确认",
                     "確認",
-                    "(?i)Confirm\\b",
-                    "(?i)Exit\\b",
+                    "(?i)\\bConfirm\\b",
                     "決定",
                     "확인"
                 ],
@@ -626,8 +624,7 @@
                 "expected": [
                     "确认",
                     "確認",
-                    "(?i)Confirm\\b",
-                    "(?i)Exit\\b",
+                    "(?i)\\bConfirm\\b",
                     "決定",
                     "확인"
                 ],
@@ -656,8 +653,7 @@
                 "expected": [
                     "确认",
                     "確認",
-                    "(?i)Confirm\\b",
-                    "(?i)Exit\\b",
+                    "(?i)\\bConfirm\\b",
                     "決定",
                     "확인"
                 ],
@@ -718,7 +714,7 @@
                 "expected": [
                     "难度选择",
                     "難度選擇",
-                    "(?i)Select\\s*Difficulty\\b",
+                    "(?i)\\bSelect\\s*Difficulty\\b",
                     "難易度の選択",
                     "난이도 선택"
                 ],
@@ -760,7 +756,7 @@
                 "expected": [
                     "选择配器",
                     "選擇配器",
-                    "(?i)Select\\s*Instrument\\b",
+                    "(?i)\\bSelect\\s*Instrument\\b",
                     "楽器を選択",
                     "악기 선택"
                 ],
@@ -843,59 +839,55 @@
                 "expected": [
                     "蒙帕斯大街",
                     "蒙帕納斯大道",
-                    "(?i)Montparnasse\\s*Street\\b",
+                    "(?i)\\bMontparnasse\\s*Street\\b",
                     "モンパルナス通り",
                     "몽파르나스 거리",
                     "宴会厅",
                     "宴會廳",
-                    "(?i)Banquet\\s*Hall\\b",
+                    "(?i)\\bBanquet\\s*Hall\\b",
                     "宴会ホール",
                     "연회장",
                     "塞纳河畔",
                     "塞納河畔",
-                    "惠",
-                    "(?i)Kisuno\\b",
-                    "(?i)Seine\\s*Riverside\\b",
-                    "NODO4ME",
+                    "(?i)\\bSeine\\s*Riverside\\b",
                     "セーヌ川の岸辺",
-                    "백경",
                     "센 강",
                     "协和广场",
                     "協和廣場",
-                    "(?i)Place\\s*de\\s*la\\s*Concorde\\b",
+                    "(?i)\\bPlace\\s*de\\s*la\\s*Concorde\\b",
                     "コンコルド広場",
                     "콩코르드 광장",
                     "斗争之路",
                     "鬥爭之路",
-                    "(?i)Road\\s*of\\s*Strife\\b",
+                    "(?i)\\bRoad\\s*of\\s*Strife\\b",
                     "闘争の道",
                     "투쟁의 길",
                     "乔治的杂志社",
                     "喬治的雜誌社",
-                    "(?i)Magazine\\s*de\\s*Georges\\b",
+                    "(?i)\\bMagazine\\s*de\\s*Georges\\b",
                     "ジョージの雑誌社",
                     "조르주 잡지사",
                     "仪式之路",
                     "儀式之路",
-                    "(?i)Road\\s*of\\s*Ritual\\b",
+                    "(?i)\\bRoad\\s*of\\s*Ritual\\b",
                     "儀式の道",
                     "의식의 길",
                     "凯旋门前",
                     "凱旋門前",
-                    "(?i)Before\\s*the\\s*Arc\\s*de\\s*Triomphe\\b",
+                    "(?i)\\bBefore\\s*the\\s*Arc\\s*de\\s*Triomphe\\b",
                     "凱旋門の前",
                     "개선문 앞",
                     "拉斯帕伊大道",
-                    "(?i)Boulevard\\s*Raspail\\b",
+                    "(?i)\\bBoulevard\\s*Raspail\\b",
                     "ラスパイユ大通り",
                     "라스파이 대로",
                     "地下墓穴",
-                    "(?i)The\\s*Catacombs\\b",
+                    "(?i)\\bThe\\s*Catacombs\\b",
                     "カタコンブ・ド・パリ",
                     "카타콤",
                     "巴黎子午线",
                     "巴黎子午線",
-                    "(?i)Paris\\s*Meridian\\b",
+                    "(?i)\\bParis\\s*Meridian\\b",
                     "パリ子午線",
                     "파리 자오선"
                 ],
@@ -1071,7 +1063,7 @@
                 "expected": [
                     "获得造物",
                     "獲得造物",
-                    "(?i)Artefacts\\s*Obtained\\b",
+                    "(?i)\\bArtefacts\\s*Obtained\\b",
                     "造物獲得",
                     "획득 피조물"
                 ],
@@ -1103,7 +1095,7 @@
                 "expected": [
                     "造物选择",
                     "造物選擇",
-                    "(?i)Artefact\\s*Selection\\b",
+                    "(?i)\\bArtefact\\s*Selection\\b",
                     "造物選択",
                     "피조물 선택"
                 ],
@@ -1164,7 +1156,7 @@
                 // @i18n-src: ["失去造物"]
                 "expected": [
                     "失去造物",
-                    "(?i)Lose\\s*Artefact\\b",
+                    "(?i)\\bLose\\s*Artefact\\b",
                     "造物を失くす",
                     "피조물 잃기"
                 ],
@@ -1196,7 +1188,7 @@
                 "expected": [
                     "造物强化",
                     "造物強化",
-                    "(?i)Artefact\\s*Enhancement\\b",
+                    "(?i)\\bArtefact\\s*Enhancement\\b",
                     "피조물 강화"
                 ],
                 "only_rec": true
@@ -1247,7 +1239,7 @@
                                 "expected": [
                                     "获得共鸣器",
                                     "獲得共鳴器",
-                                    "(?i)Resonator\\s*Obtained\\b",
+                                    "(?i)\\bResonator\\s*Obtained\\b",
                                     "共鳴装置獲得",
                                     "공명기 획득"
                                 ],
@@ -1283,7 +1275,7 @@
                 "expected": [
                     "选择共鸣器",
                     "選擇共鳴器",
-                    "(?i)Select\\s*Resonator\\b",
+                    "(?i)\\bSelect\\s*Resonator\\b",
                     "共鳴装置を選択",
                     "공명기 선택"
                 ],
@@ -1327,15 +1319,12 @@
                 "expected": [
                     "确认",
                     "確認",
-                    "(?i)Confirm\\b",
-                    "(?i)Exit\\b",
+                    "(?i)\\bConfirm\\b",
                     "決定",
                     "확인",
                     "选择",
                     "選擇",
-                    "(?i)Activate\\b",
-                    "(?i)Select\\b",
-                    "解放",
+                    "(?i)\\bSelect\\b",
                     "選択",
                     "선택"
                 ]
@@ -1408,8 +1397,7 @@
                 // @i18n-src: ["前往"]
                 "expected": [
                     "前往",
-                    "(?i)Go\\b",
-                    "(?i)Tune\\s*In\\b",
+                    "(?i)\\bGo\\b",
                     "進む",
                     "이동"
                 ],
@@ -1444,8 +1432,7 @@
                 // @i18n-src: ["前往"]
                 "expected": [
                     "前往",
-                    "(?i)Go\\b",
-                    "(?i)Tune\\s*In\\b",
+                    "(?i)\\bGo\\b",
                     "進む",
                     "이동"
                 ],
@@ -1475,52 +1462,52 @@
                 "expected": [
                     "冲突",
                     "衝突",
-                    "(?i)Heated\\s*Confrontation\\b",
+                    "(?i)\\bHeated\\s*Confrontation\\b",
                     "충돌",
                     "险象环生",
                     "險象環生",
-                    "(?i)Perilous\\s*Encounter\\b",
+                    "(?i)\\bPerilous\\s*Encounter\\b",
                     "危機一髪",
                     "반복되는 위험",
                     "遭遇",
-                    "(?i)Skirmish\\b",
+                    "(?i)\\bSkirmish\\b",
                     "만남",
                     "途中偶遇",
-                    "(?i)Chance\\s*Meeting\\b",
+                    "(?i)\\bChance\\s*Meeting\\b",
                     "奇遇",
                     "도중의 우연한 만남",
                     "途中余兴",
                     "途中餘興",
-                    "(?i)Chance\\s*Collision\\b",
+                    "(?i)\\bChance\\s*Collision\\b",
                     "道中の余興",
                     "중도 여흥",
                     "恶战",
                     "惡戰",
-                    "(?i)Dreadful\\s*Clash\\b",
+                    "(?i)\\bDreadful\\s*Clash\\b",
                     "激戦",
                     "악전",
                     "休憩处",
                     "休憩處",
-                    "(?i)Rest\\s*Site\\b",
+                    "(?i)\\bRest\\s*Site\\b",
                     "憩いの場",
                     "휴식처",
                     "购物契机",
                     "購物契機",
-                    "(?i)Shopping\\s*Time\\b",
+                    "(?i)\\bShopping\\s*Time\\b",
                     "買い物の機会",
                     "구매의 계기",
                     "巧匠之手",
-                    "(?i)Craftsman\\s*'\\s*s\\s*Touch\\b",
+                    "(?i)\\bCraftsman\\s*'\\s*s\\s*Touch\\b",
                     "職人の手",
                     "장인의 손",
                     "必经之路",
                     "必經之路",
-                    "(?i)Preordained\\s*Path\\b",
+                    "(?i)\\bPreordained\\s*Path\\b",
                     "運命の通り道",
                     "반드시 거쳐야 하는 길",
                     "藏宝地",
                     "藏寶地",
-                    "(?i)Treasure\\s*Hunt\\b",
+                    "(?i)\\bTreasure\\s*Hunt\\b",
                     "宝の眠る地",
                     "보물창고"
                 ]
@@ -1547,8 +1534,7 @@
                 "expected": [
                     "继续",
                     "繼續",
-                    "(?i)Continue\\b",
-                    "(?i)Resume\\b",
+                    "(?i)\\bResume\\b",
                     "続ける",
                     "계속"
                 ],
@@ -1607,7 +1593,7 @@
                                 "expected": [
                                     "获得谐波",
                                     "獲得諧波",
-                                    "(?i)Harmonic\\s*Obtained\\b",
+                                    "(?i)\\bHarmonic\\s*Obtained\\b",
                                     "高調波獲得",
                                     "하모닉 획득"
                                 ],
@@ -1643,7 +1629,7 @@
                 "expected": [
                     "属性提升",
                     "屬性提升",
-                    "(?i)Stats\\s*Up\\b",
+                    "(?i)\\bStats\\s*Up\\b",
                     "ステータス上昇",
                     "속성 증가"
                 ],
@@ -1675,7 +1661,7 @@
                 "expected": [
                     "属性突破选择",
                     "屬性突破選擇",
-                    "(?i)Breakthrough\\s*Effects\\b",
+                    "(?i)\\bBreakthrough\\s*Effects\\b",
                     "特殊強化効果選択",
                     "속성 돌파 선택"
                 ],
@@ -1719,7 +1705,7 @@
                 "expected": [
                     "属性突破选择",
                     "屬性突破選擇",
-                    "(?i)Breakthrough\\s*Effects\\b",
+                    "(?i)\\bBreakthrough\\s*Effects\\b",
                     "特殊強化効果選択",
                     "속성 돌파 선택"
                 ],
@@ -1742,7 +1728,7 @@
                 "expected": [
                     "结束",
                     "結束",
-                    "(?i)End\\b",
+                    "(?i)\\bEnd\\b",
                     "終了",
                     "종료"
                 ],
@@ -1777,7 +1763,7 @@
                 "expected": [
                     "开始行动",
                     "開始行動",
-                    "(?i)Start\\b",
+                    "(?i)\\bStart\\b",
                     "行動開始",
                     "행동 시작"
                 ],
@@ -1840,9 +1826,7 @@
                 "expected": [
                     "战斗胜利",
                     "戰鬥勝利",
-                    "(?i)Battle\\s*Victory\\b",
-                    "(?i)VICTORY\\b",
-                    "VICTORY",
+                    "(?i)\\bBattle\\s*Victory\\b",
                     "バトル勝利",
                     "전투 승리"
                 ]
@@ -1885,9 +1869,7 @@
                 "expected": [
                     "战斗胜利",
                     "戰鬥勝利",
-                    "(?i)Battle\\s*Victory\\b",
-                    "(?i)VICTORY\\b",
-                    "VICTORY",
+                    "(?i)\\bBattle\\s*Victory\\b",
                     "バトル勝利",
                     "전투 승리"
                 ]
@@ -1917,7 +1899,7 @@
                 "expected": [
                     "战斗失败",
                     "戰鬥失敗",
-                    "(?i)DEFEAT\\b",
+                    "(?i)\\bDEFEAT\\b",
                     "FAILED",
                     "전투 패배"
                 ],
@@ -1976,7 +1958,7 @@
                                 "expected": [
                                     "谐波选择",
                                     "諧波選擇",
-                                    "(?i)Select\\s*Harmonic\\b",
+                                    "(?i)\\bSelect\\s*Harmonic\\b",
                                     "高調波を選択",
                                     "하모닉 선택"
                                 ],
@@ -2297,10 +2279,8 @@
                 // @i18n-src: ["跳过"]
                 "expected": [
                     "跳过",
-                    "SKIP",
                     "跳過",
-                    "(?i)SKIP\\b",
-                    "(?i)Skip\\b",
+                    "(?i)\\bSkip\\b",
                     "スキップ",
                     "건너뛰기"
                 ],
@@ -2355,9 +2335,7 @@
                 // @i18n-src: ["提升"]
                 "expected": [
                     "提升",
-                    "(?i)\\+",
-                    "(?i)Level\\s*Up\\b",
-                    "\\+",
+                    "(?i)\\bLevel\\s*Up\\b",
                     "Lv UP",
                     "증가"
                 ],
@@ -2394,12 +2372,12 @@
                 // @i18n-src: ["翌日清晨","翌日响午","翌日晚上"]
                 "expected": [
                     "翌日清晨",
-                    "(?i)Next\\s*Morning\\b",
+                    "(?i)\\bNext\\s*Morning\\b",
                     "翌日の早朝",
                     "다음 날, 새벽",
                     "翌日响午",
                     "翌日晚上",
-                    "(?i)Next\\s*Night\\b",
+                    "(?i)\\bNext\\s*Night\\b",
                     "翌日の夜",
                     "다음 날, 밤"
                 ],
@@ -2446,7 +2424,7 @@
                 "expected": [
                     "点击投掷",
                     "點擊投擲",
-                    "(?i)Tap\\s*to\\s*Roll\\b",
+                    "(?i)\\bTap\\s*to\\s*Roll\\b",
                     "タップして投げる",
                     "터치하여 던지기"
                 ],
@@ -2482,7 +2460,7 @@
                 // @i18n-src: ["成功率"]
                 "expected": [
                     "成功率",
-                    "(?i)Success\\s*Rate\\b",
+                    "(?i)\\bSuccess\\s*Rate\\b",
                     "성공률"
                 ],
                 "only_rec": true
@@ -2509,7 +2487,7 @@
                 // @i18n-src: ["成功"]
                 "expected": [
                     "成功",
-                    "(?i)Success\\b",
+                    "(?i)\\bSuccess\\b",
                     "성공"
                 ],
                 "only_rec": true
@@ -2540,9 +2518,7 @@
                 "expected": [
                     "放弃",
                     "放棄",
-                    "(?i)Give\\s*Up\\b",
-                    "(?i)Quit\\b",
-                    "(?i)Skip\\b",
+                    "(?i)\\bGive\\s*Up\\b",
                     "やめる",
                     "포기"
                 ],
@@ -2573,7 +2549,7 @@
                 "expected": [
                     "购物契机",
                     "購物契機",
-                    "(?i)Shopping\\s*Time\\b",
+                    "(?i)\\bShopping\\s*Time\\b",
                     "買い物の機会",
                     "구매의 계기"
                 ],
@@ -2636,19 +2612,12 @@
                 // @i18n-src: ["跳过","退出"]
                 "expected": [
                     "跳过",
-                    "SKIP",
                     "跳過",
-                    "(?i)SKIP\\b",
-                    "(?i)Skip\\b",
+                    "(?i)\\bSkip\\b",
                     "スキップ",
                     "건너뛰기",
                     "退出",
-                    "EXIT",
-                    "(?i)EXIT\\b",
-                    "(?i)Exit\\b",
-                    "(?i)Save\\s*&\\s*Exit\\b",
-                    "ログアウト",
-                    "一時退出",
+                    "(?i)\\bExit\\b",
                     "閉じる",
                     "나가기"
                 ],
@@ -2879,59 +2848,55 @@
                 "expected": [
                     "蒙帕斯大街",
                     "蒙帕納斯大道",
-                    "(?i)Montparnasse\\s*Street\\b",
+                    "(?i)\\bMontparnasse\\s*Street\\b",
                     "モンパルナス通り",
                     "몽파르나스 거리",
                     "宴会厅",
                     "宴會廳",
-                    "(?i)Banquet\\s*Hall\\b",
+                    "(?i)\\bBanquet\\s*Hall\\b",
                     "宴会ホール",
                     "연회장",
                     "塞纳河畔",
                     "塞納河畔",
-                    "惠",
-                    "(?i)Kisuno\\b",
-                    "(?i)Seine\\s*Riverside\\b",
-                    "NODO4ME",
+                    "(?i)\\bSeine\\s*Riverside\\b",
                     "セーヌ川の岸辺",
-                    "백경",
                     "센 강",
                     "协和广场",
                     "協和廣場",
-                    "(?i)Place\\s*de\\s*la\\s*Concorde\\b",
+                    "(?i)\\bPlace\\s*de\\s*la\\s*Concorde\\b",
                     "コンコルド広場",
                     "콩코르드 광장",
                     "斗争之路",
                     "鬥爭之路",
-                    "(?i)Road\\s*of\\s*Strife\\b",
+                    "(?i)\\bRoad\\s*of\\s*Strife\\b",
                     "闘争の道",
                     "투쟁의 길",
                     "乔治的杂志社",
                     "喬治的雜誌社",
-                    "(?i)Magazine\\s*de\\s*Georges\\b",
+                    "(?i)\\bMagazine\\s*de\\s*Georges\\b",
                     "ジョージの雑誌社",
                     "조르주 잡지사",
                     "仪式之路",
                     "儀式之路",
-                    "(?i)Road\\s*of\\s*Ritual\\b",
+                    "(?i)\\bRoad\\s*of\\s*Ritual\\b",
                     "儀式の道",
                     "의식의 길",
                     "凯旋门前",
                     "凱旋門前",
-                    "(?i)Before\\s*the\\s*Arc\\s*de\\s*Triomphe\\b",
+                    "(?i)\\bBefore\\s*the\\s*Arc\\s*de\\s*Triomphe\\b",
                     "凱旋門の前",
                     "개선문 앞",
                     "拉斯帕伊大道",
-                    "(?i)Boulevard\\s*Raspail\\b",
+                    "(?i)\\bBoulevard\\s*Raspail\\b",
                     "ラスパイユ大通り",
                     "라스파이 대로",
                     "地下墓穴",
-                    "(?i)The\\s*Catacombs\\b",
+                    "(?i)\\bThe\\s*Catacombs\\b",
                     "カタコンブ・ド・パリ",
                     "카타콤",
                     "巴黎子午线",
                     "巴黎子午線",
-                    "(?i)Paris\\s*Meridian\\b",
+                    "(?i)\\bParis\\s*Meridian\\b",
                     "パリ子午線",
                     "파리 자오선"
                 ],
@@ -3056,7 +3021,7 @@
                 // @i18n-src: ["已售出"]
                 "expected": [
                     "已售出",
-                    "(?i)Sold\\b",
+                    "(?i)\\bSold\\b",
                     "売切れ",
                     "매진"
                 ],

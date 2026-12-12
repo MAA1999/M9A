@@ -73,12 +73,12 @@
                 "expected": [
                     "战斗",
                     "戰鬥",
-                    "(?i)Battle\\b",
+                    "(?i)\\bBattle\\b",
                     "バトル",
                     "전투",
                     "胜利",
                     "勝利",
-                    "(?i)Victory\\b",
+                    "(?i)\\bVictory\\b",
                     "승리"
                 ]
             }
@@ -120,7 +120,7 @@
                 "expected": [
                     "仓库",
                     "倉庫",
-                    "(?i)Warehouse\\b",
+                    "(?i)\\bWarehouse\\b",
                     "창고"
                 ],
                 "only_rec": true
@@ -155,7 +155,7 @@
                 // @i18n-src: ["消耗品"]
                 "expected": [
                     "消耗品",
-                    "(?i)Consumables\\b",
+                    "(?i)\\bConsumables\\b",
                     "소모품"
                 ]
             }
@@ -222,7 +222,7 @@
                 "expected": [
                     "仓库",
                     "倉庫",
-                    "(?i)Warehouse\\b",
+                    "(?i)\\bWarehouse\\b",
                     "창고"
                 ],
                 "only_rec": true

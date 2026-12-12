@@ -67,17 +67,17 @@
                 "expected": [
                     "碎片叙事",
                     "碎片敘事",
-                    "(?i)Fragment\\s*Shop\\b",
+                    "(?i)\\bFragment\\s*Shop\\b",
                     "断片叙事",
                     "조각 상점",
                     "荒原构想",
                     "荒原構想",
-                    "(?i)Wilderness\\s*Shop\\b",
+                    "(?i)\\bWilderness\\s*Shop\\b",
                     "ウィルダネス構想",
                     "황무지 상점",
                     "取自雨声",
                     "取自雨聲",
-                    "(?i)Echoes\\s*of\\s*Rain\\b",
+                    "(?i)\\bEchoes\\s*of\\s*Rain\\b",
                     "雨音の響き",
                     "빗소리로부터"
                 ]
@@ -131,7 +131,7 @@
                 "expected": [
                     "吼声推荐",
                     "吼聲推薦",
-                    "(?i)Arcanists\\s*'\\s*Favorite\\b",
+                    "(?i)\\bArcanists\\s*'\\s*Favorite\\b",
                     "店長のおすすめ",
                     "포효 추천"
                 ],
@@ -169,7 +169,7 @@
                 "expected": [
                     "免费",
                     "免費",
-                    "(?i)Free\\b",
+                    "(?i)\\bFree\\b",
                     "無料",
                     "무료"
                 ]
@@ -214,7 +214,7 @@
                 "expected": [
                     "免费",
                     "免費",
-                    "(?i)Free\\b",
+                    "(?i)\\bFree\\b",
                     "無料",
                     "무료"
                 ]
@@ -257,8 +257,7 @@
                 "expected": [
                     "购买",
                     "購買",
-                    "(?i)Buy\\b",
-                    "(?i)Purchase\\b",
+                    "(?i)\\bBuy\\b",
                     "購入",
                     "구매"
                 ],
@@ -292,7 +291,7 @@
                 "expected": [
                     "柜员机",
                     "櫃員機",
-                    "(?i)The\\s*Teller\\s*Machine\\b",
+                    "(?i)\\bThe\\s*Teller\\s*Machine\\b",
                     "受付マシン",
                     "ATM"
                 ]
@@ -339,7 +338,7 @@
                 "expected": [
                     "低阶柜台",
                     "低階櫃檯",
-                    "(?i)Bass\\s*Counter\\b",
+                    "(?i)\\bBass\\s*Counter\\b",
                     "低音カウンター",
                     "저음 카운터"
                 ]
@@ -423,14 +422,10 @@
                 // @i18n-src: ["独一律"]
                 "expected": [
                     "独一律",
-                    "可悲台服，在花錢我是狗",
                     "獨一律",
-                    "(?i)Alcr3mist\\b",
-                    "(?i)Unilog\\b",
-                    "JUN",
+                    "(?i)\\bUnilog\\b",
                     "モノロー",
-                    "모노로그",
-                    "원조할매김밥"
+                    "모노로그"
                 ]
             }
         },
@@ -484,8 +479,7 @@
                 "expected": [
                     "购买",
                     "購買",
-                    "(?i)Buy\\b",
-                    "(?i)Purchase\\b",
+                    "(?i)\\bBuy\\b",
                     "購入",
                     "구매"
                 ],
@@ -566,7 +560,7 @@
                 "expected": [
                     "迷途鉴定",
                     "迷途鑒定",
-                    "(?i)Pawnshop\\b",
+                    "(?i)\\bPawnshop\\b",
                     "ボイスショップ",
                     "보이스 상점"
                 ]
@@ -613,7 +607,7 @@
                 "expected": [
                     "低阶柜台",
                     "低階櫃檯",
-                    "(?i)Bass\\s*Counter\\b",
+                    "(?i)\\bBass\\s*Counter\\b",
                     "低音カウンター",
                     "저음 카운터"
                 ]
@@ -739,8 +733,7 @@
                 "expected": [
                     "购买",
                     "購買",
-                    "(?i)Buy\\b",
-                    "(?i)Purchase\\b",
+                    "(?i)\\bBuy\\b",
                     "購入",
                     "구매"
                 ],
@@ -815,7 +808,7 @@
                 "expected": [
                     "低阶柜台",
                     "低階櫃檯",
-                    "(?i)Bass\\s*Counter\\b",
+                    "(?i)\\bBass\\s*Counter\\b",
                     "低音カウンター",
                     "저음 카운터"
                 ]
@@ -932,8 +925,7 @@
                 "expected": [
                     "购买",
                     "購買",
-                    "(?i)Buy\\b",
-                    "(?i)Purchase\\b",
+                    "(?i)\\bBuy\\b",
                     "購入",
                     "구매"
                 ],
@@ -1008,7 +1000,7 @@
                 "expected": [
                     "心相观测",
                     "心相觀測",
-                    "(?i)Psychube\\s*Shop\\b",
+                    "(?i)\\bPsychube\\s*Shop\\b",
                     "心相観測",
                     "의지 관측"
                 ],
@@ -1093,7 +1085,7 @@
                 // @i18n-src: ["饕餮"]
                 "expected": [
                     "饕餮",
-                    "(?i)Gluttony\\b",
+                    "(?i)\\bGluttony\\b",
                     "グラトニー",
                     "도철"
                 ],
@@ -1150,8 +1142,7 @@
                 "expected": [
                     "购买",
                     "購買",
-                    "(?i)Buy\\b",
-                    "(?i)Purchase\\b",
+                    "(?i)\\bBuy\\b",
                     "購入",
                     "구매"
                 ],
@@ -1218,7 +1209,7 @@
                 "expected": [
                     "碎片叙事",
                     "碎片敘事",
-                    "(?i)Fragment\\s*Shop\\b",
+                    "(?i)\\bFragment\\s*Shop\\b",
                     "断片叙事",
                     "조각 상점",
                     "叙事"
@@ -1269,7 +1260,7 @@
                 "expected": [
                     "心相观测",
                     "心相觀測",
-                    "(?i)Psychube\\s*Shop\\b",
+                    "(?i)\\bPsychube\\s*Shop\\b",
                     "心相観測",
                     "의지 관측"
                 ],
@@ -1379,7 +1370,7 @@
                 "expected": [
                     "微频偏振",
                     "微頻偏振",
-                    "(?i)LF\\s*Polarization\\b",
+                    "(?i)\\bLF\\s*Polarization\\b",
                     "LFポラライゼイション",
                     "마이크로 편광"
                 ]
@@ -1407,7 +1398,7 @@
                 // @i18n-src: ["售罄","SOLD OUT"]
                 "expected": [
                     "售罄",
-                    "(?i)Sold\\s*Out\\b",
+                    "(?i)\\bSold\\s*Out\\b",
                     "売り切れ",
                     "매진",
                     "SOLD OUT"
@@ -1505,7 +1496,7 @@
                 "expected": [
                     "微频偏振",
                     "微頻偏振",
-                    "(?i)LF\\s*Polarization\\b",
+                    "(?i)\\bLF\\s*Polarization\\b",
                     "LFポラライゼイション",
                     "마이크로 편광"
                 ]
@@ -1556,8 +1547,7 @@
                 "expected": [
                     "购买",
                     "購買",
-                    "(?i)Buy\\b",
-                    "(?i)Purchase\\b",
+                    "(?i)\\bBuy\\b",
                     "購入",
                     "구매"
                 ],
@@ -1691,7 +1681,7 @@
                 "expected": [
                     "启寤Ⅰ",
                     "啟寤Ⅰ",
-                    "(?i)Enlighten\\s*I\\b",
+                    "(?i)\\bEnlighten\\s*I\\b",
                     "インスパイアⅠ",
                     "계몽Ⅰ"
                 ],
@@ -1729,7 +1719,7 @@
                 // @i18n-src: ["售罄","SOLD OUT"]
                 "expected": [
                     "售罄",
-                    "(?i)Sold\\s*Out\\b",
+                    "(?i)\\bSold\\s*Out\\b",
                     "売り切れ",
                     "매진",
                     "SOLD OUT"
@@ -1827,7 +1817,7 @@
                 "expected": [
                     "启寤Ⅰ",
                     "啟寤Ⅰ",
-                    "(?i)Enlighten\\s*I\\b",
+                    "(?i)\\bEnlighten\\s*I\\b",
                     "インスパイアⅠ",
                     "계몽Ⅰ"
                 ],
@@ -1888,8 +1878,7 @@
                 "expected": [
                     "购买",
                     "購買",
-                    "(?i)Buy\\b",
-                    "(?i)Purchase\\b",
+                    "(?i)\\bBuy\\b",
                     "購入",
                     "구매"
                 ],
@@ -2023,7 +2012,7 @@
                 "expected": [
                     "启寤Ⅱ",
                     "啟寤Ⅱ",
-                    "(?i)Enlighten\\s*II\\b",
+                    "(?i)\\bEnlighten\\s*II\\b",
                     "インスパイアⅡ",
                     "계몽Ⅱ"
                 ],
@@ -2061,7 +2050,7 @@
                 // @i18n-src: ["售罄","SOLD OUT"]
                 "expected": [
                     "售罄",
-                    "(?i)Sold\\s*Out\\b",
+                    "(?i)\\bSold\\s*Out\\b",
                     "売り切れ",
                     "매진",
                     "SOLD OUT"
@@ -2159,7 +2148,7 @@
                 "expected": [
                     "启寤Ⅱ",
                     "啟寤Ⅱ",
-                    "(?i)Enlighten\\s*II\\b",
+                    "(?i)\\bEnlighten\\s*II\\b",
                     "インスパイアⅡ",
                     "계몽Ⅱ"
                 ],
@@ -2220,8 +2209,7 @@
                 "expected": [
                     "购买",
                     "購買",
-                    "(?i)Buy\\b",
-                    "(?i)Purchase\\b",
+                    "(?i)\\bBuy\\b",
                     "購入",
                     "구매"
                 ],
@@ -2357,7 +2345,7 @@
                 "expected": [
                     "梦境记述",
                     "夢境記述",
-                    "(?i)Oneiric\\s*Shop\\b",
+                    "(?i)\\bOneiric\\s*Shop\\b",
                     "夢の記述",
                     "꿈의 기록"
                 ],
@@ -2443,7 +2431,7 @@
                 "expected": [
                     "共鸣晶匣",
                     "共鳴晶匣",
-                    "(?i)Crystal\\s*Casket\\b",
+                    "(?i)\\bCrystal\\s*Casket\\b",
                     "共鳴結晶ボックス",
                     "공명의 상자"
                 ],
@@ -2478,8 +2466,7 @@
                 "expected": [
                     "购买",
                     "購買",
-                    "(?i)Buy\\b",
-                    "(?i)Purchase\\b",
+                    "(?i)\\bBuy\\b",
                     "購入",
                     "구매"
                 ],
@@ -2554,7 +2541,7 @@
                 "expected": [
                     "梦境记述",
                     "夢境記述",
-                    "(?i)Oneiric\\s*Shop\\b",
+                    "(?i)\\bOneiric\\s*Shop\\b",
                     "夢の記述",
                     "꿈의 기록"
                 ],
@@ -2672,8 +2659,7 @@
                 "expected": [
                     "购买",
                     "購買",
-                    "(?i)Buy\\b",
-                    "(?i)Purchase\\b",
+                    "(?i)\\bBuy\\b",
                     "購入",
                     "구매"
                 ],
@@ -2748,7 +2734,7 @@
                 "expected": [
                     "梦境记述",
                     "夢境記述",
-                    "(?i)Oneiric\\s*Shop\\b",
+                    "(?i)\\bOneiric\\s*Shop\\b",
                     "夢の記述",
                     "꿈의 기록"
                 ],
@@ -2866,8 +2852,7 @@
                 "expected": [
                     "购买",
                     "購買",
-                    "(?i)Buy\\b",
-                    "(?i)Purchase\\b",
+                    "(?i)\\bBuy\\b",
                     "購入",
                     "구매"
                 ],
@@ -2942,7 +2927,7 @@
                 "expected": [
                     "梦境记述",
                     "夢境記述",
-                    "(?i)Oneiric\\s*Shop\\b",
+                    "(?i)\\bOneiric\\s*Shop\\b",
                     "夢の記述",
                     "꿈의 기록"
                 ],
@@ -3060,8 +3045,7 @@
                 "expected": [
                     "购买",
                     "購買",
-                    "(?i)Buy\\b",
-                    "(?i)Purchase\\b",
+                    "(?i)\\bBuy\\b",
                     "購入",
                     "구매"
                 ],

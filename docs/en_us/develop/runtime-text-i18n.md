@@ -86,7 +86,7 @@ Day-to-day maintenance is therefore self-contained for regular contributors: edi
 - When a specific node's context needs a narrower translation, override the whole row per node name in `node_overrides` (a single row or an array of rows); it takes priority over `texts`. The `8bitLevelEntry` entry above only demonstrates the format — `node_overrides` is empty in the repository today, since the global 「进入」 row already covers that case;
 - English is stored as **plain text**; converting it to the `(?i)` case-insensitive, `\s*`-relaxed-spacing regex happens uniformly at expansion time inside the tool; every mapping value is regex-escaped before being written into `expected` (MaaFW validates and matches `expected` items as regexes);
 - `untranslatable` explicitly registers text that deliberately stays monolingual: regex fragments (`^挂载$`), truncated single characters (「售」) and the like, where a full-sentence lookup is impossible; the check does not require them to be expandable;
-- `excluded_keys` excludes whole language-table keys from candidate lookup: the official text table occasionally carries dev-leftover rows (measured example `language_90011687`, where the Simplified Chinese 「未解锁」 maps to `uuuuer` / `iagoMBZ` and friends in the other languages), whose values would otherwise pollute the candidates. The sync tool filters these keys when building the reverse index and drops their historical values during merge — hand-deleting candidates from `texts` does not survive the next sync; exclusion must be registered here;
+- `excluded_keys` excludes whole language-table keys from candidate lookup: the official text table occasionally carries dev-leftover rows (measured example `language_90011687`, where the Simplified Chinese 「未解锁」 maps to `uuuuer` / `iagoMBZ` and friends in the other languages), whose values would otherwise pollute the candidates. The sync tool filters these keys when building the reverse index and drops their historical values during merge — hand-deleting candidates from `texts` does not survive the next sync; exclusion must be registered here. The official table also carries an entire `language_9*` UGC/player-content range (player names / signatures); `m9a-sync` skips that range by default, and the keys colliding with our vocabulary are registered here in bulk;
 - Fixing a translation in any language is a normal PR against this file — no special workflow involved.
 
 ## The sync tool
@@ -107,7 +107,8 @@ node tools/i18n/sync-ocr.mjs --check    # dry-run validation, wired into pnpm ch
 - `expected` is resolved as `recognition.param.expected` → `recognition.expected` → node-level `expected`; both a single string and a string array are accepted, and the write-back is always an array;
 - The five languages are expanded from the mapping; identical texts across languages are de-duplicated and missing languages are skipped;
 - The write-back keeps a `// @i18n-src: ["original", ...]` comment above the array to pin down the author's intent: re-runs rebuild from that comment, so stale expansion products never accumulate after mapping changes;
-- Author-written non-mapping items (regexes, numbers, etc.) are preserved verbatim in the array.
+- Author-written non-mapping items (regexes, numbers, etc.) are preserved verbatim in the array;
+- When a `tasks/**` `pipeline_override` overrides OCR `expected`, expand the mapping source strings into the full multi-language array directly (task files are strict JSON and cannot carry `@i18n-src`); `check:ocr` validates that the coverage is complete.
 
 ### ROI widening
 
