@@ -1,0 +1,216 @@
+{
+    "2.6": {
+        "version_name": "疯癫与文明",
+        "start_time": 1740621600000,
+        "end_time": 1744232399000,
+        "combat": {
+            "start_time": 1740621600000,
+            "end_time": 1743973199000
+        },
+        "anecdote": {
+            "start_time": 1741208400000,
+            "end_time": 1742417999000
+        }
+    },
+    "2.7": {
+        "version_name": "1987宇宙组曲",
+        "start_time": 1744250400000,
+        "end_time": 1747256399000,
+        "combat": {
+            "start_time": 1744250400000,
+            "end_time": 1746997199000
+        },
+        "anecdote": {
+            "start_time": 1744664400000,
+            "end_time": 1745873999000
+        },
+        "re-release": {
+            "start_time": 1746046800000,
+            "end_time": 1746910799000
+        }
+    },
+    "2.8": {
+        "version_name": "复乐园",
+        "start_time": 1747274400000,
+        "end_time": 1751144399000,
+        "combat": {
+            "start_time": 1747274400000,
+            "end_time": 1750885199000
+        },
+        "anecdote": {
+            "start_time": 1747688400000,
+            "end_time": 1748897999000
+        }
+    },
+    "3.0": {
+        "version_name": "行于漫漫长路上",
+        "start_time": 1750903200000,
+        "end_time": 1754513999000,
+        "combat": {
+            "start_time": 1750903200000,
+            "end_time": 1754254799000
+        },
+        "anecdote": {
+            "start_time": 1751490000000,
+            "end_time": 1752699599000
+        },
+        "re-release": {
+            "start_time": 1753390800000,
+            "end_time": 1754254799000
+        }
+    },
+    "sp01": {
+        "version_name": "翡冷翠之春",
+        "start_time": 1754532000000,
+        "end_time": 1758229199000,
+        "combat": {
+            "start_time": 1754532000000,
+            "end_time": 1757883599000
+        },
+        "re-release": {
+            "start_time": 1757106000000,
+            "end_time": 1757969999000
+        }
+    },
+    "3.1": {
+        "version_name": "长夜鸣笛",
+        "start_time": 1758247200000,
+        "end_time": 1761857999000,
+        "combat": {
+            "start_time": 1758247200000,
+            "end_time": 1761598799000
+        },
+        "anecdote": {
+            "start_time": 1758747600000,
+            "end_time": 1759957199000
+        },
+        "re-release": {
+            "start_time": 1760648400000,
+            "end_time": 1761512399000
+        }
+    },
+    "3.2": {
+        "version_name": "迁流的盛宴",
+        "start_time": 1761789600000,
+        "end_time": 1765659599000,
+        "combat": {
+            "start_time": 1761789600000,
+            "end_time": 1765400399000
+        }
+    },
+    "3.3": {
+        "version_name": "远征记",
+        "start_time": 1765418400000,
+        "end_time": 1769029199000,
+        "combat": {
+            "start_time": 1765418400000,
+            "end_time": 1768769999000
+        }
+    },
+    "3.4": {
+        "version_name": "不老春",
+        "start_time": 1768874400000,
+        "end_time": 1772657999000,
+        "combat": {
+            "start_time": 1768874400000,
+            "end_time": 1772398799000
+        },
+        "re-release": {
+            "start_time": 1771534800000,
+            "end_time": 1772398799000
+        }
+    },
+    "3.5": {
+        "version_name": "《绿松石蛇俱乐部》",
+        "start_time": 1772676000000,
+        "end_time": 1775681999000,
+        "combat": {
+            "start_time": 1772676000000,
+            "end_time": 1775422799000
+        },
+        "re-release": {
+            "start_time": 1774558800000,
+            "end_time": 1775422799000
+        }
+    },
+    "3.6": {
+        "version_name": "人们向何处去",
+        "start_time": 1775700000000,
+        "end_time": 1777496399000,
+        "combat": {
+            "start_time": 1775700000000,
+            "end_time": 1777237199000
+        }
+    },
+    "3.7": {
+        "version_name": "他者的悲哀",
+        "start_time": 1777514400000,
+        "end_time": 1781384399000,
+        "combat": {
+            "start_time": 1777514400000,
+            "end_time": 1781125199000
+        }
+    },
+    "3.8": {
+        "version_name": "世纪末尺度",
+        "start_time": 1781143200000,
+        "end_time": 1784753999000,
+        "combat": {
+            "start_time": 1781143200000,
+            "end_time": 1784494799000
+        },
+        "re-release": {
+            "start_time": 1783630800000,
+            "end_time": 1784494799000
+        }
+    },
+    "sp02": {
+        "version_name": "原子之心",
+        "start_time": 1784772000000,
+        "end_time": 1786741199000,
+        "combat": {
+            "start_time": 1784772000000,
+            "end_time": 1786481999000
+        }
+    },
+    "3.9": {
+        "version_name": "重燃！流金之海",
+        "start_time": 1786586400000,
+        "end_time": 1790197199000,
+        "combat": {
+            "start_time": 1786586400000,
+            "end_time": 1789937999000
+        },
+        "re-release": {
+            "start_time": 1789074000000,
+            "end_time": 1789851599000
+        }
+    },
+    "4.0": {
+        "version_name": "应门者",
+        "start_time": 1790215200000,
+        "end_time": 1794085199000,
+        "combat": {
+            "start_time": 1790215200000,
+            "end_time": 1793825999000
+        }
+    },
+    "4.1": {
+        "version_name": "亚特兰蒂斯谋杀案",
+        "start_time": 1793844000000,
+        "end_time": 1796849999000,
+        "combat": {
+            "start_time": 1793844000000,
+            "end_time": 1796590799000
+        }
+    },
+    "4.2": {
+        "version_name": "荒野或仙境",
+        "start_time": 1796868000000,
+        "end_time": 1800478799000,
+        "combat": {
+            "start_time": 1796868000000,
+            "end_time": 1800219599000
+        }
+    }
+}

@@ -1,0 +1,229 @@
+{
+    "2.6": {
+        "version_name": "狂気と非理性",
+        "start_time": 1748480400000,
+        "end_time": 1751486399000,
+        "combat": {
+            "start_time": 1748480400000,
+            "end_time": 1751227199000
+        },
+        "anecdote": {
+            "start_time": 1749067200000,
+            "end_time": 1750276799000
+        },
+        "re-release": {
+            "start_time": 1750363200000,
+            "end_time": 1751227199000
+        }
+    },
+    "2.7": {
+        "version_name": "1987宇宙組曲",
+        "start_time": 1751504400000,
+        "end_time": 1754510399000,
+        "combat": {
+            "start_time": 1751504400000,
+            "end_time": 1754251199000
+        },
+        "anecdote": {
+            "start_time": 1751918400000,
+            "end_time": 1753127999000
+        },
+        "re-release": {
+            "start_time": 1753387200000,
+            "end_time": 1754251199000
+        }
+    },
+    "2.8": {
+        "version_name": "复乐园",
+        "start_time": 1758243600000,
+        "end_time": 1761508799000,
+        "combat": {
+            "start_time": 1758243600000,
+            "end_time": 1761508799000
+        },
+        "anecdote": {
+            "start_time": 1758657600000,
+            "end_time": 1759867199000
+        }
+    },
+    "3.0": {
+        "version_name": "果てなき道を進みて",
+        "start_time": 1761786000000,
+        "end_time": 1765396799000,
+        "combat": {
+            "start_time": 1761786000000,
+            "end_time": 1765137599000
+        },
+        "anecdote": {
+            "start_time": 1762372800000,
+            "end_time": 1763582399000
+        },
+        "re-release": {
+            "start_time": 1764273600000,
+            "end_time": 1765137599000,
+            "content": "3.0@os"
+        }
+    },
+    "sp01": {
+        "version_name": "翡冷翠之春",
+        "start_time": 1754528400000,
+        "end_time": 1758225599000,
+        "combat": {
+            "start_time": 1754528400000,
+            "end_time": 1757879999000
+        }
+    },
+    "3.1": {
+        "version_name": "長き夜に汽笛は鳴る",
+        "start_time": 1765414800000,
+        "end_time": 1769025599000,
+        "combat": {
+            "start_time": 1765414800000,
+            "end_time": 1768766399000
+        },
+        "re-release": {
+            "start_time": 1767902400000,
+            "end_time": 1768766399000
+        }
+    },
+    "3.2": {
+        "version_name": "うつろう饗宴",
+        "start_time": 1768870800000,
+        "end_time": 1772654399000,
+        "combat": {
+            "start_time": 1768870800000,
+            "end_time": 1772395199000
+        }
+    },
+    "3.3": {
+        "version_name": "遠征譚",
+        "start_time": 1772672400000,
+        "end_time": 1776283199000,
+        "combat": {
+            "start_time": 1772672400000,
+            "end_time": 1776023999000
+        }
+    },
+    "3.4": {
+        "version_name": "春不老",
+        "start_time": 1776301200000,
+        "end_time": 1779911999000,
+        "combat": {
+            "start_time": 1776301200000,
+            "end_time": 1779652799000,
+            "content": "3.4@os"
+        },
+        "re-release": {
+            "start_time": 1778788800000,
+            "end_time": 1779652799000,
+            "content": "3.4@os"
+        }
+    },
+    "3.5": {
+        "version_name": "シウコアトル・クラブ",
+        "start_time": 1779930000000,
+        "end_time": 1782935999000,
+        "combat": {
+            "start_time": 1779930000000,
+            "end_time": 1782676799000,
+            "content": "3.5@os"
+        },
+        "re-release": {
+            "start_time": 1781812800000,
+            "end_time": 1782676799000
+        }
+    },
+    "3.6": {
+        "version_name": "3.6",
+        "start_time": 1782954000000,
+        "end_time": 1784923199000,
+        "combat": {
+            "start_time": 1782954000000,
+            "end_time": 1784663999000
+        }
+    },
+    "3.7": {
+        "version_name": "他者の哀しみ",
+        "start_time": 1786582800000,
+        "end_time": 1790452799000,
+        "combat": {
+            "start_time": 1786582800000,
+            "end_time": 1790193599000
+        }
+    },
+    "3.8": {
+        "version_name": "世紀末スケール",
+        "start_time": 1790211600000,
+        "end_time": 1793823199000,
+        "combat": {
+            "start_time": 1790211600000,
+            "end_time": 1793563199000
+        },
+        "re-release": {
+            "start_time": 1792699200000,
+            "end_time": 1793563199000
+        }
+    },
+    "sp02": {
+        "version_name": "アトミックハート",
+        "start_time": 1784772000000,
+        "end_time": 1786741199000,
+        "combat": {
+            "start_time": 1784772000000,
+            "end_time": 1786481999000
+        }
+    },
+    "3.9": {
+        "version_name": "再燃！流金の海にて",
+        "start_time": 1793840400000,
+        "end_time": 1797451199000,
+        "combat": {
+            "start_time": 1793840400000,
+            "end_time": 1797191999000
+        },
+        "re-release": {
+            "start_time": 1796328000000,
+            "end_time": 1797191999000,
+            "content": "3.9@os"
+        }
+    },
+    "4.0": {
+        "version_name": "門番は何者か？",
+        "start_time": 1797469200000,
+        "end_time": 1801079999000,
+        "combat": {
+            "start_time": 1797469200000,
+            "end_time": 1800820799000
+        }
+    },
+    "2.4": {
+        "version_name": "地球最後の夜",
+        "start_time": 1743037200000,
+        "end_time": 1745611199000,
+        "combat": {
+            "start_time": 1743037200000,
+            "end_time": 1745351999000
+        },
+        "anecdote": {
+            "start_time": 1743451200000,
+            "end_time": 1744660799000
+        }
+    },
+    "2.5": {
+        "version_name": "チャイナタウン秘話",
+        "start_time": 1745456400000,
+        "end_time": 1748203199000,
+        "combat": {
+            "start_time": 1745456400000,
+            "end_time": 1748203199000
+        },
+        "anecdote": {
+            "start_time": 1746475200000,
+            "end_time": 1747684799000
+        },
+        "re-release": {
+            "start_time": 1747339200000,
+            "end_time": 1748203199000
+        }
+    }
+}
