@@ -347,15 +347,43 @@
                                     815,
                                     234
                                 ],
-                                "expected": "[0-1][0-9]"
+                                "expected": "[0-1][0-9]|20"
                             }
                         }
                     }
                 }
             },
             "re-release": {
+                "name": "1987宇宙组曲",
+                "alias": "1987宇宙",
                 "start_time": 1781816400000,
-                "end_time": 1782680399000
+                "end_time": 1782680399000,
+                "override": {
+                    "ActivityLeftList": {
+                        "recognition": {
+                            "param": {
+                                "roi": [
+                                    299,
+                                    593,
+                                    663,
+                                    125
+                                ]
+                            }
+                        }
+                    },
+                    "ActivityCombatStageNum": {
+                        "recognition": {
+                            "param": {
+                                "roi": [
+                                    377,
+                                    552,
+                                    34,
+                                    31
+                                ]
+                            }
+                        }
+                    }
+                }
             }
         }
     },
@@ -651,7 +679,108 @@
             },
             "re-release": {
                 "start_time": 1792702800000,
-                "end_time": 1793566799000
+                "end_time": 1793566799000,
+                "name": "长夜鸣笛",
+                "alias": "长夜鸣笛",
+                "override": {
+                    "ActivityMainChapter": {
+                        "recognition": {
+                            "type": "OCR",
+                            "param": {
+                                "expected": [
+                                    "欢迎",
+                                    "乘车"
+                                ]
+                            }
+                        }
+                    },
+                    "FlagInActivityStage": {
+                        "recognition": {
+                            "param": {
+                                "roi": [
+                                    1073,
+                                    582,
+                                    167,
+                                    64
+                                ]
+                            }
+                        }
+                    },
+                    "ActivityClickCurStage": {
+                        "action": {
+                            "param": {
+                                "target": [
+                                    56,
+                                    560,
+                                    36,
+                                    27
+                                ]
+                            }
+                        }
+                    },
+                    "ActivityClickPreStage": {
+                        "action": {
+                            "param": {
+                                "target": [
+                                    63,
+                                    570,
+                                    47,
+                                    36
+                                ]
+                            }
+                        }
+                    },
+                    "ActivityCombatStageNum": {
+                        "recognition": {
+                            "param": {
+                                "roi": [
+                                    957,
+                                    59,
+                                    136,
+                                    69
+                                ]
+                            }
+                        }
+                    },
+                    "ActivityCombatStageCost": {
+                        "recognition": {
+                            "param": {
+                                "roi": [
+                                    900,
+                                    588,
+                                    103,
+                                    55
+                                ]
+                            }
+                        }
+                    },
+                    "ActivityTargetLevel": {
+                        "attach": {
+                            "clicks": [
+                                [
+                                    937,
+                                    235
+                                ],
+                                [
+                                    1181,
+                                    238
+                                ]
+                            ]
+                        }
+                    },
+                    "ActivityTargetLevelRec": {
+                        "recognition": {
+                            "param": {
+                                "roi": [
+                                    1024,
+                                    224,
+                                    78,
+                                    38
+                                ]
+                            }
+                        }
+                    }
+                }
             }
         }
     },
@@ -667,7 +796,9 @@
             },
             "re-release": {
                 "start_time": 1796331600000,
-                "end_time": 1797195599000
+                "end_time": 1797195599000,
+                "name": "迁流的盛宴",
+                "alias": "迁流的盛宴"
             }
         }
     },
