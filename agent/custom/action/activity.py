@@ -16,19 +16,37 @@ from utils.runtime_paths import get_runtime_paths
 # 缺字段应表现为"该活动不可用"，而不是抛异常带崩整条流程。
 # 复刻流程曾在数据缺少 name 字段时抛 KeyError，而 MaaFW 的 ctypes 回调不会把
 # Python 异常当作失败（节点仍记为成功），复刻识别因此拿到空别名、误点了当期活动的卡片。
+#
+# 数据拆为两层（协议见 docs/*/protocol/activity.md，结构不变量由
+# tests/test_activity_data.py 守护）：
+# - 档期层 data/activity/servers/<resource>.json —— 各服 version_name 与
+#   版本级/板块级时间窗；板块内容与默认版本键不一致时带 "content" 引用。
+# - 内容层 data/activity/versions.json —— 各服共享的 event_type / name /
+#   alias / override，按版本键（或追进度期的 "<版本>@<组>" 变体键）存放。
+# 内容缺失一律按"该活动不可用"处理，与旧扁平格式的缺字段语义一致。
 
 
-def _load_activity_data(resource: str) -> dict[str, Any]:
-    """读取活动数据文件，只保证顶层是对象。
+def _load_activity_file(relative: str) -> dict[str, Any]:
+    """读取随包发布的活动数据文件，只保证顶层是对象。
 
     数据文件随包发布，从包内只读 data/ 读取。
     """
-    path = get_runtime_paths().resolve(f"data/activity/{resource}.json")
+    path = get_runtime_paths().resolve(relative)
     with open(path, encoding="utf-8") as f:
         data = json.load(f)
     if not isinstance(data, dict):
         raise ValueError(f"活动数据格式错误（顶层应为对象）: {path}")
     return data
+
+
+def _load_schedule(resource: str) -> dict[str, Any]:
+    """读取服务器档期（version_name 与时间窗），只保证顶层是对象。"""
+    return _load_activity_file(f"data/activity/servers/{resource}.json")
+
+
+def _load_versions() -> dict[str, Any]:
+    """读取内容层（各服共享的活动内容），只保证顶层是对象。"""
+    return _load_activity_file("data/activity/versions.json")
 
 
 def _version_info(data: dict[str, Any], key: str) -> tuple[str, int | float | None]:
@@ -42,23 +60,38 @@ def _version_info(data: dict[str, Any], key: str) -> tuple[str, int | float | No
 
 
 def _active_section(data: dict[str, Any], now: int, section: str) -> tuple[str, dict[str, Any]] | None:
-    """按版本倒序扫描，返回当前生效的 ``(版本, 板块)``；语义与旧实现一致。"""
+    """按版本倒序扫描档期层，返回当前生效的 ``(版本, 档期条目)``；语义与旧实现一致。"""
     for key, item in reversed(list(data.items())):
-        activity = item.get("activity") if isinstance(item, dict) else None
-        block = activity.get(section) if isinstance(activity, dict) else None
-        if not isinstance(block, dict) or not block:
+        if not isinstance(item, dict):
+            continue
+        entry = item.get(section)
+        if not isinstance(entry, dict) or not entry:
             continue
 
-        start = block.get("start_time")
-        end = block.get("end_time")
+        start = entry.get("start_time")
+        end = entry.get("end_time")
         if not isinstance(start, int | float) or not isinstance(end, int | float):
             continue  # 时间字段缺失：按不可用处理
         if start < now < end:
-            return key, block
+            return key, entry
         if now >= end:
             break
 
     return None
+
+
+def _section_content(versions: dict[str, Any], version: str, entry: dict[str, Any], section: str) -> dict[str, Any]:
+    """解析档期条目引用的内容层板块；内容缺失时返回空 dict（按不可用处理）。
+
+    条目的 ``content`` 字段指向内容键（追进度期的变体键），缺省即版本键。
+    """
+    ref = entry.get("content", version)
+    if not isinstance(ref, str) or not ref.strip():
+        ref = version
+    info = versions.get(ref)
+    activity = info.get("activity") if isinstance(info, dict) else None
+    block = activity.get(section) if isinstance(activity, dict) else None
+    return block if isinstance(block, dict) else {}
 
 
 def _re_release_alias(block: dict[str, Any]) -> str | None:
@@ -93,10 +126,11 @@ class DuringAct(CustomAction):
         resource = parse_params(argv.custom_action_param, "resource")["resource"]
         DuringAct.resource = resource
 
-        data = _load_activity_data(resource)
+        schedule = _load_schedule(resource)
+        versions = _load_versions()
 
         now = int(time.time() * 1000)
-        active = _active_section(data, now, "combat")
+        active = _active_section(schedule, now, "combat")
 
         if active is None:
             DuringAct.is_main_story = False
@@ -104,8 +138,9 @@ class DuringAct(CustomAction):
             logger.info("当前不在活动时间内，跳过当前任务")
             return CustomAction.RunResult(success=True)
 
-        key, combat = active
-        name, version_end = _version_info(data, key)
+        key, entry = active
+        combat = _section_content(versions, key, entry, "combat")
+        name, version_end = _version_info(schedule, key)
         # 进行复刻时间判断节点的资源字段覆盖
         context.override_pipeline({"JudgeDuringRe_release": {"custom_action_param": {"resource": resource}}})
 
@@ -121,7 +156,7 @@ class DuringAct(CustomAction):
             DuringAct.is_main_story = False
 
         logger.info(f"当前版本：{key} {name}")
-        logger.info(f"距离作战结束还剩 {ms_timestamp_diff_to_dhm(now, combat['end_time'])}")
+        logger.info(f"距离作战结束还剩 {ms_timestamp_diff_to_dhm(now, entry['end_time'])}")
         return CustomAction.RunResult(success=True)
 
 
@@ -150,27 +185,30 @@ class CombatActivityOverride(CustomAction):
             logger.info("主线版本且未开启复刻模式，跳过当前任务")
             return CustomAction.RunResult(success=True)
 
-        data = _load_activity_data(DuringAct.resource)
+        schedule = _load_schedule(DuringAct.resource)
+        versions = _load_versions()
 
         now = int(time.time() * 1000)
 
         if mode == 1:
-            active = _active_section(data, now, "re-release")
+            active = _active_section(schedule, now, "re-release")
             if active is None:
                 context.override_next("CombatActivityOverride", ["CombatActivityNoReRelease"])
                 logger.info("当前未开放复刻活动，跳过活动代币刷取")
                 return CustomAction.RunResult(success=True)
 
-            _, block = active
-            override = block.get("override")
+            key, entry = active
+            content = _section_content(versions, key, entry, "re-release")
+            override = content.get("override")
             if isinstance(override, dict):
                 context.override_pipeline(override)
             return CustomAction.RunResult(success=True)
 
-        active = _active_section(data, now, "combat")
+        active = _active_section(schedule, now, "combat")
         if active is not None:
-            _, block = active
-            override = block.get("override")
+            key, entry = active
+            content = _section_content(versions, key, entry, "combat")
+            override = content.get("override")
             if isinstance(override, dict):
                 context.override_pipeline(override)
         return CustomAction.RunResult(success=True)
@@ -195,21 +233,23 @@ class DuringAnecdote(CustomAction):
 
         resource = parse_params(argv.custom_action_param, "resource")["resource"]
 
-        data = _load_activity_data(resource)
+        schedule = _load_schedule(resource)
+        versions = _load_versions()
 
         now = int(time.time() * 1000)
-        active = _active_section(data, now, "anecdote")
+        active = _active_section(schedule, now, "anecdote")
 
         if active is None:
             context.override_next("JudgeDuringAnecdote", [])
             logger.info("当前不在轶事开放时间，跳过当前任务")
             return CustomAction.RunResult(success=True)
 
-        key, block = active
-        name, _ = _version_info(data, key)
+        key, entry = active
+        name, _ = _version_info(schedule, key)
         logger.info(f"当前版本：{key} {name}")
-        logger.info(f"距离轶事结束还剩 {ms_timestamp_diff_to_dhm(now, block['end_time'])}")
-        override = block.get("override")
+        logger.info(f"距离轶事结束还剩 {ms_timestamp_diff_to_dhm(now, entry['end_time'])}")
+        anecdote = _section_content(versions, key, entry, "anecdote")
+        override = anecdote.get("override")
         if isinstance(override, dict):
             context.override_pipeline(override)
         return CustomAction.RunResult(success=True)
@@ -234,29 +274,31 @@ class DuringRe_release(CustomAction):
 
         resource = parse_params(argv.custom_action_param, "resource")["resource"]
 
-        data = _load_activity_data(resource)
+        schedule = _load_schedule(resource)
+        versions = _load_versions()
 
         now = int(time.time() * 1000)
-        active = _active_section(data, now, "re-release")
+        active = _active_section(schedule, now, "re-release")
 
         if active is None:
             context.override_pipeline({"JudgeDuringRe_release": {"next": []}})
             logger.info("当前不在复刻作战开放时间，跳过当前任务")
             return CustomAction.RunResult(success=True)
 
-        key, block = active
-        # 数据缺 alias/name 时不能继续：空别名会让复刻识别"匹配一切"，误点当期活动卡片
-        alias = _re_release_alias(block)
+        key, entry = active
+        content = _section_content(versions, key, entry, "re-release")
+        # 内容缺 alias/name 时不能继续：空别名会让复刻识别"匹配一切"，误点当期活动卡片
+        alias = _re_release_alias(content)
         if alias is None:
             logger.error(
-                f"复刻活动数据缺少 alias/name 字段（{resource} {key}），无法定位复刻活动卡片；"
+                f"复刻活动内容缺少 alias/name 字段（{resource} {key}），无法定位复刻活动卡片；"
                 "可能是活动数据未更新成功，请重启以重试资源更新或升级 M9A"
             )
             context.override_next("JudgeDuringRe_release", ["ActivityRe_releaseChapterError"])
             return CustomAction.RunResult(success=True)
 
         logger.info(f"当前复刻活动：{alias}")
-        logger.info(f"距离复刻作战结束还剩 {ms_timestamp_diff_to_dhm(now, block['end_time'])}")
+        logger.info(f"距离复刻作战结束还剩 {ms_timestamp_diff_to_dhm(now, entry['end_time'])}")
         # 当前为合法复刻作战时间，且复刻模式开启，进行相关覆盖
         context.override_pipeline(
             {
@@ -264,7 +306,7 @@ class DuringRe_release(CustomAction):
                 "ActivityRe_releaseChapter": {"custom_recognition_param": {"Re_release_name": alias}},
             }
         )
-        override = block.get("override")
+        override = content.get("override")
         if isinstance(override, dict):
             context.override_pipeline(override)
         return CustomAction.RunResult(success=True)

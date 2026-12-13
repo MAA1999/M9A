@@ -5,34 +5,26 @@ from typing import Any
 from analyzeContent import analyzeContent
 from getContent import getContent
 
+SECTION_NAMES = ("combat", "anecdote", "re-release")
+SCHEDULE_DIR = "data/activity/servers"
+VERSIONS_PATH = "data/activity/versions.json"
 
-def save_activity_data(resource: Any, data: Any):
-    """
-    将活动数据保存到对应语言的JSON文件中
 
-    Args:
-        resource: 语言资源标识 ('cn', 'en', 'jp', 'tw')
-        data: 要保存的数据，格式为 {version_id: {version_info}}
+def _section_times(activity: dict[str, Any], section: str) -> dict[str, Any] | None:
+    """从解析结果里提取板块时间窗（档期层只存时间，内容归 versions.json）。"""
+    block = activity.get(section)
+    if not isinstance(block, dict):
+        return None
+    times = {field: block[field] for field in ("start_time", "end_time") if field in block}
+    return times or None
 
-    Returns:
-        bool: 是否成功保存
-    """
 
-    # 构建文件路径
-    file_path = f"data/activity/{resource}.json"
+def save_schedule_entry(resource: Any, version_id: Any, entry: dict[str, Any]) -> bool:
+    """将新版本档期合并进 data/activity/servers/<resource>.json（已存在即跳过）。"""
+    file_path = f"{SCHEDULE_DIR}/{resource}.json"
 
-    # 提取当前要保存的版本号 (只取第一个，假设每次只处理一个版本)
-    version_id = next(iter(data.keys()), None)
-    if not version_id:
-        print("Error: No version ID found in data")
-        return False
-
-    print(f"Processing {resource} data for version: {version_id}")
-
-    # 检查文件是否存在
     if os.path.exists(file_path):
         try:
-            # 读取现有文件
             with open(file_path, encoding="utf-8") as f:
                 try:
                     existing_data = json.load(f)
@@ -41,31 +33,72 @@ def save_activity_data(resource: Any, data: Any):
                     print(f"Warning: {file_path} exists but contains invalid JSON, treating as empty")
                     existing_data = {}
 
-            # 检查版本号是否已存在
             if version_id in existing_data:
                 print(f"Version {version_id} already exists in {file_path}, skipping")
                 return False
 
-            # 合并数据
-            merged_data = {**existing_data, **data}
-            print("Merging new version data with existing data")
+            merged_data = {**existing_data, version_id: entry}
+            print("Merging new version schedule with existing data")
 
         except Exception as e:
             print(f"Error reading {file_path}: {e}")
             return False
     else:
         print(f"{file_path} does not exist, creating new file")
-        merged_data = data
+        merged_data = {version_id: entry}
 
-    # 写入数据
+    os.makedirs(SCHEDULE_DIR, exist_ok=True)
     try:
         with open(file_path, "w", encoding="utf-8") as f:
             json.dump(merged_data, f, ensure_ascii=False, indent=4)
             f.write("\n")
-        print(f"Successfully saved data to {file_path}")
+        print(f"Successfully saved schedule to {file_path}")
         return True
     except Exception as e:
         print(f"Error writing to {file_path}: {e}")
+        return False
+
+
+def upsert_content(version_id: Any, activity: dict[str, Any]) -> bool:
+    """新版本的内容层骨架：仅当版本键不存在时写入 combat.event_type。
+
+    人工适配（override / 复刻 name / alias 等）后续直接补在 versions.json
+    对应版本键上；自动更新不覆盖既有内容。
+    """
+    combat = activity.get("combat", {})
+    event_type = combat.get("event_type") if isinstance(combat, dict) else None
+    if not event_type:
+        print(f"Version {version_id} has no combat event_type, content untouched")
+        return False
+
+    if os.path.exists(VERSIONS_PATH):
+        try:
+            with open(VERSIONS_PATH, encoding="utf-8") as f:
+                try:
+                    versions = json.load(f)
+                except json.JSONDecodeError:
+                    print(f"Warning: {VERSIONS_PATH} exists but contains invalid JSON, treating as empty")
+                    versions = {}
+        except Exception as e:
+            print(f"Error reading {VERSIONS_PATH}: {e}")
+            return False
+    else:
+        print(f"{VERSIONS_PATH} does not exist, creating new file")
+        versions = {}
+
+    if version_id in versions:
+        print(f"Version {version_id} already exists in {VERSIONS_PATH}, content untouched")
+        return False
+
+    versions[version_id] = {"activity": {"combat": {"event_type": event_type}}}
+    try:
+        with open(VERSIONS_PATH, "w", encoding="utf-8") as f:
+            json.dump(versions, f, ensure_ascii=False, indent=4)
+            f.write("\n")
+        print(f"Successfully saved content skeleton to {VERSIONS_PATH}")
+        return True
+    except Exception as e:
+        print(f"Error writing to {VERSIONS_PATH}: {e}")
         return False
 
 
@@ -97,17 +130,22 @@ if __name__ == "__main__":
                 failed_resources.append(resource)
                 continue
 
-            end_time = combat_end_time + 3 * 24 * 60 * 60 * 1000
-            data = {
-                f"{result[1]}": {
-                    "version_name": result[2],
-                    "start_time": start_time,
-                    "end_time": end_time,
-                    "activity": activity,
-                }
-            }
+            version_id = result[1]
+            print(f"Processing {resource} data for version: {version_id}")
 
-            saved = save_activity_data(resource, data)
+            end_time = combat_end_time + 3 * 24 * 60 * 60 * 1000
+            entry = {
+                "version_name": result[2],
+                "start_time": start_time,
+                "end_time": end_time,
+            }
+            for section in SECTION_NAMES:
+                times = _section_times(activity, section)
+                if times:
+                    entry[section] = times
+
+            saved = save_schedule_entry(resource, version_id, entry)
+            upsert_content(version_id, activity)
             if saved:
                 updated_resources.append(resource)
             else:

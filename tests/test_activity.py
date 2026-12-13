@@ -7,7 +7,7 @@ from custom.action import activity as activity_action
 # 否则同一个文件会被加载两次，AgentServer 会因重复注册直接抛 RuntimeError
 from custom.reco.activity import ActivityRe_releaseChapter
 
-# 让"当前生效"与真实时钟无关
+# 让"当前生效"与真实时钟无关（档期条目形状）
 ALWAYS_OPEN = {"start_time": 0, "end_time": 9_999_999_999_999}
 
 
@@ -33,69 +33,74 @@ def _argv(param: str, node_name: str = "JudgeDuringRe_release") -> Any:
 
 
 def test_active_section_returns_open_re_release() -> None:
-    active = {"start_time": 1000, "end_time": 3000, "name": "复刻活动", "alias": "复刻活动"}
-    data = {
+    active = {"start_time": 1000, "end_time": 3000}
+    schedule = {
         "old": {
-            "activity": {
-                "combat": {"start_time": 0, "end_time": 1000},
-                "re-release": active,
-            }
+            "combat": {"start_time": 0, "end_time": 1000},
+            "re-release": active,
         },
         "current": {
-            "activity": {
-                "combat": {"start_time": 2000, "end_time": 4000},
-            }
+            "combat": {"start_time": 2000, "end_time": 4000},
         },
     }
 
-    result = activity_action._active_section(data, 2000, "re-release")
+    result = activity_action._active_section(schedule, 2000, "re-release")
 
     assert result is not None
-    key, block = result
+    key, entry = result
     assert key == "old"
-    assert block is active
+    assert entry is active
 
 
 def test_active_section_returns_none_outside_open_period() -> None:
-    data = {
+    schedule = {
         "current": {
-            "activity": {
-                "combat": {"start_time": 2000, "end_time": 4000},
-                "re-release": {"start_time": 1000, "end_time": 1500},
-            }
+            "combat": {"start_time": 2000, "end_time": 4000},
+            "re-release": {"start_time": 1000, "end_time": 1500},
         }
     }
 
-    assert activity_action._active_section(data, 2000, "re-release") is None
+    assert activity_action._active_section(schedule, 2000, "re-release") is None
 
 
-def test_active_section_tolerates_missing_name_field() -> None:
-    """回归：国服 3.9 的数据只有 start_time/end_time，没有 name/alias，不能抛 KeyError。"""
-    data = {
-        "3.9": {
-            "version_name": "重燃！流金之海",
-            "activity": {"re-release": dict(ALWAYS_OPEN)},
-        }
+def test_section_content_tolerates_missing_content() -> None:
+    """回归：档期条目没有内容层（或内容缺 name/alias）时不能抛 KeyError。"""
+    schedule = {"3.9": {"version_name": "重燃！流金之海", "re-release": dict(ALWAYS_OPEN)}}
+    versions: dict[str, Any] = {}
+
+    active = activity_action._active_section(schedule, 1_700_000_000_000, "re-release")
+
+    assert active is not None
+    key, entry = active
+    content = activity_action._section_content(versions, key, entry, "re-release")
+    assert content == {}
+    assert activity_action._re_release_alias(content) is None
+
+
+def test_section_content_resolves_variant_ref() -> None:
+    """档期条目的 content 指向变体键时取变体内容（追进度期内容错位的落点）。"""
+    entry = {**ALWAYS_OPEN, "content": "3.0@os"}
+    versions = {
+        "3.0": {"activity": {"re-release": {"name": "77号往事", "alias": "77号"}}},
+        "3.0@os": {"activity": {"re-release": {"name": "圣火纪行：东区黎明", "alias": "圣火"}}},
     }
 
-    result = activity_action._active_section(data, 1_700_000_000_000, "re-release")
+    content = activity_action._section_content(versions, "3.0", entry, "re-release")
 
-    assert result is not None
-    key, block = result
-    assert key == "3.9"
-    assert activity_action._re_release_alias(block) is None
+    assert content == versions["3.0@os"]["activity"]["re-release"]
 
 
 def test_active_section_skips_entry_without_time_fields() -> None:
-    data = {"broken": {"activity": {"combat": {"event_type": "MainStory"}}}}
+    schedule = {"broken": {"combat": {"event_type": "MainStory"}}}
 
-    assert activity_action._active_section(data, 1_700_000_000_000, "combat") is None
-    assert activity_action._active_section(data, 1_700_000_000_000, "anecdote") is None
+    assert activity_action._active_section(schedule, 1_700_000_000_000, "combat") is None
+    assert activity_action._active_section(schedule, 1_700_000_000_000, "anecdote") is None
 
 
 def test_during_act_skips_when_no_active_combat(monkeypatch: Any) -> None:
-    data = {"1.0": {"activity": {"combat": {"start_time": 0, "end_time": 1000}}}}
-    monkeypatch.setattr(activity_action, "_load_activity_data", lambda resource: data)
+    schedule = {"1.0": {"combat": {"start_time": 0, "end_time": 1000}}}
+    monkeypatch.setattr(activity_action, "_load_schedule", lambda resource: schedule)
+    monkeypatch.setattr(activity_action, "_load_versions", lambda: {})
     context = _FakeContext()
 
     result = activity_action.DuringAct().run(context, _argv('{"resource": "cn"}', "JudgeDuringAct"))
@@ -105,14 +110,15 @@ def test_during_act_skips_when_no_active_combat(monkeypatch: Any) -> None:
 
 
 def test_during_re_release_skips_when_alias_missing(monkeypatch: Any) -> None:
-    """回归：复刻数据缺 name/alias 时应明确跳过并提示，而不是拿空别名继续点卡片。"""
-    data = {
+    """回归：复刻内容缺 name/alias 时应明确跳过并提示，而不是拿空别名继续点卡片。"""
+    schedule = {
         "3.9": {
             "version_name": "重燃！流金之海",
-            "activity": {"re-release": dict(ALWAYS_OPEN)},
+            "re-release": dict(ALWAYS_OPEN),
         }
     }
-    monkeypatch.setattr(activity_action, "_load_activity_data", lambda resource: data)
+    monkeypatch.setattr(activity_action, "_load_schedule", lambda resource: schedule)
+    monkeypatch.setattr(activity_action, "_load_versions", lambda: {})
     context = _FakeContext()
 
     result = activity_action.DuringRe_release().run(context, _argv('{"resource": "cn"}'))
@@ -124,20 +130,25 @@ def test_during_re_release_skips_when_alias_missing(monkeypatch: Any) -> None:
 
 def test_during_re_release_applies_alias_and_override(monkeypatch: Any) -> None:
     data_override = {"JudgeDuringRe_release": {"next": ["ActivityRe_releaseChapter"]}}
-    data = {
+    schedule = {
         "3.9": {
             "version_name": "重燃！流金之海",
+            "re-release": dict(ALWAYS_OPEN),
+        }
+    }
+    versions = {
+        "3.9": {
             "activity": {
                 "re-release": {
-                    **ALWAYS_OPEN,
                     "name": "迁流的盛宴",
                     "alias": "迁流的盛宴",
                     "override": data_override,
                 }
-            },
+            }
         }
     }
-    monkeypatch.setattr(activity_action, "_load_activity_data", lambda resource: data)
+    monkeypatch.setattr(activity_action, "_load_schedule", lambda resource: schedule)
+    monkeypatch.setattr(activity_action, "_load_versions", lambda: versions)
     context = _FakeContext()
 
     result = activity_action.DuringRe_release().run(context, _argv('{"resource": "cn"}'))
@@ -149,6 +160,31 @@ def test_during_re_release_applies_alias_and_override(monkeypatch: Any) -> None:
         "ActivityRe_releaseChapter": {"custom_recognition_param": {"Re_release_name": "迁流的盛宴"}},
     } in context.pipeline_overrides
     assert data_override in context.pipeline_overrides
+
+
+def test_during_re_release_resolves_content_variant(monkeypatch: Any) -> None:
+    """外服档期引用变体键（3.0 复刻内容与 CN 错位）时按变体内容匹配。"""
+    schedule = {
+        "3.0": {
+            "version_name": "行为艺术",
+            "re-release": {**ALWAYS_OPEN, "content": "3.0@os"},
+        }
+    }
+    versions = {
+        "3.0": {"activity": {"re-release": {"name": "77号往事", "alias": "77号"}}},
+        "3.0@os": {"activity": {"re-release": {"name": "圣火纪行：东区黎明", "alias": "圣火"}}},
+    }
+    monkeypatch.setattr(activity_action, "_load_schedule", lambda resource: schedule)
+    monkeypatch.setattr(activity_action, "_load_versions", lambda: versions)
+    context = _FakeContext()
+
+    result = activity_action.DuringRe_release().run(context, _argv('{"resource": "en"}'))
+
+    assert result.success is True
+    assert {
+        "ActivityMainChapter": {"enabled": True},
+        "ActivityRe_releaseChapter": {"custom_recognition_param": {"Re_release_name": "圣火"}},
+    } in context.pipeline_overrides
 
 
 def test_activity_re_release_recognition_rejects_empty_name() -> None:
