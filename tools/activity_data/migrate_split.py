@@ -114,7 +114,10 @@ def migrate(root: Path) -> None:
                     schedules[server][version][section]["content"] = variant
 
     for server in SERVERS:
-        _dump_json(root / "data" / "activity" / "servers" / f"{server}.json", schedules[server])
+        # 档期按该服扁平原文的顺序落盘：_active_section 倒序扫描依赖时间序，
+        # cn 首见的全局顺序会把该服独有的旧版本（如 en/jp 的 2.4/2.5）排到尾部
+        ordered_schedule = {version: schedules[server][version] for version in flat[server]}
+        _dump_json(root / "data" / "activity" / "servers" / f"{server}.json", ordered_schedule)
     _dump_json(root / "data" / "activity" / "versions.json", versions)
 
     print(f"内容层版本键: {len(versions)}（含变体）")

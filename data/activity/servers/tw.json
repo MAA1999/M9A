@@ -86,6 +86,15 @@
             "end_time": 1784667599000
         }
     },
+    "sp02": {
+        "version_name": "原子之心",
+        "start_time": 1784772000000,
+        "end_time": 1786741199000,
+        "combat": {
+            "start_time": 1784772000000,
+            "end_time": 1786481999000
+        }
+    },
     "3.7": {
         "version_name": "他者的悲哀",
         "start_time": 1786586400000,
@@ -106,15 +115,6 @@
         "re-release": {
             "start_time": 1792702800000,
             "end_time": 1793566799000
-        }
-    },
-    "sp02": {
-        "version_name": "原子之心",
-        "start_time": 1784772000000,
-        "end_time": 1786741199000,
-        "combat": {
-            "start_time": 1784772000000,
-            "end_time": 1786481999000
         }
     },
     "3.9": {
