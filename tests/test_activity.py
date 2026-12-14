@@ -97,6 +97,35 @@ def test_active_section_skips_entry_without_time_fields() -> None:
     assert activity_action._active_section(schedule, 1_700_000_000_000, "anecdote") is None
 
 
+def test_active_section_finds_open_window_despite_expired_newer_section() -> None:
+    """回归：倒序扫描不提前退出——较晚版本的过期板块不能遮蔽较早版本仍在开放的窗口。"""
+    schedule = {
+        "old": {"re-release": {"start_time": 1000, "end_time": 9000}},
+        "new": {"re-release": {"start_time": 2000, "end_time": 3000}},
+    }
+
+    result = activity_action._active_section(schedule, 5000, "re-release")
+
+    assert result is not None
+    key, _ = result
+    assert key == "old"
+
+
+def test_during_act_skips_when_combat_content_missing(monkeypatch: Any) -> None:
+    """档期开窗但内容缺失（如自动更新只落了时间窗）时按不可用跳过，不带空内容进默认链路。"""
+    schedule = {"1.0": {"combat": dict(ALWAYS_OPEN)}}
+    monkeypatch.setattr(activity_action, "_load_schedule", lambda resource: schedule)
+    monkeypatch.setattr(activity_action, "_load_versions", lambda: {})
+    context = _FakeContext()
+
+    result = activity_action.DuringAct().run(context, _argv('{"resource": "cn"}', "JudgeDuringAct"))
+
+    assert result.success is True
+    assert activity_action.DuringAct.is_main_story is False
+    assert context.next_overrides == [("JudgeDuringAct", [])]
+    assert context.pipeline_overrides == []
+
+
 def test_during_act_skips_when_no_active_combat(monkeypatch: Any) -> None:
     schedule = {"1.0": {"combat": {"start_time": 0, "end_time": 1000}}}
     monkeypatch.setattr(activity_action, "_load_schedule", lambda resource: schedule)

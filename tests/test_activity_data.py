@@ -67,7 +67,7 @@ def test_schedule_schema_windows_and_order() -> None:
             start, end = entry.get("start_time"), entry.get("end_time")
             assert isinstance(start, int) and isinstance(end, int), f"{server} {version}: 版本级时间窗缺失"
             assert start < end, f"{server} {version}: 版本级时间窗倒置"
-            # 倒序扫描提前 break 依赖时间序（迁移初版曾把 en/jp 的 2.4/2.5 排到档期尾部）
+            # 档期时间序为数据卫生约定（loader 全量扫描、不依赖顺序；时间序便于人工审阅与 diff）
             assert start >= previous_start, f"{server} {version}: 档期顺序破坏时间单调性"
             assert end >= previous_end, f"{server} {version}: 版本结束时间逆序"
             previous_start, previous_end = start, end

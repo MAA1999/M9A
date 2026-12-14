@@ -60,7 +60,11 @@ def _version_info(data: dict[str, Any], key: str) -> tuple[str, int | float | No
 
 
 def _active_section(data: dict[str, Any], now: int, section: str) -> tuple[str, dict[str, Any]] | None:
-    """按版本倒序扫描档期层，返回当前生效的 ``(版本, 档期条目)``；语义与旧实现一致。"""
+    """按版本倒序扫描档期层，返回当前生效的 ``(版本, 档期条目)``。
+
+    全量扫描（每服版本数 ~20，代价可忽略），不依赖档期排序——
+    较晚版本的过期板块不会遮蔽较早版本仍在开放的窗口。
+    """
     for key, item in reversed(list(data.items())):
         if not isinstance(item, dict):
             continue
@@ -74,8 +78,6 @@ def _active_section(data: dict[str, Any], now: int, section: str) -> tuple[str, 
             continue  # 时间字段缺失：按不可用处理
         if start < now < end:
             return key, entry
-        if now >= end:
-            break
 
     return None
 
@@ -140,6 +142,13 @@ class DuringAct(CustomAction):
 
         key, entry = active
         combat = _section_content(versions, key, entry, "combat")
+        if not combat:
+            # 档期开窗但内容缺失（如自动更新只落了时间窗）：按"该活动不可用"处理，
+            # 不能带着空内容进入默认作战链路
+            DuringAct.is_main_story = False
+            context.override_next("JudgeDuringAct", [])
+            logger.info(f"当前版本作战内容缺失（{resource} {key}），跳过当前任务")
+            return CustomAction.RunResult(success=True)
         name, version_end = _version_info(schedule, key)
         # 进行复刻时间判断节点的资源字段覆盖
         context.override_pipeline({"JudgeDuringRe_release": {"custom_action_param": {"resource": resource}}})

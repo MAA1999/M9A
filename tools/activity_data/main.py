@@ -30,8 +30,9 @@ def save_schedule_entry(resource: Any, version_id: Any, entry: dict[str, Any]) -
                     existing_data = json.load(f)
                     print(f"Successfully loaded existing data from {file_path}")
                 except json.JSONDecodeError:
-                    print(f"Warning: {file_path} exists but contains invalid JSON, treating as empty")
-                    existing_data = {}
+                    # 档期历史不可由公告重新生成，解析失败时中止，绝不以空数据覆写
+                    print(f"Error: {file_path} contains invalid JSON, aborting without overwrite")
+                    return False
 
             if version_id in existing_data:
                 print(f"Version {version_id} already exists in {file_path}, skipping")
@@ -68,7 +69,7 @@ def upsert_content(version_id: Any, activity: dict[str, Any]) -> bool:
     combat = activity.get("combat", {})
     event_type = combat.get("event_type") if isinstance(combat, dict) else None
     if not event_type:
-        print(f"Version {version_id} has no combat event_type, content untouched")
+        print(f"Version {version_id} has no combat event_type, schedule untouched")
         return False
 
     if os.path.exists(VERSIONS_PATH):
@@ -77,8 +78,9 @@ def upsert_content(version_id: Any, activity: dict[str, Any]) -> bool:
                 try:
                     versions = json.load(f)
                 except json.JSONDecodeError:
-                    print(f"Warning: {VERSIONS_PATH} exists but contains invalid JSON, treating as empty")
-                    versions = {}
+                    # 共享内容层承载人工适配且四服依赖，解析失败时中止，绝不重置
+                    print(f"Error: {VERSIONS_PATH} contains invalid JSON, aborting without overwrite")
+                    return False
         except Exception as e:
             print(f"Error reading {VERSIONS_PATH}: {e}")
             return False
@@ -88,7 +90,7 @@ def upsert_content(version_id: Any, activity: dict[str, Any]) -> bool:
 
     if version_id in versions:
         print(f"Version {version_id} already exists in {VERSIONS_PATH}, content untouched")
-        return False
+        return True
 
     versions[version_id] = {"activity": {"combat": {"event_type": event_type}}}
     try:
@@ -144,8 +146,15 @@ if __name__ == "__main__":
                 if times:
                     entry[section] = times
 
+            # 内容骨架先行：骨架缺失或写入失败时不落档期，避免提交只有时间窗、
+            # 运行时按"作战内容缺失"静默跳过的半成品更新（重试时骨架已存在可补齐）
+            content_ok = upsert_content(version_id, activity)
+            if not content_ok:
+                print(f"[{resource}] Content skeleton missing or failed for version {version_id}, schedule untouched")
+                failed_resources.append(resource)
+                continue
+
             saved = save_schedule_entry(resource, version_id, entry)
-            upsert_content(version_id, activity)
             if saved:
                 updated_resources.append(resource)
             else:
