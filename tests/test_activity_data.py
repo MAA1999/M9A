@@ -3,8 +3,8 @@
 数据拆为两层（协议见 docs/*/protocol/activity.md）：
 
 - 档期层 data/activity/servers/{cn,en,jp,tw}.json —— 各服 version_name
-  与时间窗。loader（agent/custom/action/activity.py）倒序扫描并依赖
-  时间序提前 break，档期顺序必须单调；
+  与时间窗。loader（agent/custom/action/activity.py）倒序全量扫描、不依赖
+  版本顺序；档期按时间序存放是编辑约定；
 - 内容层 data/activity/versions.json —— 各服共享的 event_type / name /
   override。追进度期的内容差异以 ``<版本>@<组>`` 变体键存放，
   档期条目用 ``content`` 字段指向。
@@ -85,6 +85,21 @@ def test_schedule_schema_windows_and_order() -> None:
                 if "content" in block:
                     ref = block["content"]
                     assert isinstance(ref, str) and ref != version, f"{server} {version} {section}: 冗余 content 引用"
+
+
+def test_schedule_section_windows_do_not_overlap() -> None:
+    """同一板块的窗口若重叠，倒序扫描的命中取决于文件顺序——当前数据不应出现。"""
+    for server in SERVERS:
+        schedule = _schedule(server)
+        for section in SECTIONS:
+            windows = [
+                (version, entry[section]["start_time"], entry[section]["end_time"])
+                for version, entry in schedule.items()
+                if section in entry
+            ]
+            for index, (version, _, end) in enumerate(windows):
+                for next_version, next_start, _ in windows[index + 1 :]:
+                    assert end <= next_start, f"{server} {section}: {version} 与 {next_version} 窗口重叠"
 
 
 def test_content_schema() -> None:

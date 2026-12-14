@@ -10,6 +10,22 @@ SCHEDULE_DIR = "data/activity/servers"
 VERSIONS_PATH = "data/activity/versions.json"
 
 
+def _atomic_write_json(file_path: str, data: Any) -> None:
+    """同目录临时文件写完后再原子替换，避免写入失败截断既有共享数据。"""
+    tmp_path = f"{file_path}.tmp"
+    try:
+        with open(tmp_path, "w", encoding="utf-8") as f:
+            json.dump(data, f, ensure_ascii=False, indent=4)
+            f.write("\n")
+        os.replace(tmp_path, file_path)
+    except Exception:
+        try:
+            os.remove(tmp_path)
+        except OSError:
+            pass
+        raise
+
+
 def _section_times(activity: dict[str, Any], section: str) -> dict[str, Any] | None:
     """从解析结果里提取板块时间窗（档期层只存时间，内容归 versions.json）。"""
     block = activity.get(section)
@@ -50,9 +66,7 @@ def save_schedule_entry(resource: Any, version_id: Any, entry: dict[str, Any]) -
 
     os.makedirs(SCHEDULE_DIR, exist_ok=True)
     try:
-        with open(file_path, "w", encoding="utf-8") as f:
-            json.dump(merged_data, f, ensure_ascii=False, indent=4)
-            f.write("\n")
+        _atomic_write_json(file_path, merged_data)
         print(f"Successfully saved schedule to {file_path}")
         return True
     except Exception as e:
@@ -63,7 +77,7 @@ def save_schedule_entry(resource: Any, version_id: Any, entry: dict[str, Any]) -
 def upsert_content(version_id: Any, activity: dict[str, Any]) -> bool:
     """新版本的内容层骨架：仅当版本键不存在时写入 combat.event_type。
 
-    人工适配（override / 复刻 name / alias 等）后续直接补在 versions.json
+    人工适配（override / 复刻 name 等）后续直接补在 versions.json
     对应版本键上；自动更新不覆盖既有内容。
     """
     combat = activity.get("combat", {})
@@ -89,14 +103,22 @@ def upsert_content(version_id: Any, activity: dict[str, Any]) -> bool:
         versions = {}
 
     if version_id in versions:
+        existing = versions[version_id]
+        existing_activity = existing.get("activity") if isinstance(existing, dict) else None
+        existing_combat = existing_activity.get("combat") if isinstance(existing_activity, dict) else None
+        existing_event_type = existing_combat.get("event_type") if isinstance(existing_combat, dict) else None
+        if not isinstance(existing_event_type, str) or not existing_event_type:
+            print(
+                f"Version {version_id} already exists in {VERSIONS_PATH} "
+                "but has no combat.event_type, content untouched"
+            )
+            return False
         print(f"Version {version_id} already exists in {VERSIONS_PATH}, content untouched")
         return True
 
     versions[version_id] = {"activity": {"combat": {"event_type": event_type}}}
     try:
-        with open(VERSIONS_PATH, "w", encoding="utf-8") as f:
-            json.dump(versions, f, ensure_ascii=False, indent=4)
-            f.write("\n")
+        _atomic_write_json(VERSIONS_PATH, versions)
         print(f"Successfully saved content skeleton to {VERSIONS_PATH}")
         return True
     except Exception as e:

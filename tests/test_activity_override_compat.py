@@ -12,7 +12,6 @@ override 是「对着当时的 pipeline 写的补丁」：流水线改版（节�
 from __future__ import annotations
 
 import json
-import time
 from pathlib import Path
 from typing import Any, cast
 
@@ -22,6 +21,8 @@ PIPELINE_DIR = PROJECT_ROOT / "resource" / "base" / "pipeline"
 IMAGE_DIR = PROJECT_ROOT / "resource" / "base" / "image"
 SERVERS = ("cn", "en", "jp", "tw")
 SECTIONS = ("combat", "anecdote", "re-release")
+# 固定参考时间（2026-12-14 00:00 UTC）：避免墙钟漂移让 open/future 判定静默退化成空检查
+REFERENCE_NOW = 1_797_206_400_000
 
 
 def _strip_comments(text: str) -> str:
@@ -49,7 +50,7 @@ def _strip_comments(text: str) -> str:
         elif char == "/" and text[i + 1 : i + 2] == "/":
             while i < len(text) and text[i] != "\n":
                 i += 1
-        elif char == "/" and text[i + 1 : i + 2] == "/*":
+        elif char == "/" and text[i : i + 2] == "/*":
             i += 2
             while i + 1 < len(text) and text[i : i + 2] != "*/":
                 i += 1
@@ -58,6 +59,10 @@ def _strip_comments(text: str) -> str:
             out.append(char)
             i += 1
     return "".join(out)
+
+
+def test_strip_comments_handles_block_comment() -> None:
+    assert _strip_comments('{"a": /* c */ 1}') == '{"a":  1}'
 
 
 def _pipeline_universe() -> dict[str, Any]:
@@ -115,7 +120,7 @@ def _window_states(versions: dict[str, Any], content_key: str, section: str, now
 def test_open_and_future_overrides_resolve_against_current_pipeline() -> None:
     universe = _pipeline_universe()
     versions = _load(ACTIVITY_DIR / "versions.json")
-    now = int(time.time() * 1000)
+    now = REFERENCE_NOW
 
     for content_key, info in versions.items():
         activity = info.get("activity")
@@ -138,7 +143,6 @@ def test_open_and_future_overrides_resolve_against_current_pipeline() -> None:
                         f"{label}: 当前 pipeline 无此节点且 override 未自带完整定义 —— "
                         "开放/未来窗口的 override 必须可解析"
                     )
-                    continue
                 for part in ("next", "on_error"):
                     targets = spec.get(part)
                     if not isinstance(targets, list):

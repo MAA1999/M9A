@@ -22,7 +22,7 @@ Since December 2026, activity data is split into two layers under the `data/acti
 The loader composes the two layers at runtime (see `agent/custom/action/activity.py`): schedule entries provide time windows and content references, while the content layer provides server-agnostic activity content. When a version only differs in open times across servers, it shares a single content entry; content differences from the catch-up era (for example, the TW/EN/JP 3.0 re-release ran a different event) are stored under `<version>@<group>` variant keys in the content layer, referenced by the `content` field of schedule entries.
 
 ::: note
-The loader scans schedules in reverse without early exit, so version order is not load-bearing; keeping schedules time-ordered is an editing convention for review and diff readability.
+The loader scans schedules in reverse without early exit, so it does not depend on version order; if windows for the same section overlap, the first open window in reverse file order still wins (there is no overlap in the current data). Keeping schedules time-ordered is an editing convention for review and diff readability.
 :::
 
 ## File Structure
@@ -96,7 +96,7 @@ Re-runs of past events. `name` is the official event title as a string or an arr
 
 #### anecdote - Anecdote Event
 
-Anecdote collection events usually need schedule time windows only; when node overrides are required, put the `anecdote` `override` in the content layer (see the `3.1` anecdote override) - the schedule-layer `anecdote` carries the time window only.
+Anecdote collection events usually need schedule time windows only; when node overrides are required, put the `anecdote` `override` in the content layer - the schedule-layer `anecdote` carries the time window only.
 
 ### Schedule Layer
 
