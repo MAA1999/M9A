@@ -66,6 +66,11 @@ def test_strip_comments_handles_block_comment() -> None:
 
 
 def _pipeline_universe() -> dict[str, Any]:
+    """拼 resource/base 的 pipeline 节点宇宙。
+
+    只查 base，不叠加 global_*/tw 等服务器覆盖层——当前 override 无服务器
+    独有引用；若将来外服 override 引用服务器覆盖层节点/模板，需按 server 扩展。
+    """
     universe: dict[str, Any] = {}
     for path in sorted(PIPELINE_DIR.rglob("*.json")):
         data: Any = json.loads(_strip_comments(path.read_text(encoding="utf-8")))
@@ -96,7 +101,7 @@ def _load(path: Path) -> dict[str, Any]:
     return cast("dict[str, Any]", data)
 
 
-def _window_states(versions: dict[str, Any], content_key: str, section: str, now: int) -> list[str]:
+def _window_states(content_key: str, section: str, now: int) -> list[str]:
     """所有指向 (content_key, section) 的档期窗口相对 now 的状态。"""
     states: list[str] = []
     for server in SERVERS:
@@ -129,7 +134,7 @@ def test_open_and_future_overrides_resolve_against_current_pipeline() -> None:
             override = content.get("override") if isinstance(content, dict) else None
             if not isinstance(override, dict):
                 continue
-            states = _window_states(versions, content_key, section, now)
+            states = _window_states(content_key, section, now)
             if not any(state in ("open", "future") for state in states):
                 continue  # 已关闭的历史存档：当时的 pipeline 已不可考，不校验
             for node, spec in override.items():

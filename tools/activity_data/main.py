@@ -1,5 +1,6 @@
 import json
 import os
+import sys
 from typing import Any
 
 from analyzeContent import analyzeContent
@@ -193,3 +194,5 @@ if __name__ == "__main__":
             "failed": failed_resources,
         },
     )
+    if failed_resources:
+        sys.exit(1)
