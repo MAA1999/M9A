@@ -80,23 +80,6 @@
                             }
                         }
                     },
-                    "ActivityMainChapter": {
-                        "recognition": {
-                            "type": "TemplateMatch",
-                            "param": {
-                                "roi": [
-                                    17,
-                                    507,
-                                    1263,
-                                    213
-                                ],
-                                "template": [
-                                    "Combat/Activity/ActivityMainChapter_sp01.png",
-                                    "Combat/Activity/ActivityMainChapter_sp01_1.png"
-                                ]
-                            }
-                        }
-                    },
                     "ActivityClickCurStage": {
                         "recognition": {
                             "type": "OCR",
@@ -197,85 +180,6 @@
                             "param": {
                                 "expected": "[01][0-9]"
                             }
-                        }
-                    }
-                }
-            },
-            "anecdote": {
-                "override": {
-                    "ActivityMainFlag": {
-                        "recognition": {
-                            "param": {
-                                "roi": [
-                                    1186,
-                                    31,
-                                    41,
-                                    22
-                                ]
-                            }
-                        }
-                    },
-                    "ActivityMainSelectAnecdote": {
-                        "recognition": {
-                            "param": {
-                                "roi": [
-                                    33,
-                                    392,
-                                    285,
-                                    246
-                                ]
-                            }
-                        }
-                    },
-                    "SwipeRightForAnecdote": {
-                        "recognition": {
-                            "type": "Custom",
-                            "param": {
-                                "custom_recognition": "Count",
-                                "custom_recognition_param": {
-                                    "target": 10
-                                }
-                            }
-                        },
-                        "action": {
-                            "type": "Swipe",
-                            "param": {
-                                "begin": [
-                                    191,
-                                    617,
-                                    10,
-                                    11
-                                ],
-                                "end": [
-                                    102,
-                                    463,
-                                    10,
-                                    11
-                                ],
-                                "duration": 1000
-                            }
-                        }
-                    },
-                    "ActivityMainAnecdoteFlag": {
-                        "recognition": {
-                            "param": {
-                                "roi": [
-                                    1087,
-                                    526,
-                                    131,
-                                    44
-                                ]
-                            }
-                        }
-                    },
-                    "JudgeDuringAnecdote": {
-                        "next": [
-                            "focus"
-                        ]
-                    },
-                    "focus": {
-                        "focus": {
-                            "Node.Action.Starting": "当前任务只适用旧版轶事派遣，请手动完成当期轶事"
                         }
                     }
                 }
@@ -1123,37 +1027,6 @@
                                     26
                                 ]
                             }
-                        }
-                    },
-                    "ActivityClickCurStage": {
-                        "recognition": {
-                            "type": "TemplateMatch",
-                            "param": {
-                                "roi": [
-                                    37,
-                                    93,
-                                    1211,
-                                    460
-                                ],
-                                "template": "Combat/Activity/Stage_sp02.png",
-                                "green_mask": true,
-                                "index": -1
-                            }
-                        },
-                        "action": {
-                            "type": "Click",
-                            "param": {
-                                "target": true
-                            }
-                        },
-                        "post_wait_freezes": {
-                            "time": 500,
-                            "target": [
-                                779,
-                                79,
-                                331,
-                                535
-                            ]
                         }
                     },
                     "ActivityClickPreStage": {
