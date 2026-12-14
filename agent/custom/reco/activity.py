@@ -13,17 +13,49 @@ from utils.params import parse_params
 @AgentServer.custom_recognition("ActivityRe_releaseChapter")
 class ActivityRe_releaseChapter(CustomRecognition):
     """
-    识别复刻活动对应别名
+    识别复刻活动对应卡片
 
     参数格式：
     {
-        "Re_release_name": "alias 或候选数组（多语言，中文优先）"
+        "Re_release_name": "活动名（字符串或多语言数组，中文优先）"
     }
 
-    候选按正则 search 匹配，与 pipeline OCR ``expected`` 的引擎语义一致
-    （filter_by_required：regex_search，任一命中即过）——i18n 五语展开的
-    EN 候选是带词边界的正则（如 ``(?i)\\bTrailer\\b``），中文候选即字面文本。
+    候选在内部按标点拆分为无标点片段（alias 机制本就为规避标点误读），
+    片段内部空格放宽为 ``\\\\s*`` 并整体转义；拉丁字母为主的片段额外包
+    ``(?i)\\\\b…\\\\b`` 宽松正则。任一片段命中 OCR 文本即返回该卡片框，
+    与引擎 OCR ``expected`` 的正则语义一致。
     """
+
+    # 按标点拆分：OCR 常吞/误读标点，全名候选会因此失配
+    SPLIT_PUNCT = "，,、。．！!？?：:；;～~…‥·•—―－‐\"'「」『』（）()《》〈〉【】[]〝〞"
+
+    @classmethod
+    def _candidates(cls, names: list[str]) -> list[str]:
+        """活动名 -> 无标点候选（宽松正则），带包含去重。"""
+        fragments: list[str] = []
+        for name in names:
+            parts: list[str] = []
+            current: list[str] = []
+            for char in name:
+                if char in cls.SPLIT_PUNCT:
+                    parts.append("".join(current))
+                    current = []
+                else:
+                    current.append(char)
+            parts.append("".join(current))
+            fragments.extend(part.strip() for part in parts if part.strip())
+
+        candidates: list[str] = []
+        for fragment in fragments:
+            # 片段内部空格放宽（OCR 空格噪声），其余字符全部转义
+            pattern = r"\s*".join(re.escape(chunk) for chunk in fragment.split())
+            if sum(1 for c in fragment if c.isascii() and c.isalpha()) > len(fragment) // 2:
+                pattern = rf"(?i)\b{pattern}\b"
+            if pattern in candidates or any(existing in pattern for existing in candidates):
+                continue  # 已有候选是本候选的字面子串：更长候选无额外召回
+            candidates = [existing for existing in candidates if existing not in pattern]
+            candidates.append(pattern)
+        return candidates
 
     def analyze(
         self,
@@ -32,28 +64,27 @@ class ActivityRe_releaseChapter(CustomRecognition):
     ) -> CustomRecognition.AnalyzeResult | RectType | None:
 
         expected = parse_params(argv.custom_recognition_param, "Re_release_name")["Re_release_name"]
-        # 空别名（或全空候选）会让匹配恒真，退化成"匹配任意文本"，从而点中
+        # 空活动名（或全空数组）会让匹配恒真，退化成"匹配任意文本"，从而点中
         # 当期活动卡片；这里必须直接判失败，交给节点的 on_error 处理
         if isinstance(expected, str):
-            candidates = [expected.strip()]
+            name_list = [expected.strip()]
         elif isinstance(expected, list):
-            candidates = [item.strip() for item in expected if isinstance(item, str)]
+            name_list = [item.strip() for item in expected if isinstance(item, str)]
         else:
-            candidates = []
-        candidates = [item for item in candidates if item]
-        if not candidates:
+            name_list = []
+        name_list = [item for item in name_list if item]
+        if not name_list:
             logger.error(
                 f"[ActivityRe_releaseChapter] Re_release_name 为空，拒绝匹配（避免退化为匹配任意文本）"
                 f" | node={argv.node_name}"
             )
             return CustomRecognition.AnalyzeResult(box=None, detail={})
 
-        # 引擎对 pipeline expected 的正则合法性有 PipelineParser 预检；
-        # 数据层候选没有这道预检，坏正则按字面回退并大声记录——
-        # 回调内异常不会让节点失败，必须自己兜住
+        # 候选推导全部走 re.escape 转义，不依赖 PipelineParser 的正则预检；
+        # 回调内异常不会让节点失败，兜底按字面匹配并大声记录
         patterns: list[re.Pattern[str]] = []
         literals: list[str] = []
-        for candidate in candidates:
+        for candidate in self._candidates(name_list):
             try:
                 patterns.append(re.compile(candidate))
             except re.error:

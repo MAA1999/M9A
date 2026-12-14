@@ -6,7 +6,7 @@
   与时间窗。loader（agent/custom/action/activity.py）倒序扫描并依赖
   时间序提前 break，档期顺序必须单调；
 - 内容层 data/activity/versions.json —— 各服共享的 event_type / name /
-  alias / override。追进度期的内容差异以 ``<版本>@<组>`` 变体键存放，
+  override。追进度期的内容差异以 ``<版本>@<组>`` 变体键存放，
   档期条目用 ``content`` 字段指向。
 
 扁平格式时代的跨服规则（同名 override 节点一致、复刻 override 镜像提醒）
@@ -113,8 +113,8 @@ def _is_nonempty_text_or_candidates(value: Any) -> bool:
     return False
 
 
-def test_re_release_content_has_alias_for_every_window() -> None:
-    """每个复刻档期窗口引用的内容必须有非空 name/alias。
+def test_re_release_content_has_name_for_every_window() -> None:
+    """每个复刻档期窗口引用的内容必须有非空 name（字符串或多语言数组）。
 
     自动更新只写档期：窗口落地而内容未补时，DuringRe_release 将拒绝匹配
     并直接走 ActivityRe_releaseChapterError，本测试在发布前拦下。
@@ -125,11 +125,10 @@ def test_re_release_content_has_alias_for_every_window() -> None:
             if "re-release" not in entry:
                 continue
             content = _resolve_content(versions, version, entry["re-release"], "re-release")
-            for field in ("name", "alias"):
-                assert _is_nonempty_text_or_candidates(content.get(field)), (
-                    f"{server} {version} re-release: 内容层缺 {field} —— "
-                    "DuringRe_release 将拒绝匹配并走 ActivityRe_releaseChapterError"
-                )
+            assert _is_nonempty_text_or_candidates(content.get("name")), (
+                f"{server} {version} re-release: 内容层缺 name —— "
+                "DuringRe_release 将拒绝匹配并走 ActivityRe_releaseChapterError"
+            )
 
 
 def test_content_refs_resolve_and_no_orphans() -> None:

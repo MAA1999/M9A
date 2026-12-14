@@ -13,7 +13,7 @@ icon: ri:calendar-event-line
 
 活动数据自 2026-12 起拆为两层，按内容与档期分别存放于 `data/activity/` 目录：
 
-- `versions.json` - 内容层：各服共享的活动内容（`event_type` / `name` / `alias` / `override`），按版本键存放
+- `versions.json` - 内容层：各服共享的活动内容（`event_type` / `name` / `override`），按版本键存放
 - `servers/cn.json` - 简体中文（国服）档期
 - `servers/en.json` - 英文（国际服）档期
 - `servers/jp.json` - 日文（日服）档期
@@ -83,13 +83,12 @@ loader 对档期做倒序全量扫描，不依赖版本顺序；档期按时间�
 
 #### re-release - 复刻活动内容
 
-往期活动的复刻。`name` 与 `alias` 是复刻活动卡片的匹配文案（`alias` 优先，供 `ActivityRe_releaseChapter` OCR 定位复刻卡片），取值为字符串或字符串数组——数组即多语言候选、中文优先，与 pipeline OCR 的五语展开形态一致；候选按正则 search 匹配（与引擎 OCR `expected` 同语义），英文候选为带词边界的正则（如 `(?i)\bTrailer\b`）。候选为**无标点片段**：各语言活动名按标点拆分后逐段放入（alias 机制本就为规避标点误读而设），短候选已包含长候选时后者不重复保留。各服的复刻卡片候选已按解包语言表预填五语（简/繁/EN 正则/日/韩）；完整原生语言链路仍依赖 pipeline OCR 的五语展开，在此之前外服客户端仍需在游戏设置中切换中文界面。
+往期活动的复刻。`name` 是复刻活动的官方名称，取值为字符串或字符串数组——数组即各语言官方名、中文优先（如 `["迁流的盛宴", "遷流的盛宴", "A Flowing Feast", "うつろう饗宴", "흘러가는 축제"]`）。候选片段由 `ActivityRe_releaseChapter` 在内部推导：按标点拆分为无标点片段（规避 OCR 标点误读），片段内空格放宽为 `\s*`，拉丁字母为主的片段转 `(?i)\b…\b` 宽松正则（与引擎 OCR `expected` 的正则语义一致），短候选已包含长候选时后者不保留。各服的复刻名称已按解包语言表预填五语；完整原生语言链路仍依赖 pipeline OCR 的五语展开，在此之前外服客户端仍需在游戏设置中切换中文界面。
 
 ```jsonc
 {
     "re-release": {
         "name": "活动名称",
-        "alias": "活动简称",
         "override": {}, // 可选：覆盖配置
     },
 }
@@ -110,7 +109,7 @@ loader 对档期做倒序全量扫描，不依赖版本顺序；档期按时间�
 ## 数据维护
 
 - 自动更新（每日 CI，`tools/activity_data/main.py`）只追加各服档期与内容层的 `combat.event_type` 骨架，不覆盖任何既有内容
-- 人工适配随后补内容层：`override`、复刻 `name` / `alias` 等
+- 人工适配随后补内容层：`override`、复刻 `name`（各语言官方名）等
 - 复刻窗口落地而内容未补时，`DuringRe_release` 会拒绝匹配并走 `ActivityRe_releaseChapterError`；一致性测试（`tests/test_activity_data.py`）会在发布前拦下这类缺口
 
 ## override 覆盖配置

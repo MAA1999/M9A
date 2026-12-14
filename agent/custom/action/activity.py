@@ -22,7 +22,7 @@ from utils.runtime_paths import get_runtime_paths
 # - 档期层 data/activity/servers/<resource>.json —— 各服 version_name 与
 #   版本级/板块级时间窗；板块内容与默认版本键不一致时带 "content" 引用。
 # - 内容层 data/activity/versions.json —— 各服共享的 event_type / name /
-#   alias / override，按版本键（或追进度期的 "<版本>@<组>" 变体键）存放。
+#   override，按版本键（或追进度期的 "<版本>@<组>" 变体键）存放。
 # 内容缺失一律按"该活动不可用"处理，与旧扁平格式的缺字段语义一致。
 
 
@@ -96,20 +96,20 @@ def _section_content(versions: dict[str, Any], version: str, entry: dict[str, An
     return block if isinstance(block, dict) else {}
 
 
-def _re_release_alias(block: dict[str, Any]) -> str | list[str] | None:
-    """复刻匹配文案（``alias`` 优先，回落 ``name``）；两者都缺失时返回 None。
+def _re_release_names(block: dict[str, Any]) -> list[str] | None:
+    """复刻活动名（``name``，字符串或多语言数组，中文优先）；缺失或全空返回 None。
 
-    取值为字符串或字符串数组——数组为多语言候选（中文优先；i18n 的
-    OCR 五语展开后续由 ``tools/i18n`` 的 sync 工具填入）。全空视为缺失。
+    数据只存各语言官方活动名；无标点候选片段由 ``ActivityRe_releaseChapter``
+    在内部按标点拆分推导（规避 OCR 标点误读；推导进代码后数据只存官方名，
+    不再维护单独的匹配文案）。
     """
-    for field in ("alias", "name"):
-        value = block.get(field)
-        if isinstance(value, str) and value.strip():
-            return value.strip()
-        if isinstance(value, list):
-            candidates = [item.strip() for item in value if isinstance(item, str) and item.strip()]
-            if candidates:
-                return candidates
+    value = block.get("name")
+    if isinstance(value, str) and value.strip():
+        return [value.strip()]
+    if isinstance(value, list):
+        names = [item.strip() for item in value if isinstance(item, str) and item.strip()]
+        if names:
+            return names
     return None
 
 
@@ -304,23 +304,23 @@ class DuringRe_release(CustomAction):
 
         key, entry = active
         content = _section_content(versions, key, entry, "re-release")
-        # 内容缺 alias/name 时不能继续：空别名会让复刻识别"匹配一切"，误点当期活动卡片
-        alias = _re_release_alias(content)
-        if alias is None:
+        # 内容缺 name 时不能继续：空候选会让复刻识别"匹配一切"，误点当期活动卡片
+        names = _re_release_names(content)
+        if names is None:
             logger.error(
-                f"复刻活动内容缺少 alias/name 字段（{resource} {key}），无法定位复刻活动卡片；"
+                f"复刻活动内容缺少 name 字段（{resource} {key}），无法定位复刻活动卡片；"
                 "可能是活动数据未更新成功，请重启以重试资源更新或升级 M9A"
             )
             context.override_next("JudgeDuringRe_release", ["ActivityRe_releaseChapterError"])
             return CustomAction.RunResult(success=True)
 
-        logger.info(f"当前复刻活动：{alias}")
+        logger.info(f"当前复刻活动：{names[0]}" + (f"（共 {len(names)} 个语言名）" if len(names) > 1 else ""))
         logger.info(f"距离复刻作战结束还剩 {ms_timestamp_diff_to_dhm(now, entry['end_time'])}")
         # 当前为合法复刻作战时间，且复刻模式开启，进行相关覆盖
         context.override_pipeline(
             {
                 "ActivityMainChapter": {"enabled": True},
-                "ActivityRe_releaseChapter": {"custom_recognition_param": {"Re_release_name": alias}},
+                "ActivityRe_releaseChapter": {"custom_recognition_param": {"Re_release_name": names}},
             }
         )
         override = content.get("override")

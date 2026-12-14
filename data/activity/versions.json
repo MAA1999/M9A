@@ -5,18 +5,12 @@
                 "event_type": "MainStory"
             },
             "re-release": {
-                "name": "再见，来亚什基",
-                "alias": [
-                    "再见",
-                    "来亚什基",
-                    "再見",
-                    "來亞什基",
-                    "さらば",
-                    "ライヤシュキ",
-                    "안녕",
-                    "라야시키",
-                    "(?i)\\bFarewell\\b",
-                    "(?i)\\bRayashki\\b"
+                "name": [
+                    "再见，来亚什基",
+                    "再見，來亞什基",
+                    "Farewell, Rayashki",
+                    "さらば、ライヤシュキ",
+                    "안녕, 라야시키"
                 ]
             }
         }
@@ -27,17 +21,12 @@
                 "event_type": "SideStory"
             },
             "re-release": {
-                "name": "飞驰！明日之城",
-                "alias": [
-                    "飞驰",
-                    "明日之城",
-                    "飛馳",
-                    "疾走れ",
-                    "ゴールデンシティへ",
-                    "질주",
-                    "골든 시티로",
-                    "(?i)\\bFloor\\s*it\\b",
-                    "(?i)\\bTo\\s*the\\s*Golden\\s*City\\b"
+                "name": [
+                    "飞驰！明日之城",
+                    "飛馳！明日之城",
+                    "Floor it! To the Golden City",
+                    "疾走れ！ゴールデンシティへ",
+                    "질주! 골든 시티로"
                 ]
             }
         }
@@ -55,16 +44,12 @@
                 "event_type": "MainStory"
             },
             "re-release": {
-                "name": "77号往事",
-                "alias": [
-                    "77号",
+                "name": [
+                    "77号往事",
                     "77號往事",
-                    "ルート77",
-                    "呪われた道路",
-                    "루트77",
-                    "유령의 도로",
-                    "(?i)\\bRoute\\s*77\\b",
-                    "(?i)\\bThe\\s*Haunted\\s*Highway\\b"
+                    "Route 77: The Haunted Highway",
+                    "ルート77 ～呪われた道路～",
+                    "루트77: 유령의 도로"
                 ],
                 "override": {
                     "ActivityLeftList": {
@@ -86,8 +71,13 @@
     "3.0@os": {
         "activity": {
             "re-release": {
-                "name": "圣火纪行：东区黎明",
-                "alias": "圣火"
+                "name": [
+                    "圣火纪行：东区黎明",
+                    "聖火紀行：東區黎明",
+                    "Chronicles of Uluru: London Dawning",
+                    "聖火紀行：イーストエンドの曙",
+                    "울루루 연대기: 런던의 여명"
+                ]
             }
         }
     },
@@ -139,17 +129,12 @@
                 }
             },
             "re-release": {
-                "name": "圣火纪行：东区黎明",
-                "alias": [
-                    "圣火",
-                    "东区黎明",
-                    "聖火紀行",
-                    "東區黎明",
-                    "イーストエンドの曙",
-                    "울루루 연대기",
-                    "런던의 여명",
-                    "(?i)\\bChronicles\\s*of\\s*Uluru\\b",
-                    "(?i)\\bLondon\\s*Dawning\\b"
+                "name": [
+                    "圣火纪行：东区黎明",
+                    "聖火紀行：東區黎明",
+                    "Chronicles of Uluru: London Dawning",
+                    "聖火紀行：イーストエンドの曙",
+                    "울루루 연대기: 런던의 여명"
                 ],
                 "override": {
                     "EnterTheActivityMain": {
@@ -225,13 +210,12 @@
                 }
             },
             "re-release": {
-                "name": "地球上最后的夜晚",
-                "alias": [
+                "name": [
                     "地球上最后的夜晚",
                     "地球上最後的夜晚",
+                    "Last Evenings on Earth",
                     "地球最後の夜",
-                    "지구에서의 마지막 밤",
-                    "(?i)\\bLast\\s*Evenings\\s*on\\s*Earth\\b"
+                    "지구에서의 마지막 밤"
                 ],
                 "override": {
                     "FlagInActivityMain": {
@@ -451,12 +435,12 @@
                 }
             },
             "re-release": {
-                "name": "唐人街影话",
-                "alias": [
-                    "唐人街",
+                "name": [
+                    "唐人街影话",
+                    "唐人街影話",
+                    "Showdown in Chinatown",
                     "チャイナタウン秘話",
-                    "차이나타운 무비",
-                    "(?i)\\bShowdown\\s*in\\s*Chinatown\\b"
+                    "차이나타운 무비"
                 ],
                 "override": {
                     "FlagInActivityMain": {
@@ -526,12 +510,12 @@
                 }
             },
             "re-release": {
-                "name": "唐人街影话",
-                "alias": [
-                    "唐人街",
+                "name": [
+                    "唐人街影话",
+                    "唐人街影話",
+                    "Showdown in Chinatown",
                     "チャイナタウン秘話",
-                    "차이나타운 무비",
-                    "(?i)\\bShowdown\\s*in\\s*Chinatown\\b"
+                    "차이나타운 무비"
                 ],
                 "override": {
                     "FlagInActivityMain": {
@@ -726,11 +710,11 @@
                 }
             },
             "re-release": {
-                "name": "1987宇宙组曲",
-                "alias": [
-                    "1987宇宙",
-                    "1987 우주의 서곡",
-                    "(?i)\\b1987\\s*Cosmic\\s*Overture\\b"
+                "name": [
+                    "1987宇宙组曲",
+                    "1987宇宙組曲",
+                    "1987 Cosmic Overture",
+                    "1987 우주의 서곡"
                 ],
                 "override": {
                     "ActivityLeftList": {
@@ -880,13 +864,12 @@
                 "event_type": "SideStory"
             },
             "re-release": {
-                "name": "长夜鸣笛",
-                "alias": [
+                "name": [
                     "长夜鸣笛",
                     "長夜鳴笛",
+                    "The Midnight Whistle",
                     "長き夜に汽笛は鳴る",
-                    "한밤의 기적소리",
-                    "(?i)\\bThe\\s*Midnight\\s*Whistle\\b"
+                    "한밤의 기적소리"
                 ],
                 "override": {
                     "ActivityMainChapter": {
@@ -1139,13 +1122,12 @@
                 "event_type": "SideStory"
             },
             "re-release": {
-                "name": "迁流的盛宴",
-                "alias": [
+                "name": [
                     "迁流的盛宴",
                     "遷流的盛宴",
+                    "A Flowing Feast",
                     "うつろう饗宴",
-                    "흘러가는 축제",
-                    "(?i)\\bA\\s*Flowing\\s*Feast\\b"
+                    "흘러가는 축제"
                 ],
                 "override": {
                     "JudgeDuringRe_release": {
@@ -1205,13 +1187,12 @@
     "3.9@os": {
         "activity": {
             "re-release": {
-                "name": "迁流的盛宴",
-                "alias": [
+                "name": [
                     "迁流的盛宴",
                     "遷流的盛宴",
+                    "A Flowing Feast",
                     "うつろう饗宴",
-                    "흘러가는 축제",
-                    "(?i)\\bA\\s*Flowing\\s*Feast\\b"
+                    "흘러가는 축제"
                 ]
             }
         }
@@ -1264,11 +1245,11 @@
                 }
             },
             "re-release": {
-                "name": "朔日手记",
-                "alias": [
-                    "朔日",
-                    "삭일수기",
-                    "(?i)\\bNotes\\s*on\\s*Shuori\\b"
+                "name": [
+                    "朔日手记",
+                    "朔日手記",
+                    "Notes on Shuori",
+                    "삭일수기"
                 ]
             }
         }

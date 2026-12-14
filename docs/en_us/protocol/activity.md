@@ -13,7 +13,7 @@ icon: ri:calendar-event-line
 
 Since December 2026, activity data is split into two layers under the `data/activity/` directory, separating content from schedules:
 
-- `versions.json` - Content layer: activity content shared across servers (`event_type` / `name` / `alias` / `override`), keyed by version
+- `versions.json` - Content layer: activity content shared across servers (`event_type` / `name` / `override`), keyed by version
 - `servers/cn.json` - Simplified Chinese (CN Server) schedule
 - `servers/en.json` - English (Global Server) schedule
 - `servers/jp.json` - Japanese (JP Server) schedule
@@ -83,13 +83,12 @@ Main story or side story combat events.
 
 #### re-release - Re-release Event Content
 
-Re-runs of past events. `name` and `alias` are the matching text of the re-release event card (`alias` takes precedence and is used by `ActivityRe_releaseChapter` to locate the card via OCR); each accepts a string or an array of strings - the array is a multi-language candidate list with Chinese first, mirroring the five-language expansion of pipeline OCR. Candidates are matched as regexes via search, mirroring the engine's OCR `expected` semantics - English candidates are word-boundary regexes (for example `(?i)\bTrailer\b`). Candidates are **punctuation-free fragments**: each language's event name is split at punctuation and every fragment is included (the alias mechanism exists precisely to dodge OCR punctuation misreads), and a longer fragment is dropped when a shorter candidate already contains it. The re-release card candidates have been pre-filled with five languages (Simplified / Traditional / EN regex / Japanese / Korean) from the unpacked language tables; the full native-language chain still depends on the five-language expansion of pipeline OCR, and until then overseas clients must switch the in-game language to Chinese.
+Re-runs of past events. `name` is the official event title as a string or an array of strings - the array holds the official title per language with Chinese first (for example `["迁流的盛宴", "遷流的盛宴", "A Flowing Feast", "うつろう饗宴", "흘러가는 축제"]`). Matching candidates are derived inside `ActivityRe_releaseChapter`: each title is split at punctuation into punctuation-free fragments (to dodge OCR punctuation misreads), internal spaces are relaxed to `\s*`, Latin-dominant fragments become `(?i)\b...\b` regexes (mirroring the engine's OCR `expected` semantics), and a longer fragment is dropped when a shorter candidate already contains it. The re-release titles have been pre-filled with five languages from the unpacked language tables; the full native-language chain still depends on the five-language expansion of pipeline OCR, and until then overseas clients must switch the in-game language to Chinese.
 
 ```jsonc
 {
     "re-release": {
         "name": "Event Name",
-        "alias": "Event Short Name",
         "override": {}, // Optional: override configuration
     },
 }
@@ -110,7 +109,7 @@ Anecdote collection events usually need schedule time windows only; when node ov
 ## Data Maintenance
 
 - The daily auto-update CI (`tools/activity_data/main.py`) only appends per-server schedules and the `combat.event_type` skeleton in the content layer, never overwriting existing content
-- Human adaptations then fill the content layer afterwards: `override`, re-release `name` / `alias`, and so on
+- Human adaptations then fill the content layer afterwards: `override`, re-release `name` (official titles per language), and so on
 - When a re-release window lands before its content is filled, `DuringRe_release` refuses to match and routes to `ActivityRe_releaseChapterError`; the consistency tests (`tests/test_activity_data.py`) catch this gap before a release
 
 ## Override Configuration

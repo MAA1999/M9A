@@ -1,3 +1,4 @@
+import json
 from types import SimpleNamespace
 from typing import Any
 
@@ -64,7 +65,7 @@ def test_active_section_returns_none_outside_open_period() -> None:
 
 
 def test_section_content_tolerates_missing_content() -> None:
-    """回归：档期条目没有内容层（或内容缺 name/alias）时不能抛 KeyError。"""
+    """回归：档期条目没有内容层（或内容缺 name）时不能抛 KeyError。"""
     schedule = {"3.9": {"version_name": "重燃！流金之海", "re-release": dict(ALWAYS_OPEN)}}
     versions: dict[str, Any] = {}
 
@@ -74,15 +75,15 @@ def test_section_content_tolerates_missing_content() -> None:
     key, entry = active
     content = activity_action._section_content(versions, key, entry, "re-release")
     assert content == {}
-    assert activity_action._re_release_alias(content) is None
+    assert activity_action._re_release_names(content) is None
 
 
 def test_section_content_resolves_variant_ref() -> None:
     """档期条目的 content 指向变体键时取变体内容（追进度期内容错位的落点）。"""
     entry = {**ALWAYS_OPEN, "content": "3.0@os"}
     versions = {
-        "3.0": {"activity": {"re-release": {"name": "77号往事", "alias": "77号"}}},
-        "3.0@os": {"activity": {"re-release": {"name": "圣火纪行：东区黎明", "alias": "圣火"}}},
+        "3.0": {"activity": {"re-release": {"name": "77号往事"}}},
+        "3.0@os": {"activity": {"re-release": {"name": ["圣火纪行：东区黎明", "聖火紀行：東區黎明"]}}},
     }
 
     content = activity_action._section_content(versions, "3.0", entry, "re-release")
@@ -138,8 +139,8 @@ def test_during_act_skips_when_no_active_combat(monkeypatch: Any) -> None:
     assert context.next_overrides == [("JudgeDuringAct", [])]
 
 
-def test_during_re_release_skips_when_alias_missing(monkeypatch: Any) -> None:
-    """回归：复刻内容缺 name/alias 时应明确跳过并提示，而不是拿空别名继续点卡片。"""
+def test_during_re_release_skips_when_name_missing(monkeypatch: Any) -> None:
+    """回归：复刻内容缺 name 时应明确跳过并提示，而不是拿空候选继续点卡片。"""
     schedule = {
         "3.9": {
             "version_name": "重燃！流金之海",
@@ -157,7 +158,7 @@ def test_during_re_release_skips_when_alias_missing(monkeypatch: Any) -> None:
     assert context.next_overrides == [("JudgeDuringRe_release", ["ActivityRe_releaseChapterError"])]
 
 
-def test_during_re_release_applies_alias_and_override(monkeypatch: Any) -> None:
+def test_during_re_release_applies_name_and_override(monkeypatch: Any) -> None:
     data_override = {"JudgeDuringRe_release": {"next": ["ActivityRe_releaseChapter"]}}
     schedule = {
         "3.9": {
@@ -170,7 +171,6 @@ def test_during_re_release_applies_alias_and_override(monkeypatch: Any) -> None:
             "activity": {
                 "re-release": {
                     "name": "迁流的盛宴",
-                    "alias": "迁流的盛宴",
                     "override": data_override,
                 }
             }
@@ -186,7 +186,7 @@ def test_during_re_release_applies_alias_and_override(monkeypatch: Any) -> None:
     assert context.next_overrides == []
     assert {
         "ActivityMainChapter": {"enabled": True},
-        "ActivityRe_releaseChapter": {"custom_recognition_param": {"Re_release_name": "迁流的盛宴"}},
+        "ActivityRe_releaseChapter": {"custom_recognition_param": {"Re_release_name": ["迁流的盛宴"]}},
     } in context.pipeline_overrides
     assert data_override in context.pipeline_overrides
 
@@ -200,8 +200,8 @@ def test_during_re_release_resolves_content_variant(monkeypatch: Any) -> None:
         }
     }
     versions = {
-        "3.0": {"activity": {"re-release": {"name": "77号往事", "alias": "77号"}}},
-        "3.0@os": {"activity": {"re-release": {"name": "圣火纪行：东区黎明", "alias": "圣火"}}},
+        "3.0": {"activity": {"re-release": {"name": "77号往事"}}},
+        "3.0@os": {"activity": {"re-release": {"name": ["圣火纪行：东区黎明", "聖火紀行：東區黎明"]}}},
     }
     monkeypatch.setattr(activity_action, "_load_schedule", lambda resource: schedule)
     monkeypatch.setattr(activity_action, "_load_versions", lambda: versions)
@@ -212,29 +212,31 @@ def test_during_re_release_resolves_content_variant(monkeypatch: Any) -> None:
     assert result.success is True
     assert {
         "ActivityMainChapter": {"enabled": True},
-        "ActivityRe_releaseChapter": {"custom_recognition_param": {"Re_release_name": "圣火"}},
+        "ActivityRe_releaseChapter": {
+            "custom_recognition_param": {"Re_release_name": ["圣火纪行：东区黎明", "聖火紀行：東區黎明"]}
+        },
     } in context.pipeline_overrides
 
 
-def test_re_release_alias_accepts_candidate_list() -> None:
-    """多语言候选数组（中文优先）：有效则原样返回，全空视为缺失。"""
-    assert activity_action._re_release_alias({"alias": ["迁流的盛宴", "A Flowing Feast"]}) == [
+def test_re_release_names_normalization() -> None:
+    """name 为字符串或多语言数组（中文优先）；全空视为缺失。"""
+    assert activity_action._re_release_names({"name": "迁流的盛宴"}) == ["迁流的盛宴"]
+    assert activity_action._re_release_names({"name": ["迁流的盛宴", "A Flowing Feast"]}) == [
         "迁流的盛宴",
         "A Flowing Feast",
     ]
-    assert activity_action._re_release_alias({"alias": ["  "], "name": "圣火纪行：东区黎明"}) == "圣火纪行：东区黎明"
-    assert activity_action._re_release_alias({"alias": ["", "   "], "name": [""]}) is None
+    assert activity_action._re_release_names({"name": ["  ", ""]}) is None
+    assert activity_action._re_release_names({}) is None
 
 
-def test_during_re_release_passes_candidate_list(monkeypatch: Any) -> None:
-    """i18n 五语展开后的形态：alias 为候选数组时注入 Re_release_name 保持数组。"""
+def test_during_re_release_passes_multilanguage_names(monkeypatch: Any) -> None:
+    """i18n 五语形态：name 为多语言数组时原样注入 Re_release_name。"""
     schedule = {"3.9": {"version_name": "重燃！流金之海", "re-release": dict(ALWAYS_OPEN)}}
     versions = {
         "3.9": {
             "activity": {
                 "re-release": {
-                    "name": "迁流的盛宴",
-                    "alias": ["迁流的盛宴", "A Flowing Feast"],
+                    "name": ["迁流的盛宴", "遷流的盛宴", "A Flowing Feast", "うつろう饗宴", "흘러가는 축제"],
                 }
             }
         }
@@ -249,13 +251,15 @@ def test_during_re_release_passes_candidate_list(monkeypatch: Any) -> None:
     assert {
         "ActivityMainChapter": {"enabled": True},
         "ActivityRe_releaseChapter": {
-            "custom_recognition_param": {"Re_release_name": ["迁流的盛宴", "A Flowing Feast"]}
+            "custom_recognition_param": {
+                "Re_release_name": ["迁流的盛宴", "遷流的盛宴", "A Flowing Feast", "うつろう饗宴", "흘러가는 축제"]
+            }
         },
     } in context.pipeline_overrides
 
 
 def test_activity_re_release_recognition_rejects_empty_name() -> None:
-    """回归：空别名会让 `candidate in text` 恒真，必须直接判失败。"""
+    """回归：空活动名会让匹配恒真，必须直接判失败。"""
     recognition = ActivityRe_releaseChapter()
 
     result = recognition.analyze(
@@ -266,8 +270,8 @@ def test_activity_re_release_recognition_rejects_empty_name() -> None:
     assert result.box is None
 
 
-def test_activity_re_release_recognition_rejects_empty_candidate_list() -> None:
-    """全空候选数组同样拒绝匹配，不能退化为匹配任意文本。"""
+def test_activity_re_release_recognition_rejects_empty_name_list() -> None:
+    """全空活动名数组同样拒绝匹配，不能退化为匹配任意文本。"""
     recognition = ActivityRe_releaseChapter()
 
     result = recognition.analyze(
@@ -281,8 +285,8 @@ def test_activity_re_release_recognition_rejects_empty_candidate_list() -> None:
     assert result.box is None
 
 
-def test_activity_re_release_recognition_matches_candidate_list(monkeypatch: Any) -> None:
-    """多语言候选数组：任一候选命中即返回该卡片框。"""
+def test_activity_re_release_recognition_derives_candidates_from_names(monkeypatch: Any) -> None:
+    """活动名在识别内部推导候选：拉丁名转宽松正则，命中 OCR 文本即返回卡片框。"""
     from custom.reco import activity as activity_reco
 
     fake_results = [SimpleNamespace(text="A Flowing Feast", box=[10, 20, 30, 40])]
@@ -306,12 +310,36 @@ def test_activity_re_release_recognition_matches_candidate_list(monkeypatch: Any
     assert result.box == [10, 20, 30, 40]
 
 
-def test_activity_re_release_recognition_matches_regex_candidate(monkeypatch: Any) -> None:
-    """候选按正则 search 匹配（引擎 expected 同语义）：词边界 + 大小写不敏感的
-    英文候选命中 OCR 大小写噪声文本，裸字面字符串做不到。"""
+def test_activity_re_release_recognition_matches_ocr_noise(monkeypatch: Any) -> None:
+    """端到端：五语官方名数组 -> 内部拆分 + 拉丁片段 (?i) 宽松正则，
+    命中大小写 + 空格噪声的 OCR 文本（裸字面字符串做不到）。"""
     from custom.reco import activity as activity_reco
 
-    fake_results = [SimpleNamespace(text="a flowing FEAST", box=[10, 20, 30, 40])]
+    fake_results = [SimpleNamespace(text="a  flowing FEAST", box=[10, 20, 30, 40])]
+    monkeypatch.setattr(activity_reco, "ocr_results", lambda detail: fake_results)
+
+    class _ListContext:
+        def run_recognition(self, *args: Any, **kwargs: Any) -> Any:
+            return object()
+
+    recognition = ActivityRe_releaseChapter()
+
+    names = ["迁流的盛宴", "遷流的盛宴", "A Flowing Feast", "うつろう饗宴", "흘러가는 축제"]
+    param = json.dumps({"Re_release_name": names}, ensure_ascii=False)
+
+    result = recognition.analyze(
+        _ListContext(),
+        SimpleNamespace(custom_recognition_param=param, node_name="ActivityRe_releaseChapter", image=object()),
+    )
+
+    assert result.box == [10, 20, 30, 40]
+
+
+def test_activity_re_release_recognition_splits_punctuated_name(monkeypatch: Any) -> None:
+    """标点拆分回归：再见，来亚什基 -> 再见 / 来亚什基，OCR 吞掉逗号仍可命中。"""
+    from custom.reco import activity as activity_reco
+
+    fake_results = [SimpleNamespace(text="再见 来亚什基", box=[10, 20, 30, 40])]
     monkeypatch.setattr(activity_reco, "ocr_results", lambda detail: fake_results)
 
     class _ListContext:
@@ -323,7 +351,7 @@ def test_activity_re_release_recognition_matches_regex_candidate(monkeypatch: An
     result = recognition.analyze(
         _ListContext(),
         SimpleNamespace(
-            custom_recognition_param='{"Re_release_name": ["迁流的盛宴", "(?i)\\\\bFlowing\\\\b"]}',
+            custom_recognition_param='{"Re_release_name": ["再见，来亚什基"]}',
             node_name="ActivityRe_releaseChapter",
             image=object(),
         ),
@@ -332,9 +360,9 @@ def test_activity_re_release_recognition_matches_regex_candidate(monkeypatch: An
     assert result.box == [10, 20, 30, 40]
 
 
-def test_activity_re_release_recognition_falls_back_on_invalid_regex(monkeypatch: Any) -> None:
-    """数据层没有 PipelineParser 的正则预检：坏正则候选按字面回退，不能抛异常
-    （回调内异常不会让节点失败）。"""
+def test_activity_re_release_recognition_tolerates_unclosed_paren_in_name(monkeypatch: Any) -> None:
+    """活动名含未闭合括号：按标点拆分后照常匹配（候选推导全走 re.escape，
+    字面回退路径仅作兜底，回调内异常不会让节点失败）。"""
     from custom.reco import activity as activity_reco
 
     fake_results = [SimpleNamespace(text="迁流的盛宴(限时)", box=[10, 20, 30, 40])]
