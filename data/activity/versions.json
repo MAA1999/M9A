@@ -8,10 +8,15 @@
                 "name": "再见，来亚什基",
                 "alias": [
                     "再见",
-                    "再見，來亞什基",
-                    "(?i)\\bFarewell,\\s*Rayashki\\b",
-                    "さらば、ライヤシュキ",
-                    "안녕, 라야시키"
+                    "来亚什基",
+                    "再見",
+                    "來亞什基",
+                    "さらば",
+                    "ライヤシュキ",
+                    "안녕",
+                    "라야시키",
+                    "(?i)\\bFarewell\\b",
+                    "(?i)\\bRayashki\\b"
                 ]
             }
         }
@@ -25,10 +30,14 @@
                 "name": "飞驰！明日之城",
                 "alias": [
                     "飞驰",
-                    "飛馳！明日之城",
-                    "(?i)\\bFloor\\s*it!\\s*To\\s*the\\s*Golden\\s*City\\b",
-                    "疾走れ！ゴールデンシティへ",
-                    "질주! 골든 시티로"
+                    "明日之城",
+                    "飛馳",
+                    "疾走れ",
+                    "ゴールデンシティへ",
+                    "질주",
+                    "골든 시티로",
+                    "(?i)\\bFloor\\s*it\\b",
+                    "(?i)\\bTo\\s*the\\s*Golden\\s*City\\b"
                 ]
             }
         }
@@ -50,9 +59,12 @@
                 "alias": [
                     "77号",
                     "77號往事",
-                    "(?i)\\bRoute\\s*77:\\s*The\\s*Haunted\\s*Highway\\b",
-                    "ルート77 ～呪われた道路～",
-                    "루트77: 유령의 도로"
+                    "ルート77",
+                    "呪われた道路",
+                    "루트77",
+                    "유령의 도로",
+                    "(?i)\\bRoute\\s*77\\b",
+                    "(?i)\\bThe\\s*Haunted\\s*Highway\\b"
                 ],
                 "override": {
                     "ActivityLeftList": {
@@ -130,10 +142,14 @@
                 "name": "圣火纪行：东区黎明",
                 "alias": [
                     "圣火",
-                    "聖火紀行：東區黎明",
-                    "(?i)\\bChronicles\\s*of\\s*Uluru:\\s*London\\s*Dawning\\b",
-                    "聖火紀行：イーストエンドの曙",
-                    "울루루 연대기: 런던의 여명"
+                    "东区黎明",
+                    "聖火紀行",
+                    "東區黎明",
+                    "イーストエンドの曙",
+                    "울루루 연대기",
+                    "런던의 여명",
+                    "(?i)\\bChronicles\\s*of\\s*Uluru\\b",
+                    "(?i)\\bLondon\\s*Dawning\\b"
                 ],
                 "override": {
                     "EnterTheActivityMain": {
@@ -213,9 +229,9 @@
                 "alias": [
                     "地球上最后的夜晚",
                     "地球上最後的夜晚",
-                    "(?i)\\bLast\\s*Evenings\\s*on\\s*Earth\\b",
                     "地球最後の夜",
-                    "지구에서의 마지막 밤"
+                    "지구에서의 마지막 밤",
+                    "(?i)\\bLast\\s*Evenings\\s*on\\s*Earth\\b"
                 ],
                 "override": {
                     "FlagInActivityMain": {
@@ -438,10 +454,9 @@
                 "name": "唐人街影话",
                 "alias": [
                     "唐人街",
-                    "唐人街影話",
-                    "(?i)\\bShowdown\\s*in\\s*Chinatown\\b",
                     "チャイナタウン秘話",
-                    "차이나타운 무비"
+                    "차이나타운 무비",
+                    "(?i)\\bShowdown\\s*in\\s*Chinatown\\b"
                 ],
                 "override": {
                     "FlagInActivityMain": {
@@ -514,10 +529,9 @@
                 "name": "唐人街影话",
                 "alias": [
                     "唐人街",
-                    "唐人街影話",
-                    "(?i)\\bShowdown\\s*in\\s*Chinatown\\b",
                     "チャイナタウン秘話",
-                    "차이나타운 무비"
+                    "차이나타운 무비",
+                    "(?i)\\bShowdown\\s*in\\s*Chinatown\\b"
                 ],
                 "override": {
                     "FlagInActivityMain": {
@@ -715,9 +729,8 @@
                 "name": "1987宇宙组曲",
                 "alias": [
                     "1987宇宙",
-                    "1987宇宙組曲",
-                    "(?i)\\b1987\\s*Cosmic\\s*Overture\\b",
-                    "1987 우주의 서곡"
+                    "1987 우주의 서곡",
+                    "(?i)\\b1987\\s*Cosmic\\s*Overture\\b"
                 ],
                 "override": {
                     "ActivityLeftList": {
@@ -871,9 +884,9 @@
                 "alias": [
                     "长夜鸣笛",
                     "長夜鳴笛",
-                    "(?i)\\bThe\\s*Midnight\\s*Whistle\\b",
                     "長き夜に汽笛は鳴る",
-                    "한밤의 기적소리"
+                    "한밤의 기적소리",
+                    "(?i)\\bThe\\s*Midnight\\s*Whistle\\b"
                 ],
                 "override": {
                     "ActivityMainChapter": {
@@ -1130,9 +1143,9 @@
                 "alias": [
                     "迁流的盛宴",
                     "遷流的盛宴",
-                    "(?i)\\bA\\s*Flowing\\s*Feast\\b",
                     "うつろう饗宴",
-                    "흘러가는 축제"
+                    "흘러가는 축제",
+                    "(?i)\\bA\\s*Flowing\\s*Feast\\b"
                 ],
                 "override": {
                     "JudgeDuringRe_release": {
@@ -1196,9 +1209,9 @@
                 "alias": [
                     "迁流的盛宴",
                     "遷流的盛宴",
-                    "(?i)\\bA\\s*Flowing\\s*Feast\\b",
                     "うつろう饗宴",
-                    "흘러가는 축제"
+                    "흘러가는 축제",
+                    "(?i)\\bA\\s*Flowing\\s*Feast\\b"
                 ]
             }
         }
@@ -1254,9 +1267,8 @@
                 "name": "朔日手记",
                 "alias": [
                     "朔日",
-                    "朔日手記",
-                    "(?i)\\bNotes\\s*on\\s*Shuori\\b",
-                    "삭일수기"
+                    "삭일수기",
+                    "(?i)\\bNotes\\s*on\\s*Shuori\\b"
                 ]
             }
         }
