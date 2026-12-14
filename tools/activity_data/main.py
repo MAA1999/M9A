@@ -1,7 +1,7 @@
 import json
 import os
 import sys
-from typing import Any
+from typing import Any, Literal
 
 from analyzeContent import analyzeContent
 from getContent import getContent
@@ -36,8 +36,11 @@ def _section_times(activity: dict[str, Any], section: str) -> dict[str, Any] | N
     return times or None
 
 
-def save_schedule_entry(resource: Any, version_id: Any, entry: dict[str, Any]) -> bool:
-    """将新版本档期合并进 data/activity/servers/<resource>.json（已存在即跳过）。"""
+def save_schedule_entry(resource: Any, version_id: Any, entry: dict[str, Any]) -> Literal["saved", "skipped", "failed"]:
+    """将新版本档期合并进 data/activity/servers/<resource>.json。
+
+    返回 saved / skipped（版本已存在）/ failed（解析、读取或写入失败）。
+    """
     file_path = f"{SCHEDULE_DIR}/{resource}.json"
 
     if os.path.exists(file_path):
@@ -49,18 +52,18 @@ def save_schedule_entry(resource: Any, version_id: Any, entry: dict[str, Any]) -
                 except json.JSONDecodeError:
                     # 档期历史不可由公告重新生成，解析失败时中止，绝不以空数据覆写
                     print(f"Error: {file_path} contains invalid JSON, aborting without overwrite")
-                    return False
+                    return "failed"
 
             if version_id in existing_data:
                 print(f"Version {version_id} already exists in {file_path}, skipping")
-                return False
+                return "skipped"
 
             merged_data = {**existing_data, version_id: entry}
             print("Merging new version schedule with existing data")
 
         except Exception as e:
             print(f"Error reading {file_path}: {e}")
-            return False
+            return "failed"
     else:
         print(f"{file_path} does not exist, creating new file")
         merged_data = {version_id: entry}
@@ -69,10 +72,10 @@ def save_schedule_entry(resource: Any, version_id: Any, entry: dict[str, Any]) -
     try:
         _atomic_write_json(file_path, merged_data)
         print(f"Successfully saved schedule to {file_path}")
-        return True
+        return "saved"
     except Exception as e:
         print(f"Error writing to {file_path}: {e}")
-        return False
+        return "failed"
 
 
 def upsert_content(version_id: Any, activity: dict[str, Any]) -> bool:
@@ -178,10 +181,13 @@ if __name__ == "__main__":
                 continue
 
             saved = save_schedule_entry(resource, version_id, entry)
-            if saved:
+            if saved == "saved":
                 updated_resources.append(resource)
-            else:
+            elif saved == "skipped":
                 skipped_resources.append(resource)
+            else:
+                print(f"[{resource}] Failed to save schedule for version {version_id}")
+                failed_resources.append(resource)
         except Exception as e:
             print(f"[{resource}] Unexpected error: {e}")
             failed_resources.append(resource)
