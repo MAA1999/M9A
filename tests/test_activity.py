@@ -304,3 +304,55 @@ def test_activity_re_release_recognition_matches_candidate_list(monkeypatch: Any
     )
 
     assert result.box == [10, 20, 30, 40]
+
+
+def test_activity_re_release_recognition_matches_regex_candidate(monkeypatch: Any) -> None:
+    """候选按正则 search 匹配（引擎 expected 同语义）：词边界 + 大小写不敏感的
+    英文候选命中 OCR 大小写噪声文本，裸字面字符串做不到。"""
+    from custom.reco import activity as activity_reco
+
+    fake_results = [SimpleNamespace(text="a flowing FEAST", box=[10, 20, 30, 40])]
+    monkeypatch.setattr(activity_reco, "ocr_results", lambda detail: fake_results)
+
+    class _ListContext:
+        def run_recognition(self, *args: Any, **kwargs: Any) -> Any:
+            return object()
+
+    recognition = ActivityRe_releaseChapter()
+
+    result = recognition.analyze(
+        _ListContext(),
+        SimpleNamespace(
+            custom_recognition_param='{"Re_release_name": ["迁流的盛宴", "(?i)\\\\bFlowing\\\\b"]}',
+            node_name="ActivityRe_releaseChapter",
+            image=object(),
+        ),
+    )
+
+    assert result.box == [10, 20, 30, 40]
+
+
+def test_activity_re_release_recognition_falls_back_on_invalid_regex(monkeypatch: Any) -> None:
+    """数据层没有 PipelineParser 的正则预检：坏正则候选按字面回退，不能抛异常
+    （回调内异常不会让节点失败）。"""
+    from custom.reco import activity as activity_reco
+
+    fake_results = [SimpleNamespace(text="迁流的盛宴(限时)", box=[10, 20, 30, 40])]
+    monkeypatch.setattr(activity_reco, "ocr_results", lambda detail: fake_results)
+
+    class _ListContext:
+        def run_recognition(self, *args: Any, **kwargs: Any) -> Any:
+            return object()
+
+    recognition = ActivityRe_releaseChapter()
+
+    result = recognition.analyze(
+        _ListContext(),
+        SimpleNamespace(
+            custom_recognition_param='{"Re_release_name": ["迁流的盛宴("]}',
+            node_name="ActivityRe_releaseChapter",
+            image=object(),
+        ),
+    )
+
+    assert result.box == [10, 20, 30, 40]

@@ -19,6 +19,10 @@ class ActivityRe_releaseChapter(CustomRecognition):
     {
         "Re_release_name": "alias 或候选数组（多语言，中文优先）"
     }
+
+    候选按正则 search 匹配，与 pipeline OCR ``expected`` 的引擎语义一致
+    （filter_by_required：regex_search，任一命中即过）——i18n 五语展开的
+    EN 候选是带词边界的正则（如 ``(?i)\\bTrailer\\b``），中文候选即字面文本。
     """
 
     def analyze(
@@ -28,8 +32,8 @@ class ActivityRe_releaseChapter(CustomRecognition):
     ) -> CustomRecognition.AnalyzeResult | RectType | None:
 
         expected = parse_params(argv.custom_recognition_param, "Re_release_name")["Re_release_name"]
-        # 空别名（或全空候选）会让 `candidate in result.text` 恒真，退化成"匹配任意文本"，
-        # 从而点中当期活动卡片；这里必须直接判失败，交给节点的 on_error 处理
+        # 空别名（或全空候选）会让匹配恒真，退化成"匹配任意文本"，从而点中
+        # 当期活动卡片；这里必须直接判失败，交给节点的 on_error 处理
         if isinstance(expected, str):
             candidates = [expected.strip()]
         elif isinstance(expected, list):
@@ -44,15 +48,33 @@ class ActivityRe_releaseChapter(CustomRecognition):
             )
             return CustomRecognition.AnalyzeResult(box=None, detail={})
 
+        # 引擎对 pipeline expected 的正则合法性有 PipelineParser 预检；
+        # 数据层候选没有这道预检，坏正则按字面回退并大声记录——
+        # 回调内异常不会让节点失败，必须自己兜住
+        patterns: list[re.Pattern[str]] = []
+        literals: list[str] = []
+        for candidate in candidates:
+            try:
+                patterns.append(re.compile(candidate))
+            except re.error:
+                logger.error(
+                    f"[ActivityRe_releaseChapter] 候选不是合法正则，按字面匹配回退"
+                    f" | node={argv.node_name} | candidate={candidate!r}"
+                )
+                literals.append(candidate)
+
+        def match(text: str) -> bool:
+            return any(pattern.search(text) for pattern in patterns) or any(literal in text for literal in literals)
+
         reco_detail_1 = context.run_recognition("ActivityLeftList", argv.image)
         reco_detail_2 = context.run_recognition("ActivityDownList", argv.image)
 
         for result in ocr_results(reco_detail_1):
-            if any(candidate in result.text for candidate in candidates):
+            if match(result.text):
                 return CustomRecognition.AnalyzeResult(box=result.box, detail={})
 
         for result in ocr_results(reco_detail_2):
-            if any(candidate in result.text for candidate in candidates):
+            if match(result.text):
                 return CustomRecognition.AnalyzeResult(box=result.box, detail={})
 
         return CustomRecognition.AnalyzeResult(box=None, detail={})
