@@ -96,12 +96,20 @@ def _section_content(versions: dict[str, Any], version: str, entry: dict[str, An
     return block if isinstance(block, dict) else {}
 
 
-def _re_release_alias(block: dict[str, Any]) -> str | None:
-    """复刻别名（``alias`` 优先，回落 ``name``）；两者都缺失时返回 None。"""
+def _re_release_alias(block: dict[str, Any]) -> str | list[str] | None:
+    """复刻匹配文案（``alias`` 优先，回落 ``name``）；两者都缺失时返回 None。
+
+    取值为字符串或字符串数组——数组为多语言候选（中文优先；i18n 的
+    OCR 五语展开后续由 ``tools/i18n`` 的 sync 工具填入）。全空视为缺失。
+    """
     for field in ("alias", "name"):
         value = block.get(field)
         if isinstance(value, str) and value.strip():
             return value.strip()
+        if isinstance(value, list):
+            candidates = [item.strip() for item in value if isinstance(item, str) and item.strip()]
+            if candidates:
+                return candidates
     return None
 
 

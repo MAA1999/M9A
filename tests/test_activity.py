@@ -216,8 +216,46 @@ def test_during_re_release_resolves_content_variant(monkeypatch: Any) -> None:
     } in context.pipeline_overrides
 
 
+def test_re_release_alias_accepts_candidate_list() -> None:
+    """多语言候选数组（中文优先）：有效则原样返回，全空视为缺失。"""
+    assert activity_action._re_release_alias({"alias": ["迁流的盛宴", "A Flowing Feast"]}) == [
+        "迁流的盛宴",
+        "A Flowing Feast",
+    ]
+    assert activity_action._re_release_alias({"alias": ["  "], "name": "圣火纪行：东区黎明"}) == "圣火纪行：东区黎明"
+    assert activity_action._re_release_alias({"alias": ["", "   "], "name": [""]}) is None
+
+
+def test_during_re_release_passes_candidate_list(monkeypatch: Any) -> None:
+    """i18n 五语展开后的形态：alias 为候选数组时注入 Re_release_name 保持数组。"""
+    schedule = {"3.9": {"version_name": "重燃！流金之海", "re-release": dict(ALWAYS_OPEN)}}
+    versions = {
+        "3.9": {
+            "activity": {
+                "re-release": {
+                    "name": "迁流的盛宴",
+                    "alias": ["迁流的盛宴", "A Flowing Feast"],
+                }
+            }
+        }
+    }
+    monkeypatch.setattr(activity_action, "_load_schedule", lambda resource: schedule)
+    monkeypatch.setattr(activity_action, "_load_versions", lambda: versions)
+    context = _FakeContext()
+
+    result = activity_action.DuringRe_release().run(context, _argv('{"resource": "en"}'))
+
+    assert result.success is True
+    assert {
+        "ActivityMainChapter": {"enabled": True},
+        "ActivityRe_releaseChapter": {
+            "custom_recognition_param": {"Re_release_name": ["迁流的盛宴", "A Flowing Feast"]}
+        },
+    } in context.pipeline_overrides
+
+
 def test_activity_re_release_recognition_rejects_empty_name() -> None:
-    """回归：空别名会让 `expected in text` 恒真，必须直接判失败。"""
+    """回归：空别名会让 `candidate in text` 恒真，必须直接判失败。"""
     recognition = ActivityRe_releaseChapter()
 
     result = recognition.analyze(
@@ -226,3 +264,43 @@ def test_activity_re_release_recognition_rejects_empty_name() -> None:
     )
 
     assert result.box is None
+
+
+def test_activity_re_release_recognition_rejects_empty_candidate_list() -> None:
+    """全空候选数组同样拒绝匹配，不能退化为匹配任意文本。"""
+    recognition = ActivityRe_releaseChapter()
+
+    result = recognition.analyze(
+        _RecoContextWithoutCalls(),
+        SimpleNamespace(
+            custom_recognition_param='{"Re_release_name": ["", "   "]}',
+            node_name="ActivityRe_releaseChapter",
+        ),
+    )
+
+    assert result.box is None
+
+
+def test_activity_re_release_recognition_matches_candidate_list(monkeypatch: Any) -> None:
+    """多语言候选数组：任一候选命中即返回该卡片框。"""
+    from custom.reco import activity as activity_reco
+
+    fake_results = [SimpleNamespace(text="A Flowing Feast", box=[10, 20, 30, 40])]
+    monkeypatch.setattr(activity_reco, "ocr_results", lambda detail: fake_results)
+
+    class _ListContext:
+        def run_recognition(self, *args: Any, **kwargs: Any) -> Any:
+            return object()
+
+    recognition = ActivityRe_releaseChapter()
+
+    result = recognition.analyze(
+        _ListContext(),
+        SimpleNamespace(
+            custom_recognition_param='{"Re_release_name": ["迁流的盛宴", "A Flowing Feast"]}',
+            node_name="ActivityRe_releaseChapter",
+            image=object(),
+        ),
+    )
+
+    assert result.box == [10, 20, 30, 40]

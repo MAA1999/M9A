@@ -104,6 +104,15 @@ def test_content_schema() -> None:
             assert combat.get("event_type") in EVENT_TYPES, f"{key}: combat 缺少合法 event_type"
 
 
+def _is_nonempty_text_or_candidates(value: Any) -> bool:
+    """匹配文案可为字符串或多语言候选数组（全空视为缺失）。"""
+    if isinstance(value, str):
+        return bool(value.strip())
+    if isinstance(value, list):
+        return bool(value) and all(isinstance(item, str) and item.strip() for item in value)
+    return False
+
+
 def test_re_release_content_has_alias_for_every_window() -> None:
     """每个复刻档期窗口引用的内容必须有非空 name/alias。
 
@@ -117,8 +126,7 @@ def test_re_release_content_has_alias_for_every_window() -> None:
                 continue
             content = _resolve_content(versions, version, entry["re-release"], "re-release")
             for field in ("name", "alias"):
-                value = content.get(field)
-                assert isinstance(value, str) and value.strip(), (
+                assert _is_nonempty_text_or_candidates(content.get(field)), (
                     f"{server} {version} re-release: 内容层缺 {field} —— "
                     "DuringRe_release 将拒绝匹配并走 ActivityRe_releaseChapterError"
                 )

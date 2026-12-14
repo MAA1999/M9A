@@ -17,7 +17,7 @@ class ActivityRe_releaseChapter(CustomRecognition):
 
     参数格式：
     {
-        "Re_release_name": "alias"
+        "Re_release_name": "alias 或候选数组（多语言，中文优先）"
     }
     """
 
@@ -28,25 +28,31 @@ class ActivityRe_releaseChapter(CustomRecognition):
     ) -> CustomRecognition.AnalyzeResult | RectType | None:
 
         expected = parse_params(argv.custom_recognition_param, "Re_release_name")["Re_release_name"]
-        # 空别名会让 `expected in result.text` 恒真，退化成"匹配任意文本"，
+        # 空别名（或全空候选）会让 `candidate in result.text` 恒真，退化成"匹配任意文本"，
         # 从而点中当期活动卡片；这里必须直接判失败，交给节点的 on_error 处理
-        if not isinstance(expected, str) or not expected.strip():
+        if isinstance(expected, str):
+            candidates = [expected.strip()]
+        elif isinstance(expected, list):
+            candidates = [item.strip() for item in expected if isinstance(item, str)]
+        else:
+            candidates = []
+        candidates = [item for item in candidates if item]
+        if not candidates:
             logger.error(
                 f"[ActivityRe_releaseChapter] Re_release_name 为空，拒绝匹配（避免退化为匹配任意文本）"
                 f" | node={argv.node_name}"
             )
             return CustomRecognition.AnalyzeResult(box=None, detail={})
 
-        expected = expected.strip()
         reco_detail_1 = context.run_recognition("ActivityLeftList", argv.image)
         reco_detail_2 = context.run_recognition("ActivityDownList", argv.image)
 
         for result in ocr_results(reco_detail_1):
-            if expected in result.text:
+            if any(candidate in result.text for candidate in candidates):
                 return CustomRecognition.AnalyzeResult(box=result.box, detail={})
 
         for result in ocr_results(reco_detail_2):
-            if expected in result.text:
+            if any(candidate in result.text for candidate in candidates):
                 return CustomRecognition.AnalyzeResult(box=result.box, detail={})
 
         return CustomRecognition.AnalyzeResult(box=None, detail={})

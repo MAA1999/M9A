@@ -83,7 +83,7 @@ Main story or side story combat events.
 
 #### re-release - Re-release Event Content
 
-Re-runs of past events. `name` and `alias` are the matching text of the re-release event card (`alias` takes precedence and is used by `ActivityRe_releaseChapter` to locate the card via OCR); the Chinese text is shared across all servers - overseas clients must switch the in-game language to Chinese so that recognition matches the CN pipeline.
+Re-runs of past events. `name` and `alias` are the matching text of the re-release event card (`alias` takes precedence and is used by `ActivityRe_releaseChapter` to locate the card via OCR); each accepts a string or an array of strings - the array is a multi-language candidate list with Chinese first, mirroring the five-language expansion of pipeline OCR. Servers currently share the Chinese text; localized candidates are filled in by the i18n sync tool from the `ocr_text.json` dictionary, and until then overseas clients must switch the in-game language to Chinese.
 
 ```jsonc
 {
