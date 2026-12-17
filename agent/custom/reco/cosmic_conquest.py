@@ -13,6 +13,10 @@ _STREAK_ROI = (700, 400, 260, 70)
 _OCR_RETRY_ATTEMPTS = 3
 _OCR_RETRY_INTERVAL = 0.5
 
+# maafw 以 result.box is not None 判定命中；闸门/判定节点本身不点击，
+# 命中时返回占位矩形即可（这些节点的 next 由 OCR 节点自行定位按钮）。
+_PLACEHOLDER_BOX = (0, 0, 1, 1)
+
 
 class CCQRunState:
     """同一次任务的运行状态，供识别器与计数动作共享。
@@ -67,11 +71,11 @@ class CCQStreakJudge(CustomRecognition):
         target_enabled = bool(params.get("target_enabled", False))
         target_streak = _to_int(params.get("target_streak", 0))
 
-        streak = _read_streak(context, argv)
+        streak = _read_streak(context)
         if streak is None:
             logger.warning("胜场读取失败，已暂时离开")
             return CustomRecognition.AnalyzeResult(
-                box=None,
+                box=_PLACEHOLDER_BOX,
                 detail={"reason": "streak unreadable"},
             )
 
@@ -86,13 +90,13 @@ class CCQStreakJudge(CustomRecognition):
             if streak == target_streak:
                 logger.info(f"已停止在 {streak} 连胜")
                 return CustomRecognition.AnalyzeResult(
-                    box=None,
+                    box=_PLACEHOLDER_BOX,
                     detail={"streak": streak, "wins": state.wins},
                 )
             if streak > target_streak:
                 logger.info(f"暂停到目标连胜失败（当前 {streak} 连胜，目标 {target_streak}）")
                 return CustomRecognition.AnalyzeResult(
-                    box=None,
+                    box=_PLACEHOLDER_BOX,
                     detail={"streak": streak, "wins": state.wins},
                 )
 
@@ -141,32 +145,38 @@ class CCQMaxGate(CustomRecognition):
             streak = state.last_streak if state.last_streak is not None else state.battles
             logger.info(f"已完成 {streak} 连胜")
         return CustomRecognition.AnalyzeResult(
-            box=None,
+            box=_PLACEHOLDER_BOX,
             detail={"battles": state.battles, "max_battles": max_battles},
         )
 
 
-def _read_streak(context: Context, argv: CustomRecognition.AnalyzeArg) -> int | None:
-    """读取「当前胜场记录为 N」并解析数字；重试若干次，仍失败返回 None。"""
+def _read_streak(context: Context) -> int | None:
+    """重新截图并读取「当前胜场记录为 N」；重试若干次，仍失败返回 None。
+
+    每次尝试都重新截图：结算页数字可能有入场延迟，旧帧里没有的内容重试旧图也读不到。
+    """
     for attempt in range(_OCR_RETRY_ATTEMPTS):
-        ocr_detail = context.run_recognition(
-            "OCR",
-            argv.image,
-            {
-                "OCR": {
-                    "recognition": "OCR",
-                    "roi": list(_STREAK_ROI),
-                    "expected": [r"当前胜场记录为\s*\d+"],
-                    "only_rec": True,
-                }
-            },
-        )
-        if is_hit(ocr_detail):
-            text = ocr_text(ocr_detail)
-            match = _STREAK_PATTERN.search(text)
-            if match:
-                return int(match.group(1))
-            logger.warning(f"CCQStreakJudge: 未能从 OCR 文本中解析胜场: {text!r}")
+        capture = context.tasker.controller.post_screencap().wait()
+        image = capture.get() if capture.succeeded else None
+        if image is not None:
+            ocr_detail = context.run_recognition(
+                "OCR",
+                image,
+                {
+                    "OCR": {
+                        "recognition": "OCR",
+                        "roi": list(_STREAK_ROI),
+                        "expected": [r"当前胜场记录为\s*\d+"],
+                        "only_rec": True,
+                    }
+                },
+            )
+            if is_hit(ocr_detail):
+                text = ocr_text(ocr_detail)
+                match = _STREAK_PATTERN.search(text)
+                if match:
+                    return int(match.group(1))
+                logger.warning(f"CCQStreakJudge: 未能从 OCR 文本中解析胜场: {text!r}")
         if attempt + 1 < _OCR_RETRY_ATTEMPTS:
             time.sleep(_OCR_RETRY_INTERVAL)
     return None
