@@ -134,7 +134,7 @@
         ]
     },
     "CCQ_FightClick": {
-        "desc": "星际巡演页底部「战斗！」按钮：点击进入战斗",
+        "desc": "星际巡演页底部「战斗！」按钮：自定义动作 CCQCountBattle 计数本场战斗并点击进入战斗",
         "recognition": {
             "type": "OCR",
             "param": {
@@ -150,7 +150,11 @@
             }
         },
         "action": {
-            "type": "Click"
+            "type": "Custom",
+            "param": {
+                "custom_action": "CCQCountBattle",
+                "custom_action_param": {}
+            }
         },
         "post_delay": 1000,
         "timeout": 300000,
@@ -254,19 +258,19 @@
         },
         "next": [
             "CCQ_StreakJudge",
+            "CCQ_MaxGateWin",
             "CCQ_ContinueClick"
         ]
     },
     "CCQ_StreakJudge": {
-        "desc": "自定义识别 CCQStreakJudge：解析「当前胜场记录为 N」、写日志、判定是否达到停止条件（是 → 点暂时离开）",
+        "desc": "自定义识别 CCQStreakJudge：解析「当前胜场记录为 N」、按连胜值去重写日志、与目标连胜比较；重试后仍读不到 N 时也命中（走「暂时离开」安全收工，绝不落入「继续战斗」）",
         "recognition": {
             "type": "Custom",
             "param": {
                 "custom_recognition": "CCQStreakJudge",
                 "custom_recognition_param": {
                     "target_enabled": false,
-                    "target_streak": 0,
-                    "max_battles": 1
+                    "target_streak": 0
                 }
             }
         },
@@ -368,7 +372,7 @@
         ]
     },
     "CCQ_FailRead": {
-        "desc": "第二结算页（失败）：OCR「挑战…胜场失败」；同时检测 结束挑战 / 继续战斗 / 暂时离开",
+        "desc": "第二结算页（失败）：OCR「挑战…胜场失败」；先经 CCQ_MaxGateFail 检查最高场数，再同时检测 结束挑战 / 继续战斗 / 暂时离开",
         "recognition": {
             "type": "OCR",
             "param": {
@@ -384,6 +388,7 @@
             }
         },
         "next": [
+            "CCQ_MaxGateFail",
             "CCQ_FailEnd",
             "CCQ_FailContinueClick",
             "CCQ_LeaveClick"
@@ -452,5 +457,37 @@
                 ]
             }
         }
+    },
+    "CCQ_MaxGateWin": {
+        "desc": "自定义识别 CCQMaxGate（胜利结算路径）：本次已战场数达到「本次最高连战次数」时命中，点「暂时离开」",
+        "recognition": {
+            "type": "Custom",
+            "param": {
+                "custom_recognition": "CCQMaxGate",
+                "custom_recognition_param": {
+                    "max_battles": 1,
+                    "log_style": "win"
+                }
+            }
+        },
+        "next": [
+            "CCQ_LeaveClick"
+        ]
+    },
+    "CCQ_MaxGateFail": {
+        "desc": "自定义识别 CCQMaxGate（失败结算路径）：本次已战场数达到「本次最高连战次数」时命中，点「暂时离开」",
+        "recognition": {
+            "type": "Custom",
+            "param": {
+                "custom_recognition": "CCQMaxGate",
+                "custom_recognition_param": {
+                    "max_battles": 1,
+                    "log_style": "fail"
+                }
+            }
+        },
+        "next": [
+            "CCQ_LeaveClick"
+        ]
     }
 }

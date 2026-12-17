@@ -1,4 +1,5 @@
 import re
+import time
 
 from maa.agent.agent_server import AgentServer
 from maa.context import Context
@@ -9,29 +10,48 @@ from utils.params import parse_params
 
 _STREAK_PATTERN = re.compile(r"当前胜场记录为\s*(\d+)")
 _STREAK_ROI = (700, 400, 260, 70)
+_OCR_RETRY_ATTEMPTS = 3
+_OCR_RETRY_INTERVAL = 0.5
+
+
+class CCQRunState:
+    """同一次任务的运行状态，供识别器与计数动作共享。
+
+    - battles：本次已开始的连战场数（含胜场与败场），由 CCQCountBattle 在每场战斗开始时 +1
+    - wins / last_streak：本次胜场数与最近一次读到的连胜值，由 CCQStreakJudge 按连胜值去重后更新
+    """
+
+    task_id: int | None = None
+    battles: int = 0
+    wins: int = 0
+    last_streak: int | None = None
+
+    @classmethod
+    def ensure_task(cls, task_id: int) -> None:
+        if cls.task_id != task_id:
+            cls.task_id = task_id
+            cls.battles = 0
+            cls.wins = 0
+            cls.last_streak = None
 
 
 @AgentServer.custom_recognition("CCQStreakJudge")
 class CCQStreakJudge(CustomRecognition):
-    """判读第二结算页的「当前胜场记录为 N」并决定是否停止。
+    """目标连胜判定：读取「当前胜场记录为 N」，与目标连胜比较，决定是否停止。
 
     参数格式：
     {
         "target_enabled": false,
-        "target_streak": 0,
-        "max_battles": 1
+        "target_streak": 0
     }
 
     - target_enabled 为真且 N == target_streak → 停止，日志「已停止在 N 连胜」
     - target_enabled 为真且 N > target_streak → 停止，日志「暂停到目标连胜失败」
-    - 未触发目标时，本次胜场数 >= max_battles（>0 才判定） → 停止，日志「已完成 N 连胜」
-    每局都会先打一条：「当前连胜 N，本次连胜 M」。
+    - OCR 重试后仍读不到 N → 无法判定，命中并走「暂时离开」安全收工，绝不落入「继续战斗」
 
-    返回 AnalyzeResult（命中）表示要停止，调用方 next 为点击「暂时离开」；返回 None 表示继续战斗。
+    每局（按连胜值去重）输出日志：「当前连胜 N，本次连胜 M」。
+    返回 AnalyzeResult（命中）表示要停止，调用方 next 为「暂时离开」；返回 None 表示继续战斗。
     """
-
-    _task_id: int | None = None
-    _wins: int = 0
 
     def analyze(
         self,
@@ -45,9 +65,90 @@ class CCQStreakJudge(CustomRecognition):
             return None
 
         target_enabled = bool(params.get("target_enabled", False))
-        target_streak = self._to_int(params.get("target_streak", 0))
-        max_battles = self._to_int(params.get("max_battles", 1))
+        target_streak = _to_int(params.get("target_streak", 0))
 
+        streak = _read_streak(context, argv)
+        if streak is None:
+            logger.warning("胜场读取失败，已暂时离开")
+            return CustomRecognition.AnalyzeResult(
+                box=None,
+                detail={"reason": "streak unreadable"},
+            )
+
+        state = CCQRunState
+        state.ensure_task(argv.task_detail.task_id)
+        if streak != state.last_streak:
+            state.wins += 1
+            state.last_streak = streak
+        logger.info(f"当前连胜 {streak}，本次连胜 {state.wins}")
+
+        if target_enabled and target_streak > 0:
+            if streak == target_streak:
+                logger.info(f"已停止在 {streak} 连胜")
+                return CustomRecognition.AnalyzeResult(
+                    box=None,
+                    detail={"streak": streak, "wins": state.wins},
+                )
+            if streak > target_streak:
+                logger.info(f"暂停到目标连胜失败（当前 {streak} 连胜，目标 {target_streak}）")
+                return CustomRecognition.AnalyzeResult(
+                    box=None,
+                    detail={"streak": streak, "wins": state.wins},
+                )
+
+        return None
+
+
+@AgentServer.custom_recognition("CCQMaxGate")
+class CCQMaxGate(CustomRecognition):
+    """本次最高连战场数闸门：只读共享计数，不做 OCR，无副作用（可安全重试轮询）。
+
+    参数格式：
+    {
+        "max_battles": 1,
+        "log_style": "win"
+    }
+
+    - log_style "win"：胜利结算路径，达上限时日志「已完成 N 连胜」
+    - log_style "fail"：失败结算路径，达上限时日志「已达本次最高连战场数（X 场）」
+    - max_battles <= 0 表示未启用上限，永远不命中
+    """
+
+    def analyze(
+        self,
+        context: Context,
+        argv: CustomRecognition.AnalyzeArg,
+    ) -> CustomRecognition.AnalyzeResult | None:
+        try:
+            params = parse_params(argv.custom_recognition_param)
+        except ValueError as e:
+            logger.error(f"CCQMaxGate: {e}")
+            return None
+
+        max_battles = _to_int(params.get("max_battles", 1))
+        log_style = params.get("log_style", "win")
+        if max_battles <= 0:
+            return None
+
+        state = CCQRunState
+        state.ensure_task(argv.task_detail.task_id)
+        if state.battles < max_battles:
+            return None
+
+        if log_style == "fail":
+            logger.info(f"已达本次最高连战场数（{state.battles} 场）")
+        else:
+            streak = state.last_streak if state.last_streak is not None else state.battles
+            logger.info(f"已完成 {streak} 连胜")
+        return CustomRecognition.AnalyzeResult(
+            box=None,
+            detail={"battles": state.battles, "max_battles": max_battles},
+        )
+
+
+def _read_streak(context: Context, argv: CustomRecognition.AnalyzeArg) -> int | None:
+    """读取「当前胜场记录为 N」并解析数字；重试若干次，仍失败返回 None。"""
+    for attempt in range(_OCR_RETRY_ATTEMPTS):
         ocr_detail = context.run_recognition(
             "OCR",
             argv.image,
@@ -60,59 +161,25 @@ class CCQStreakJudge(CustomRecognition):
                 }
             },
         )
-        if not is_hit(ocr_detail):
-            logger.warning("CCQStreakJudge: OCR 未识别到当前胜场文本")
-            return None
-        text = ocr_text(ocr_detail)
-        match = _STREAK_PATTERN.search(text)
-        if not match:
+        if is_hit(ocr_detail):
+            text = ocr_text(ocr_detail)
+            match = _STREAK_PATTERN.search(text)
+            if match:
+                return int(match.group(1))
             logger.warning(f"CCQStreakJudge: 未能从 OCR 文本中解析胜场: {text!r}")
-            return None
+        if attempt + 1 < _OCR_RETRY_ATTEMPTS:
+            time.sleep(_OCR_RETRY_INTERVAL)
+    return None
 
-        streak = int(match.group(1))
 
-        if argv.task_detail.task_id != CCQStreakJudge._task_id:
-            CCQStreakJudge._task_id = argv.task_detail.task_id
-            CCQStreakJudge._wins = 0
-        CCQStreakJudge._wins += 1
-        this_run = CCQStreakJudge._wins
-
-        logger.info(f"当前连胜 {streak}，本次连胜 {this_run}")
-
-        if target_enabled and target_streak > 0:
-            if streak == target_streak:
-                logger.info(f"已停止在 {streak} 连胜")
-                return CustomRecognition.AnalyzeResult(
-                    box=ocr_detail.box,
-                    detail={"streak": streak, "this_run": this_run},
-                )
-            if streak > target_streak:
-                logger.info(
-                    f"暂停到目标连胜失败（当前 {streak} 连胜，目标 {target_streak}）"
-                )
-                return CustomRecognition.AnalyzeResult(
-                    box=ocr_detail.box,
-                    detail={"streak": streak, "this_run": this_run},
-                )
-
-        if max_battles > 0 and this_run >= max_battles:
-            logger.info(f"已完成 {streak} 连胜")
-            return CustomRecognition.AnalyzeResult(
-                box=ocr_detail.box,
-                detail={"streak": streak, "this_run": this_run},
-            )
-
-        return None
-
-    @staticmethod
-    def _to_int(value: object) -> int:
-        if isinstance(value, bool):
+def _to_int(value: object) -> int:
+    if isinstance(value, bool):
+        return int(value)
+    if isinstance(value, (int, float)):
+        return int(value)
+    if isinstance(value, str):
+        try:
             return int(value)
-        if isinstance(value, (int, float)):
-            return int(value)
-        if isinstance(value, str):
-            try:
-                return int(value)
-            except ValueError:
-                return 0
-        return 0
+        except ValueError:
+            return 0
+    return 0

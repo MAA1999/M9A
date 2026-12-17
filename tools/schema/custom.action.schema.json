@@ -76,7 +76,8 @@
                 "EightBitShopBuy",
                 "CUB_StartAllIn",
                 "WarehouseInventoryScan",
-                "ArtOfIlluminationScratch"
+                "ArtOfIlluminationScratch",
+                "CCQCountBattle"
             ]
         }
     },
@@ -302,6 +303,9 @@
         },
         {
             "$ref": "#/$defs/ArtOfIlluminationScratch"
+        },
+        {
+            "$ref": "#/$defs/CCQCountBattle"
         }
     ],
     "$defs": {
@@ -1444,6 +1448,24 @@
                 "custom_action": {
                     "const": "CCSticker",
                     "description": "翻斗棋：专属贴纸箱（点开箱子并把贴纸拖到空位）"
+                }
+            }
+        },
+        "CCQCountBattle": {
+            "allOf": [
+                {
+                    "$ref": "#/$defs/RequiredParam"
+                }
+            ],
+            "properties": {
+                "custom_action": {
+                    "const": "CCQCountBattle",
+                    "description": "群星征服战 连战场数计数：战斗开始时计入本次最高连战场数并点击识别框"
+                },
+                "custom_action_param": {
+                    "type": "object",
+                    "properties": {},
+                    "unevaluatedProperties": false
                 }
             }
         }

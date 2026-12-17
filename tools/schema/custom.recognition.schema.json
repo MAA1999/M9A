@@ -31,7 +31,8 @@
                 "CompareNumbers",
                 "CloseAd",
                 "CCStickerBoxRec",
-                "CCQStreakJudge"
+                "CCQStreakJudge",
+                "CCQMaxGate"
             ]
         }
     },
@@ -119,6 +120,9 @@
         },
         {
             "$ref": "#/$defs/CCQStreakJudge"
+        },
+        {
+            "$ref": "#/$defs/CCQMaxGate"
         }
     ],
     "$defs": {
@@ -1272,11 +1276,39 @@
                             "type": "integer",
                             "default": 0,
                             "description": "目标连胜局数（target_enabled 为 true 时有效）"
-                        },
+                        }
+                    },
+                    "additionalProperties": false
+                }
+            }
+        },
+        "CCQMaxGate": {
+            "allOf": [
+                {
+                    "$ref": "#/$defs/RequiredParam"
+                }
+            ],
+            "properties": {
+                "custom_recognition": {
+                    "const": "CCQMaxGate",
+                    "description": "群星征服战 最高连战场数闸门：读取本场计数，达到上限时命中"
+                },
+                "custom_recognition_param": {
+                    "type": "object",
+                    "properties": {
                         "max_battles": {
                             "type": "integer",
                             "default": 1,
-                            "description": "本次最高连战次数；0 表示不启用"
+                            "description": "本次最高连战场数；0 表示未启用"
+                        },
+                        "log_style": {
+                            "type": "string",
+                            "enum": [
+                                "win",
+                                "fail"
+                            ],
+                            "default": "win",
+                            "description": "日志风格：win=胜利结算路径（已完成 N 连胜），fail=失败结算路径（已达上限）"
                         }
                     },
                     "additionalProperties": false

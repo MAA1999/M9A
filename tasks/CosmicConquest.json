@@ -44,9 +44,16 @@
                 {
                     "name": "No",
                     "pipeline_override": {
-                        "CCQ_StreakJudge": {
+                        "CCQ_MaxGateWin": {
                             "custom_recognition_param": {
-                                "max_battles": 0
+                                "max_battles": 0,
+                                "log_style": "win"
+                            }
+                        },
+                        "CCQ_MaxGateFail": {
+                            "custom_recognition_param": {
+                                "max_battles": 0,
+                                "log_style": "fail"
                             }
                         }
                     }
@@ -67,9 +74,16 @@
                 }
             ],
             "pipeline_override": {
-                "CCQ_StreakJudge": {
+                "CCQ_MaxGateWin": {
                     "custom_recognition_param": {
-                        "max_battles": "{max_battles}"
+                        "max_battles": "{max_battles}",
+                        "log_style": "win"
+                    }
+                },
+                "CCQ_MaxGateFail": {
+                    "custom_recognition_param": {
+                        "max_battles": "{max_battles}",
+                        "log_style": "fail"
                     }
                 }
             }
