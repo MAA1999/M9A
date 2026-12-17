@@ -30,7 +30,8 @@
                 "APCardFinder",
                 "CompareNumbers",
                 "CloseAd",
-                "CCStickerBoxRec"
+                "CCStickerBoxRec",
+                "CCQStreakJudge"
             ]
         }
     },
@@ -115,6 +116,9 @@
         },
         {
             "$ref": "#/$defs/CloseAd"
+        },
+        {
+            "$ref": "#/$defs/CCQStreakJudge"
         }
     ],
     "$defs": {
@@ -1242,6 +1246,40 @@
                 "custom_recognition": {
                     "const": "CCStickerBoxRec",
                     "description": "翻斗棋：贴纸箱识别（盒子在 AND 本局未开 AND 领队匹配）"
+                }
+            }
+        },
+        "CCQStreakJudge": {
+            "allOf": [
+                {
+                    "$ref": "#/$defs/RequiredParam"
+                }
+            ],
+            "properties": {
+                "custom_recognition": {
+                    "const": "CCQStreakJudge",
+                    "description": "群星征服战 当前胜场判定：OCR「当前胜场记录为 N」，写日志并判定是否到达停止条件"
+                },
+                "custom_recognition_param": {
+                    "type": "object",
+                    "properties": {
+                        "target_enabled": {
+                            "type": "boolean",
+                            "default": false,
+                            "description": "是否启用目标连胜判定"
+                        },
+                        "target_streak": {
+                            "type": "integer",
+                            "default": 0,
+                            "description": "目标连胜局数（target_enabled 为 true 时有效）"
+                        },
+                        "max_battles": {
+                            "type": "integer",
+                            "default": 1,
+                            "description": "本次最高连战次数；0 表示不启用"
+                        }
+                    },
+                    "additionalProperties": false
                 }
             }
         }
