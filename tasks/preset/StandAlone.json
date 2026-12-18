@@ -48,6 +48,10 @@
                 {
                     "name": "魔精诈唬牌",
                     "enabled": false
+                },
+                {
+                    "name": "逐洋流而行",
+                    "enabled": false
                 }
             ]
         }

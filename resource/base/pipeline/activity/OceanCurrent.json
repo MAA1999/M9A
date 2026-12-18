@@ -1,0 +1,419 @@
+{
+    "OceanCurrent": {
+        "desc": "逐洋流而行，从活动地图或关卡详情开始",
+        "pre_delay": 0,
+        "post_delay": 0,
+        "timeout": 8000,
+        "next": [
+            "OceanCurrentEnter",
+            "OceanCurrentStart",
+            "OceanCurrentRetry",
+            "OceanCurrentContinue"
+        ]
+    },
+    "OceanCurrentEnter": {
+        "recognition": {
+            "type": "And",
+            "param": {
+                "all_of": [
+                    {
+                        "recognition": {
+                            "type": "OCR",
+                            "param": {
+                                "roi": [
+                                    897,
+                                    545,
+                                    197,
+                                    63
+                                ],
+                                "expected": [
+                                    "进入游戏"
+                                ]
+                            }
+                        }
+                    },
+                    {
+                        "recognition": {
+                            "type": "OCR",
+                            "param": {
+                                "roi": [
+                                    976,
+                                    197,
+                                    215,
+                                    65
+                                ],
+                                "expected": [
+                                    "逐洋流而行"
+                                ]
+                            }
+                        }
+                    }
+                ]
+            }
+        },
+        "action": {
+            "type": "Click"
+        },
+        "next": [
+            "OceanCurrentStart"
+        ]
+    },
+    "OceanCurrentStart": {
+        "recognition": {
+            "type": "And",
+            "param": {
+                "all_of": [
+                    {
+                        "recognition": {
+                            "type": "OCR",
+                            "param": {
+                                "roi": [
+                                    893,
+                                    539,
+                                    192,
+                                    67
+                                ],
+                                "expected": [
+                                    "开始"
+                                ]
+                            }
+                        }
+                    },
+                    {
+                        "recognition": {
+                            "type": "OCR",
+                            "param": {
+                                "roi": [
+                                    778,
+                                    97,
+                                    240,
+                                    57
+                                ],
+                                "expected": [
+                                    "难度"
+                                ]
+                            }
+                        }
+                    }
+                ]
+            }
+        },
+        "action": {
+            "type": "Click"
+        },
+        "next": [
+            "OceanCurrentPlaying"
+        ]
+    },
+    "OceanCurrentRetry": {
+        "max_hit": 3,
+        "recognition": {
+            "type": "OCR",
+            "param": {
+                "roi": [
+                    667,
+                    540,
+                    145,
+                    60
+                ],
+                "expected": [
+                    "再次挑战"
+                ]
+            }
+        },
+        "action": {
+            "type": "Click"
+        },
+        "next": [
+            "OceanCurrentPlaying"
+        ]
+    },
+    "OceanCurrentPlaying": {
+        "desc": "先确认左舵已出现，防止把地图和关卡详情的金色边框当作指针",
+        "recognition": {
+            "type": "ColorMatch",
+            "param": {
+                "roi": [
+                    82,
+                    574,
+                    95,
+                    65
+                ],
+                "method": 4,
+                "lower": [
+                    232,
+                    202,
+                    138
+                ],
+                "upper": [
+                    255,
+                    255,
+                    239
+                ],
+                "connected": false,
+                "count": 850
+            }
+        },
+        "pre_delay": 0,
+        "post_delay": 0,
+        "rate_limit": 25,
+        "next": [
+            "OceanCurrentResult",
+            "OceanCurrentHoldLeft",
+            "OceanCurrentHoldRight"
+        ]
+    },
+    "OceanCurrentHoldLeft": {
+        "desc": "只看彩条下方的三角形，中心右偏 48 像素时按住左舵",
+        "recognition": {
+            "type": "ColorMatch",
+            "param": {
+                "roi": [
+                    688,
+                    112,
+                    342,
+                    29
+                ],
+                "method": 4,
+                "lower": [
+                    190,
+                    165,
+                    110
+                ],
+                "upper": [
+                    255,
+                    245,
+                    220
+                ],
+                "connected": true,
+                "count": 145
+            }
+        },
+        "pre_delay": 0,
+        "action": {
+            "type": "TouchDown",
+            "param": {
+                "target": [
+                    119,
+                    588,
+                    24,
+                    24
+                ],
+                "auto_up": true
+            }
+        },
+        "post_delay": 0,
+        "timeout": 10000,
+        "rate_limit": 25,
+        "next": [
+            "OceanCurrentReleaseLeft"
+        ]
+    },
+    "OceanCurrentReleaseLeft": {
+        "desc": "回到距中心 27 像素内、越过中心或指针消失时立即松手",
+        "recognition": {
+            "type": "ColorMatch",
+            "param": {
+                "roi": [
+                    667,
+                    112,
+                    363,
+                    29
+                ],
+                "method": 4,
+                "lower": [
+                    190,
+                    165,
+                    110
+                ],
+                "upper": [
+                    255,
+                    245,
+                    220
+                ],
+                "connected": true,
+                "count": 145
+            }
+        },
+        "inverse": true,
+        "pre_delay": 0,
+        "action": {
+            "type": "TouchUp"
+        },
+        "post_delay": 0,
+        "rate_limit": 25,
+        "next": [
+            "OceanCurrentResult",
+            "OceanCurrentHoldLeft",
+            "OceanCurrentHoldRight"
+        ]
+    },
+    "OceanCurrentHoldRight": {
+        "desc": "三角形中心左偏 48 像素时按住右舵",
+        "recognition": {
+            "type": "ColorMatch",
+            "param": {
+                "roi": [
+                    250,
+                    112,
+                    342,
+                    29
+                ],
+                "method": 4,
+                "lower": [
+                    190,
+                    165,
+                    110
+                ],
+                "upper": [
+                    255,
+                    245,
+                    220
+                ],
+                "connected": true,
+                "count": 145
+            }
+        },
+        "pre_delay": 0,
+        "action": {
+            "type": "TouchDown",
+            "param": {
+                "target": [
+                    1138,
+                    588,
+                    24,
+                    24
+                ],
+                "auto_up": true
+            }
+        },
+        "post_delay": 0,
+        "timeout": 10000,
+        "rate_limit": 25,
+        "next": [
+            "OceanCurrentReleaseRight"
+        ]
+    },
+    "OceanCurrentReleaseRight": {
+        "recognition": {
+            "type": "ColorMatch",
+            "param": {
+                "roi": [
+                    250,
+                    112,
+                    363,
+                    29
+                ],
+                "method": 4,
+                "lower": [
+                    190,
+                    165,
+                    110
+                ],
+                "upper": [
+                    255,
+                    245,
+                    220
+                ],
+                "connected": true,
+                "count": 145
+            }
+        },
+        "inverse": true,
+        "pre_delay": 0,
+        "action": {
+            "type": "TouchUp"
+        },
+        "post_delay": 0,
+        "rate_limit": 25,
+        "next": [
+            "OceanCurrentResult",
+            "OceanCurrentHoldLeft",
+            "OceanCurrentHoldRight"
+        ]
+    },
+    "OceanCurrentResult": {
+        "desc": "方向键消失后才识别结算文字，局内只做像素计数",
+        "recognition": {
+            "type": "Or",
+            "param": {
+                "any_of": [
+                    "OceanCurrentPlaying"
+                ]
+            }
+        },
+        "inverse": true,
+        "pre_delay": 0,
+        "post_delay": 1200,
+        "timeout": 12000,
+        "next": [
+            "[JumpBack]ObtainedAwards",
+            "OceanCurrentRetry",
+            "OceanCurrentContinue"
+        ]
+    },
+    "OceanCurrentContinue": {
+        "desc": "点击成功结算页底部空白处。若首次点击被延迟弹出的奖励页接收，回到结算后再点",
+        "max_hit": 3,
+        "recognition": {
+            "type": "And",
+            "param": {
+                "all_of": [
+                    {
+                        "recognition": {
+                            "type": "OCR",
+                            "param": {
+                                "roi": [
+                                    536,
+                                    638,
+                                    210,
+                                    68
+                                ],
+                                "expected": [
+                                    "点击空白继续"
+                                ]
+                            }
+                        }
+                    },
+                    {
+                        "recognition": {
+                            "type": "OCR",
+                            "param": {
+                                "roi": [
+                                    475,
+                                    143,
+                                    338,
+                                    126
+                                ],
+                                "expected": [
+                                    "挑战成功"
+                                ]
+                            }
+                        }
+                    }
+                ]
+            }
+        },
+        "action": {
+            "type": "Click"
+        },
+        "post_delay": 1500,
+        "timeout": 10000,
+        "next": [
+            "[JumpBack]ObtainedAwards",
+            "OceanCurrentNextStage",
+            "OceanCurrentContinue"
+        ]
+    },
+    "OceanCurrentNextStage": {
+        "desc": "游戏自动选中下一关，只确认关卡详情已显示，不再点击开始",
+        "recognition": {
+            "type": "Or",
+            "param": {
+                "any_of": [
+                    "OceanCurrentStart"
+                ]
+            }
+        }
+    }
+}

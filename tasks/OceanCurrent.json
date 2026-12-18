@@ -1,0 +1,13 @@
+{
+    "task": [
+        {
+            "name": "逐洋流而行",
+            "label": "$Task.OceanCurrent",
+            "entry": "OceanCurrent",
+            "description": "$Task.OceanCurrent.desc",
+            "group": [
+                "standalone"
+            ]
+        }
+    ]
+}
