@@ -30,7 +30,10 @@
                 "APCardFinder",
                 "CompareNumbers",
                 "CloseAd",
-                "CCStickerBoxRec"
+                "CCStickerBoxRec",
+                "CQRunLimitReached",
+                "CCQStreakJudge",
+                "CCQMaxGate"
             ]
         }
     },
@@ -115,6 +118,15 @@
         },
         {
             "$ref": "#/$defs/CloseAd"
+        },
+        {
+            "$ref": "#/$defs/CQRunLimitReached"
+        },
+        {
+            "$ref": "#/$defs/CCQStreakJudge"
+        },
+        {
+            "$ref": "#/$defs/CCQMaxGate"
         }
     ],
     "$defs": {
@@ -1242,6 +1254,84 @@
                 "custom_recognition": {
                     "const": "CCStickerBoxRec",
                     "description": "翻斗棋：贴纸箱识别（盒子在 AND 本局未开 AND 领队匹配）"
+                }
+            }
+        },
+        "CQRunLimitReached": {
+            "properties": {
+                "custom_recognition": {
+                    "const": "CQRunLimitReached",
+                    "description": "群星征服战：已完成局数达到指定上限（max_runs > 0 且 completed_runs >= max_runs）时命中"
+                },
+                "custom_recognition_param": {
+                    "type": "object",
+                    "properties": {
+                        "max_runs": {
+                            "type": "integer",
+                            "minimum": 0,
+                            "default": 0,
+                            "description": "最大完成局数；0 表示持续循环不限制"
+                        }
+                    },
+                    "additionalProperties": false
+                }
+            }
+        },
+        "CCQStreakJudge": {
+            "allOf": [
+                {
+                    "$ref": "#/$defs/RequiredParam"
+                }
+            ],
+            "properties": {
+                "custom_recognition": {
+                    "const": "CCQStreakJudge",
+                    "description": "群星征服战 当前胜场判定：OCR「当前胜场记录为 N」，写日志并判定是否到达目标连胜"
+                },
+                "custom_recognition_param": {
+                    "type": "object",
+                    "properties": {
+                        "target_streak": {
+                            "type": "integer",
+                            "minimum": 0,
+                            "default": 0,
+                            "description": "目标连胜局数；0 表示不限制"
+                        }
+                    },
+                    "additionalProperties": false
+                }
+            }
+        },
+        "CCQMaxGate": {
+            "allOf": [
+                {
+                    "$ref": "#/$defs/RequiredParam"
+                }
+            ],
+            "properties": {
+                "custom_recognition": {
+                    "const": "CCQMaxGate",
+                    "description": "群星征服战 最高连战场数闸门：读取本场计数，达到上限时命中"
+                },
+                "custom_recognition_param": {
+                    "type": "object",
+                    "properties": {
+                        "max_battles": {
+                            "type": "integer",
+                            "default": 1,
+                            "description": "本次最高连战场数；0 表示未启用"
+                        },
+                        "log_style": {
+                            "type": "string",
+                            "enum": [
+                                "win",
+                                "fail"
+                            ],
+                            "default": "win",
+                            "description": "日志风格：win=胜利结算路径（已完成 N 连胜），fail=失败结算路径（已达上限）"
+                        }
+                    },
+                    "additionalProperties": false
                 }
             }
         }
