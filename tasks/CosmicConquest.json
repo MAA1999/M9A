@@ -1,0 +1,219 @@
+{
+    "task": [
+        {
+            "name": "群星征服战",
+            "label": "$Task.CosmicConquest",
+            "entry": "CosmicConquest",
+            "description": "$Task.CosmicConquest.desc",
+            "group": [
+                "standalone"
+            ],
+            "option": [
+                "模式",
+                "是否有正在进行中的连胜",
+                "本次最高连战次数",
+                "目标连胜局数",
+                "失败后继续战斗"
+            ]
+        }
+    ],
+    "option": {
+        "模式": {
+            "type": "select",
+            "label": "$Option.CosmicConquest.Mode",
+            "description": "$Option.CosmicConquest.Mode.desc",
+            "cases": [
+                {
+                    "name": "连战",
+                    "label": "$Option.CosmicConquest.Mode.Endless"
+                }
+            ],
+            "default_case": "连战"
+        },
+        "本次最高连战次数": {
+            "type": "switch",
+            "label": "$Option.CosmicConquest.MaxBattles",
+            "description": "$Option.CosmicConquest.MaxBattles.desc",
+            "cases": [
+                {
+                    "name": "Yes",
+                    "option": [
+                        "本次最高连战次数·设置"
+                    ]
+                },
+                {
+                    "name": "No",
+                    "pipeline_override": {
+                        "CCQ_MaxGateWin": {
+                            "custom_recognition_param": {
+                                "max_battles": 0,
+                                "log_style": "win"
+                            }
+                        },
+                        "CCQ_MaxGateFail": {
+                            "custom_recognition_param": {
+                                "max_battles": 0,
+                                "log_style": "fail"
+                            }
+                        }
+                    }
+                }
+            ],
+            "default_case": "Yes"
+        },
+        "本次最高连战次数·设置": {
+            "type": "input",
+            "label": "$Option.CosmicConquest.MaxBattles.Setting",
+            "inputs": [
+                {
+                    "name": "max_battles",
+                    "label": "$Option.CosmicConquest.MaxBattles.Input",
+                    "default": "1",
+                    "pipeline_type": "int",
+                    "verify": "^[1-9]\\d*$"
+                }
+            ],
+            "pipeline_override": {
+                "CCQ_MaxGateWin": {
+                    "custom_recognition_param": {
+                        "max_battles": "{max_battles}",
+                        "log_style": "win"
+                    }
+                },
+                "CCQ_MaxGateFail": {
+                    "custom_recognition_param": {
+                        "max_battles": "{max_battles}",
+                        "log_style": "fail"
+                    }
+                }
+            }
+        },
+        "目标连胜局数": {
+            "type": "switch",
+            "label": "$Option.CosmicConquest.TargetStreak",
+            "description": "$Option.CosmicConquest.TargetStreak.desc",
+            "cases": [
+                {
+                    "name": "No"
+                },
+                {
+                    "name": "Yes",
+                    "option": [
+                        "目标连胜局数·设置"
+                    ]
+                }
+            ],
+            "default_case": "No"
+        },
+        "目标连胜局数·设置": {
+            "type": "input",
+            "label": "$Option.CosmicConquest.TargetStreak.Setting",
+            "inputs": [
+                {
+                    "name": "target_streak",
+                    "label": "$Option.CosmicConquest.TargetStreak.Input",
+                    "default": "100",
+                    "pipeline_type": "int",
+                    "verify": "^[1-9]\\d*$"
+                }
+            ],
+            "pipeline_override": {
+                "CCQ_StreakJudge": {
+                    "custom_recognition_param": {
+                        "target_enabled": true,
+                        "target_streak": "{target_streak}"
+                    }
+                }
+            }
+        },
+        "是否有正在进行中的连胜": {
+            "type": "switch",
+            "label": "$Option.CosmicConquest.HasOngoing",
+            "description": "$Option.CosmicConquest.HasOngoing.desc",
+            "cases": [
+                {
+                    "name": "Yes"
+                },
+                {
+                    "name": "No",
+                    "option": [
+                        "选择阵容"
+                    ]
+                }
+            ],
+            "default_case": "No"
+        },
+        "选择阵容": {
+            "type": "select",
+            "label": "$Option.CosmicConquest.Lineup",
+            "description": "$Option.CosmicConquest.Lineup.desc",
+            "cases": [
+                {
+                    "name": "阵容1",
+                    "label": "$Option.CosmicConquest.Lineup.One",
+                    "pipeline_override": {
+                        "CCQ_LineupPick": {
+                            "recognition": {
+                                "param": {
+                                    "expected": [
+                                        "阵容1"
+                                    ]
+                                }
+                            }
+                        }
+                    }
+                },
+                {
+                    "name": "阵容2",
+                    "label": "$Option.CosmicConquest.Lineup.Two",
+                    "pipeline_override": {
+                        "CCQ_LineupPick": {
+                            "recognition": {
+                                "param": {
+                                    "expected": [
+                                        "阵容2"
+                                    ]
+                                }
+                            }
+                        }
+                    }
+                },
+                {
+                    "name": "阵容3",
+                    "label": "$Option.CosmicConquest.Lineup.Three",
+                    "pipeline_override": {
+                        "CCQ_LineupPick": {
+                            "recognition": {
+                                "param": {
+                                    "expected": [
+                                        "阵容3"
+                                    ]
+                                }
+                            }
+                        }
+                    }
+                }
+            ],
+            "default_case": "阵容1"
+        },
+        "失败后继续战斗": {
+            "type": "switch",
+            "label": "$Option.CosmicConquest.FailContinue",
+            "description": "$Option.CosmicConquest.FailContinue.desc",
+            "cases": [
+                {
+                    "name": "No"
+                },
+                {
+                    "name": "Yes",
+                    "pipeline_override": {
+                        "CCQ_FailContinueClick": {
+                            "enabled": true
+                        }
+                    }
+                }
+            ],
+            "default_case": "No"
+        }
+    }
+}
