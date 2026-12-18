@@ -8,7 +8,10 @@ from utils.logger import logger
 from utils.maa_types import is_hit, ocr_text
 from utils.params import parse_params
 
-_STREAK_PATTERN = re.compile(r"当前胜场记录为\s*(\d+)")
+# 结算页原文为「当前胜场记录为 N!」；OCR 偶发把结尾的「！」读成 1（101! → 1011）。
+# 非贪婪 + 可选尾巴（[!！] 或误读的 1）先裁掉它，_parse_streak 再结合上一局值兜底。
+_STREAK_PATTERN = re.compile(r"当前胜场记录为\s*(\d+?)(?:[!！]|1)?\s*$")
+_STREAK_FULL_PATTERN = re.compile(r"当前胜场记录为\s*(\d+)")
 _STREAK_ROI = (700, 400, 260, 70)
 _OCR_RETRY_ATTEMPTS = 3
 _OCR_RETRY_INTERVAL = 0.5
@@ -71,7 +74,10 @@ class CCQStreakJudge(CustomRecognition):
         target_enabled = bool(params.get("target_enabled", False))
         target_streak = _to_int(params.get("target_streak", 0))
 
-        streak = _read_streak(context)
+        state = CCQRunState
+        state.ensure_task(argv.task_detail.task_id)
+
+        streak = _read_streak(context, state.last_streak)
         if streak is None:
             logger.warning("胜场读取失败，已暂时离开")
             return CustomRecognition.AnalyzeResult(
@@ -79,8 +85,6 @@ class CCQStreakJudge(CustomRecognition):
                 detail={"reason": "streak unreadable"},
             )
 
-        state = CCQRunState
-        state.ensure_task(argv.task_detail.task_id)
         if streak != state.last_streak:
             state.wins += 1
             state.last_streak = streak
@@ -150,7 +154,22 @@ class CCQMaxGate(CustomRecognition):
         )
 
 
-def _read_streak(context: Context) -> int | None:
+def _parse_streak(text: str, last_streak: int | None = None) -> int | None:
+    """从 OCR 文本解析胜场数字；容忍结尾「！」被误读成 1。"""
+    cleaned = text.strip()
+    match = _STREAK_PATTERN.search(cleaned)
+    if not match:
+        return None
+    value = int(match.group(1))
+    # 非贪婪已裁掉尾随的「！」/误读 1；再用上一局值兜底，防止 4 位数被切错。
+    if last_streak is not None and value != last_streak + 1:
+        full = _STREAK_FULL_PATTERN.search(cleaned)
+        if full and int(full.group(1)) == last_streak + 1:
+            return last_streak + 1
+    return value
+
+
+def _read_streak(context: Context, last_streak: int | None = None) -> int | None:
     """重新截图并读取「当前胜场记录为 N」；重试若干次，仍失败返回 None。
 
     每次尝试都重新截图：结算页数字可能有入场延迟，旧帧里没有的内容重试旧图也读不到。
@@ -173,9 +192,9 @@ def _read_streak(context: Context) -> int | None:
             )
             if is_hit(ocr_detail):
                 text = ocr_text(ocr_detail)
-                match = _STREAK_PATTERN.search(text)
-                if match:
-                    return int(match.group(1))
+                value = _parse_streak(text, last_streak)
+                if value is not None:
+                    return value
                 logger.warning(f"CCQStreakJudge: 未能从 OCR 文本中解析胜场: {text!r}")
         if attempt + 1 < _OCR_RETRY_ATTEMPTS:
             time.sleep(_OCR_RETRY_INTERVAL)
