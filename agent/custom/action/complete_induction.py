@@ -55,14 +55,15 @@ _RESEARCHER_STATE_BLOCKED = "blocked"
 _RESEARCHER_MONEY_ROI: tuple[int, int, int, int] = (1096, 22, 130, 34)
 _RESEARCHER_RECRUIT_PRICE_ROI: tuple[int, int, int, int] = (959, 542, 130, 40)
 _RESEARCHER_RECRUIT_BUTTON_TARGET: tuple[int, int, int, int] = (822, 579, 402, 73)
-_RESEARCHER_DEFAULT_UNLOCKABLE_OFFSET: tuple[int, int, int, int] = (38, 57, 66, 54)
+# 两页均以研究员卡片为基准，给英文 Recruit 留足宽度，保持在卡片内。
+_RESEARCHER_DEFAULT_UNLOCKABLE_OFFSET: tuple[int, int, int, int] = (13, 57, 116, 54)
 _RESEARCHER_DEFAULT_UNLOCKABLE_PRICE_OFFSET: tuple[int, int, int, int] = (
     8,
     129,
     120,
     32,
 )
-_RESEARCHER_DEFAULT_BLOCKED_OFFSET: tuple[int, int, int, int] = (8, 129, 120, 32)
+_RESEARCHER_DEFAULT_BLOCKED_OFFSET: tuple[int, int, int, int] = (8, 129, 149, 32)
 
 
 @dataclass(frozen=True)
@@ -71,7 +72,6 @@ class CIRecognitionSpec:
     roi: tuple[int, int, int, int]
     template: tuple[str, ...] = ()
     threshold: tuple[float, ...] = ()
-    expected: tuple[str, ...] = ()
     method: int = 40
     lower: tuple[tuple[int, int, int], ...] = ()
     upper: tuple[tuple[int, int, int], ...] = ()
@@ -85,8 +85,6 @@ class CIResearcherCardSpec:
     logical_index: int
     target: tuple[int, int, int, int]
     selected: CIRecognitionSpec
-    unlockable: CIRecognitionSpec | None = None
-    blocked: CIRecognitionSpec | None = None
 
 
 @dataclass(frozen=True)
@@ -110,16 +108,6 @@ _RESEARCHER_PAGE_LAYOUTS: tuple[tuple[CIResearcherCardSpec, ...], ...] = (
                 upper=((35, 180, 255),),
                 count=140,
             ),
-            unlockable=CIRecognitionSpec(
-                kind="ocr",
-                roi=(116, 176, 66, 54),
-                expected=("解锁",),
-            ),
-            blocked=CIRecognitionSpec(
-                kind="ocr",
-                roi=(86, 248, 120, 32),
-                expected=("评级",),
-            ),
         ),
         CIResearcherCardSpec(
             page=0,
@@ -134,8 +122,6 @@ _RESEARCHER_PAGE_LAYOUTS: tuple[tuple[CIResearcherCardSpec, ...], ...] = (
                 upper=((35, 180, 255),),
                 count=140,
             ),
-            unlockable=CIRecognitionSpec(kind="ocr", roi=(300, 176, 66, 54), expected=("解锁",)),
-            blocked=CIRecognitionSpec(kind="ocr", roi=(270, 248, 120, 32), expected=("评级",)),
         ),
         CIResearcherCardSpec(
             page=0,
@@ -150,8 +136,6 @@ _RESEARCHER_PAGE_LAYOUTS: tuple[tuple[CIResearcherCardSpec, ...], ...] = (
                 upper=((35, 180, 255),),
                 count=140,
             ),
-            unlockable=CIRecognitionSpec(kind="ocr", roi=(484, 176, 66, 54), expected=("解锁",)),
-            blocked=CIRecognitionSpec(kind="ocr", roi=(454, 248, 120, 32), expected=("评级",)),
         ),
         CIResearcherCardSpec(
             page=0,
@@ -166,8 +150,6 @@ _RESEARCHER_PAGE_LAYOUTS: tuple[tuple[CIResearcherCardSpec, ...], ...] = (
                 upper=((35, 180, 255),),
                 count=140,
             ),
-            unlockable=CIRecognitionSpec(kind="ocr", roi=(668, 176, 66, 54), expected=("解锁",)),
-            blocked=CIRecognitionSpec(kind="ocr", roi=(638, 248, 120, 32), expected=("评级",)),
         ),
         CIResearcherCardSpec(
             page=0,
@@ -182,8 +164,6 @@ _RESEARCHER_PAGE_LAYOUTS: tuple[tuple[CIResearcherCardSpec, ...], ...] = (
                 upper=((35, 180, 255),),
                 count=140,
             ),
-            unlockable=CIRecognitionSpec(kind="ocr", roi=(116, 380, 66, 54), expected=("解锁",)),
-            blocked=CIRecognitionSpec(kind="ocr", roi=(86, 452, 120, 32), expected=("评级",)),
         ),
         CIResearcherCardSpec(
             page=0,
@@ -198,8 +178,6 @@ _RESEARCHER_PAGE_LAYOUTS: tuple[tuple[CIResearcherCardSpec, ...], ...] = (
                 upper=((35, 180, 255),),
                 count=140,
             ),
-            unlockable=CIRecognitionSpec(kind="ocr", roi=(300, 380, 66, 54), expected=("解锁",)),
-            blocked=CIRecognitionSpec(kind="ocr", roi=(270, 452, 120, 32), expected=("评级",)),
         ),
         CIResearcherCardSpec(
             page=0,
@@ -214,8 +192,6 @@ _RESEARCHER_PAGE_LAYOUTS: tuple[tuple[CIResearcherCardSpec, ...], ...] = (
                 upper=((35, 180, 255),),
                 count=140,
             ),
-            unlockable=CIRecognitionSpec(kind="ocr", roi=(484, 380, 66, 54), expected=("解锁",)),
-            blocked=CIRecognitionSpec(kind="ocr", roi=(454, 452, 120, 32), expected=("评级",)),
         ),
         CIResearcherCardSpec(
             page=0,
@@ -230,8 +206,6 @@ _RESEARCHER_PAGE_LAYOUTS: tuple[tuple[CIResearcherCardSpec, ...], ...] = (
                 upper=((35, 180, 255),),
                 count=140,
             ),
-            unlockable=CIRecognitionSpec(kind="ocr", roi=(668, 380, 66, 54), expected=("解锁",)),
-            blocked=CIRecognitionSpec(kind="ocr", roi=(638, 452, 120, 32), expected=("评级",)),
         ),
     ),
     (
@@ -816,51 +790,30 @@ class CISelectResearchers(CustomAction):
         if spec.logical_index in CIRecord.researcher_known_available:
             return CIResearcherCardState(spec, _RESEARCHER_STATE_AVAILABLE)
 
-        blocked = self._get_blocked_recognition(spec)
-        if blocked is not None and self._hit_recognition(context, blocked):
+        if self._hit_card_ocr(context, spec, "CIResearcherBlocked", _RESEARCHER_DEFAULT_BLOCKED_OFFSET):
             return CIResearcherCardState(spec, _RESEARCHER_STATE_BLOCKED)
 
-        unlockable = self._get_unlockable_recognition(spec)
-        if unlockable is not None and self._hit_recognition(context, unlockable):
+        if self._hit_card_ocr(context, spec, "CIResearcherRecruit", _RESEARCHER_DEFAULT_UNLOCKABLE_OFFSET):
             return CIResearcherCardState(spec, _RESEARCHER_STATE_UNLOCKABLE)
 
-        unlockable_price = self._get_unlockable_price_recognition(spec)
-        if unlockable_price is not None and self._hit_recognition(context, unlockable_price):
+        if self._hit_card_ocr(context, spec, "CIResearcherPrice", _RESEARCHER_DEFAULT_UNLOCKABLE_PRICE_OFFSET):
             return CIResearcherCardState(spec, _RESEARCHER_STATE_UNLOCKABLE)
 
         return CIResearcherCardState(spec, _RESEARCHER_STATE_AVAILABLE)
 
-    def _get_unlockable_recognition(self, spec: CIResearcherCardSpec) -> CIRecognitionSpec | None:
-        if spec.unlockable is not None:
-            return spec.unlockable
-
+    @staticmethod
+    def _hit_card_ocr(
+        context: Context, spec: CIResearcherCardSpec, node: str, offset: tuple[int, int, int, int]
+    ) -> bool:
         x, y, _, _ = spec.target
-        dx, dy, w, h = _RESEARCHER_DEFAULT_UNLOCKABLE_OFFSET
-        return CIRecognitionSpec(
-            kind="ocr",
-            roi=(x + dx, y + dy, w, h),
-            expected=("解锁",),
-        )
-
-    def _get_unlockable_price_recognition(self, spec: CIResearcherCardSpec) -> CIRecognitionSpec | None:
-        x, y, _, _ = spec.target
-        dx, dy, w, h = _RESEARCHER_DEFAULT_UNLOCKABLE_PRICE_OFFSET
-        return CIRecognitionSpec(
-            kind="ocr",
-            roi=(x + dx, y + dy, w, h),
-            expected=(r"[1-9]\d{3,}",),
-        )
-
-    def _get_blocked_recognition(self, spec: CIResearcherCardSpec) -> CIRecognitionSpec | None:
-        if spec.blocked is not None:
-            return spec.blocked
-
-        x, y, _, _ = spec.target
-        dx, dy, w, h = _RESEARCHER_DEFAULT_BLOCKED_OFFSET
-        return CIRecognitionSpec(
-            kind="ocr",
-            roi=(x + dx, y + dy, w, h),
-            expected=("评级",),
+        dx, dy, w, h = offset
+        image = context.tasker.controller.post_screencap().wait().get()
+        return is_hit(
+            context.run_recognition(
+                node,
+                image,
+                {node: {"recognition": {"param": {"roi": [x + dx, y + dy, w, h]}}}},
+            )
         )
 
     def _resolve_candidate_cards(self, cards: list[CIResearcherCardState]) -> list[CIResearcherCardState]:
@@ -1059,17 +1012,6 @@ class CISelectResearchers(CustomAction):
                     roi=spec.roi,
                     template=list(spec.template),
                     threshold=thresholds,
-                ),
-                img,
-            )
-            return is_hit(reco_detail)
-
-        if spec.kind == "ocr":
-            reco_detail = context.run_recognition_direct(
-                JRecognitionType.OCR,
-                JOCR(
-                    roi=spec.roi,
-                    expected=list(spec.expected) if spec.expected else [".*"],
                 ),
                 img,
             )
