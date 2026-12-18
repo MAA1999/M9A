@@ -307,6 +307,7 @@ function releasePackagePaths(interfaceJson, guiKey) {
     }
     if (packageHasAgent(interfaceJson)) {
         paths.push("agent");
+        if (existsSync("locales/agent")) paths.push("locales/agent");
     }
     if (typeof interfaceJson.icon === "string" && interfaceJson.icon) {
         paths.push(interfaceJson.icon);
