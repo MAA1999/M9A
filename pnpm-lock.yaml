@@ -12,8 +12,8 @@ importers:
         specifier: 1.4.2
         version: 1.4.2
       '@nekosu/prettier-plugin-maafw-sort':
-        specifier: 1.2.0
-        version: 1.2.0
+        specifier: 1.3.0
+        version: 1.3.0
       ajv:
         specifier: 8.20.0
         version: 8.20.0
@@ -88,8 +88,8 @@ packages:
   '@nekosu/maa-version-manager@2.0.0':
     resolution: {integrity: sha512-GBU57ZbXJoAp77dbRQ4ACOIq9vuaXq5ImhkCBnXWqDJRVZJFmwGJUdJk6P0pjRhwmP7iWaUJiYBp2SSdm8OhbQ==}
 
-  '@nekosu/prettier-plugin-maafw-sort@1.2.0':
-    resolution: {integrity: sha512-sC5m+MeFCvtnxOjkfGbKj/2UPTU/HGGDW/FtAuWGnxesNxXate9qPSlZilVUjKKW04KU39lMikYAFG53YL5S+w==}
+  '@nekosu/prettier-plugin-maafw-sort@1.3.0':
+    resolution: {integrity: sha512-AJpvQzS7ddUfHlHnOhnvTCPSIzEG0panOK0+qyx+f0D7lwAd3+9HlLCfEPTBmOqFUzZePjl9Ff+wp5JGxkJscA==}
 
   '@nekosu/simple-parser@1.0.0':
     resolution: {integrity: sha512-Jf3tGs3/0D8XJtjRguInFh8ofGdCk6PcDK2V7HEZTXA4RN/9kk527I6pAX4zqPEUU8ISNu8dCR9F+KAn1U6tdg==}
@@ -340,7 +340,7 @@ snapshots:
       tar: 8.1.7
       undici: 7.30.5
 
-  '@nekosu/prettier-plugin-maafw-sort@1.2.0':
+  '@nekosu/prettier-plugin-maafw-sort@1.3.0':
     dependencies:
       '@babel/types': 7.29.18
 
