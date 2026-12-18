@@ -11,6 +11,8 @@ from utils.maa_types import best_box, ocr_text
 from utils.material_catalog import SOURCE_WAREHOUSE, CatalogError, MaterialEntry, load_catalog
 from utils.runtime_paths import get_runtime_paths
 
+from .balanced_fallback import build_material_candidates, finish_planner, planner
+
 
 def balanced_candidates(catalog: Mapping[str, MaterialEntry]) -> dict[str, MaterialEntry]:
     """旧「均衡取最少」流程（`BalancedFarmingAnalyze`）的候选材料。
@@ -113,19 +115,29 @@ class BalancedFarmingAnalyze(CustomAction):
         summary = ", ".join(f"{materials[item_id].name}x{counts[item_id]}" for item_id in sorted(counts))
         logger.info(f"仓库材料数量: {summary}")
 
-        target_id = min(sorted(counts), key=lambda item_id: counts[item_id])
-        target = materials[target_id]
-        logger.info(f"数量最少的材料: {target.name}({counts[target_id]})，目标关卡: {target.stage.code} {target.level}")
+        candidates = build_material_candidates(materials, counts)
+        state = planner()
+        state.begin(candidates)
+        candidate = state.next_available_candidate()
+        material = state.current_material()
+        if candidate is None or material is None:
+            logger.error("没有任何可用的候选关卡，终止任务")
+            finish_planner()
+            return CustomAction.RunResult(success=False)
 
+        state.current_stage = candidate.stage
+        logger.info(
+            f"刷取材料: {material.entry.name}({counts.get(material.entry.item_id, 0)})，"
+            f"目标关卡: {candidate.stage} {candidate.level}"
+        )
         context.override_pipeline(
             {
                 "SelectCombatStage": {
-                    "action": {"param": {"custom_action_param": {"stage": target.stage.code}}},
-                    "attach": {"level": target.level},
+                    "action": {"param": {"custom_action_param": {"stage": candidate.stage}}},
+                    "attach": {"level": candidate.level},
                 }
             }
         )
-
         return CustomAction.RunResult(success=True)
 
     def _recognize_item(self, context: Context, img: Any, item_id: str, name: str = "") -> tuple[bool, int | None]:

@@ -1,0 +1,16 @@
+{
+    "StageNotFound": {
+        "desc": "均衡刷材料：两个扫描头的 max_hit 用尽仍没找到目标关卡时命中，标记该关不可用并换下一个候选。默认禁用，只有均衡任务在 GUI 任务配置里启用。",
+        "enabled": false,
+        "action": {
+            "type": "Custom",
+            "param": {
+                "custom_action": "StageNotFound"
+            }
+        },
+        "next": [],
+        "focus": {
+            "Node.PipelineNode.Failed": "$Focus.Combat.StageNotFound"
+        }
+    }
+}
