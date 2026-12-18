@@ -4,16 +4,119 @@
             "name": "每日心相（意志解析）",
             "label": "$Task.Psychube",
             "entry": "Psychube",
+            "description": "$Task.Psychube.desc",
             "group": [
                 "daily"
             ],
             "option": [
-                "双重解析加成作战",
+                "意志解析刷取模式",
                 "吃糖"
             ]
         }
     ],
     "option": {
+        "意志解析刷取模式": {
+            "type": "select",
+            "label": "$Option.Psychube.FarmingMode",
+            "description": "$Option.Psychube.FarmingMode.desc",
+            "cases": [
+                {
+                    "name": "仅每日免费",
+                    "label": "$Option.Psychube.FarmingMode.DailyFree",
+                    "description": "$Option.Psychube.FarmingMode.DailyFree.desc",
+                    "option": [
+                        "双重解析加成作战"
+                    ],
+                    "pipeline_override": {}
+                },
+                {
+                    "name": "清空体力",
+                    "label": "$Option.Psychube.FarmingMode.DrainStamina",
+                    "description": "$Option.Psychube.FarmingMode.DrainStamina.desc",
+                    "pipeline_override": {
+                        "Psychube": {
+                            "next": [
+                                "Combat"
+                            ]
+                        },
+                        "SelectCombatStage": {
+                            "action": {
+                                "param": {
+                                    "custom_action_param": {
+                                        "stage": "Psychube-07"
+                                    }
+                                }
+                            },
+                            "attach": {
+                                "level": null
+                            }
+                        },
+                        "AllIn": {
+                            "action": {
+                                "param": {
+                                    "custom_action_param": {
+                                        "target_count": 114514
+                                    }
+                                }
+                            }
+                        }
+                    }
+                },
+                {
+                    "name": "自定义次数",
+                    "label": "$Option.Psychube.FarmingMode.CustomCount",
+                    "description": "$Option.Psychube.FarmingMode.CustomCount.desc",
+                    "option": [
+                        "意志解析作战次数"
+                    ],
+                    "pipeline_override": {
+                        "Psychube": {
+                            "next": [
+                                "Combat"
+                            ]
+                        },
+                        "SelectCombatStage": {
+                            "action": {
+                                "param": {
+                                    "custom_action_param": {
+                                        "stage": "Psychube-07"
+                                    }
+                                }
+                            },
+                            "attach": {
+                                "level": null
+                            }
+                        }
+                    }
+                }
+            ]
+        },
+        "意志解析作战次数": {
+            "type": "input",
+            "label": "$Option.Psychube.CombatCount",
+            "description": "$Option.Psychube.CombatCount.desc",
+            "inputs": [
+                {
+                    "name": "作战次数",
+                    "label": "$Option.Psychube.CombatCount.Count",
+                    "default": "4",
+                    "pipeline_type": "int",
+                    "verify": "^[1-9]\\d*$",
+                    "pattern_msg": "$Option.Psychube.CombatCount.Count.msg"
+                }
+            ],
+            "pipeline_override": {
+                "AllIn": {
+                    "action": {
+                        "param": {
+                            "custom_action_param": {
+                                "target_count": "{作战次数}"
+                            }
+                        }
+                    }
+                }
+            }
+        },
         "双重解析加成作战": {
             "type": "switch",
             "label": "$Option.Psychube.DoubleAnalysisBattle",

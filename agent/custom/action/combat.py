@@ -652,8 +652,12 @@ class SelectCombatStage(CustomAction):
         SelectCombatStage.mainStoryChapter = mainStoryChapter
         _TargetCountState.free_used = False
         _TargetCountState.candy_page_hits = 0
+        _TargetCountState.psychube_free_cap = _PSYCHUBE_DAILY_FREE_LIMIT
 
         return CustomAction.RunResult(success=True)
+
+
+_PSYCHUBE_DAILY_FREE_LIMIT = 2
 
 
 class _TargetCountState:
@@ -666,6 +670,8 @@ class _TargetCountState:
     free_used: bool = False
     # 兜底路由本次选关内遇到吃糖界面的次数（SelectCombatStage 时重置）
     candy_page_hits: int = 0
+    # 心相假设仍有免费次数时的单批复现上限（默认每日免费 2 次；不足时降为 1）
+    psychube_free_cap: int = _PSYCHUBE_DAILY_FREE_LIMIT
 
 
 class _TargetCountPage(Enum):
@@ -775,6 +781,35 @@ def _tc_is_eat_candy_disabled(context: Context) -> bool:
     return node is not None and not node.get("enabled", True)
 
 
+def _tc_reset_stage_context() -> None:
+    """任务收尾时重置选关与心相免费状态，避免残留到后续不经过 SelectCombatStage 的任务（如活动刷取）。"""
+    SelectCombatStage.stage = None
+    SelectCombatStage.level = None
+    SelectCombatStage.mainStoryChapter = None
+    _TargetCountState.free_used = False
+    _TargetCountState.candy_page_hits = 0
+    _TargetCountState.psychube_free_cap = _PSYCHUBE_DAILY_FREE_LIMIT
+
+
+def _tc_can_step_down_psychube_free(no_progress: bool) -> bool:
+    """免费假设下心相关卡多连触发吃糖页且未卡循环时，先降批重试剩余免费次数。"""
+    return (
+        not no_progress
+        and _tc_is_psychube_stage()
+        and not _TargetCountState.free_used
+        and _TargetCountState.current_times > 1
+    )
+
+
+def _tc_psychube_free_exhausted() -> bool:
+    """心相关卡完成本批复现后，判断每日免费次数是否已确定消耗完毕。"""
+    return (
+        _tc_is_psychube_stage()
+        and not _TargetCountState.free_used
+        and (_TargetCountState.already_count >= _PSYCHUBE_DAILY_FREE_LIMIT or _TargetCountState.psychube_free_cap <= 1)
+    )
+
+
 def request_combat_stop() -> None:
     """把当前批次设为最后一批：本批复现结束后由 TargetCountProgress 正常收尾。"""
     _TargetCountState.target_count = _TargetCountState.already_count + _TargetCountState.current_times
@@ -833,6 +868,8 @@ class TargetCountInit(CustomAction):
         _TargetCountState.already_count = 0
         _TargetCountState.current_times = 0
         _TargetCountState.candy_attempts = 0
+        _TargetCountState.candy_page_hits = 0
+        _TargetCountState.psychube_free_cap = _PSYCHUBE_DAILY_FREE_LIMIT
 
         # 清空之前的掉落统计
         if _drop_recognition_available:
@@ -861,8 +898,12 @@ class TargetCountDetermine(CustomAction):
             return CustomAction.RunResult(success=True)
 
         if _tc_is_psychube_stage() and not _TargetCountState.free_used:
-            # 意志解析有每日免费次数，不能通过批次总消耗计算可复现次数。
-            times = _tc_pick_times(4, _TargetCountState.target_count, _TargetCountState.already_count)
+            # 意志解析有每日免费次数，免费次数耗尽前不能通过批次总消耗反推可复现次数；先按免费上限分批消耗。
+            times = _tc_pick_times(
+                _TargetCountState.psychube_free_cap,
+                _TargetCountState.target_count,
+                _TargetCountState.already_count,
+            )
         else:
             availability = _tc_get_availability(context)
             if availability.page is _TargetCountPage.UNKNOWN or availability.available_count is None:
@@ -965,8 +1006,9 @@ class TargetCountCandyRoute(CustomAction):
     """
     连续复现点击后弹出吃糖界面的兜底路由，防止复现链无法识别吃糖界面而超时失败。
 
-    吃糖页弹出说明"按免费次数盲目选 4 次"的假设不成立：首次弹页切换为按剩余体力
-    核算可复现次数并尝试吃糖；再次弹页说明补体无进展，关闭吃糖界面优雅结束任务。
+    心相免费假设下多连触发吃糖页说明免费次数不足本批：首次弹页先降批（如 2 -> 1）
+    并按吃糖开关尝试重试剩余免费次数；否则切换为按剩余体力核算可复现次数，
+    再次弹页说明补体无进展，关闭吃糖界面优雅结束任务。
     """
 
     def run(
@@ -977,8 +1019,28 @@ class TargetCountCandyRoute(CustomAction):
 
         _TargetCountState.candy_page_hits += 1
         no_progress = _TargetCountState.candy_page_hits >= 2
+        eat_candy_disabled = _tc_is_eat_candy_disabled(context)
 
-        if _tc_is_eat_candy_disabled(context) or no_progress:
+        if _tc_can_step_down_psychube_free(no_progress):
+            _TargetCountState.psychube_free_cap = _TargetCountState.current_times - 1
+            if eat_candy_disabled:
+                logger.info(
+                    "心相关卡复现 {} 次时体力不足且未启用吃糖，降为 {} 次重试剩余免费次数",
+                    _TargetCountState.current_times,
+                    _TargetCountState.psychube_free_cap,
+                )
+                context.run_task("QuitEatCandyPage", {"QuitEatCandyPage": {"next": []}})
+                context.override_next("TargetCountCandyPage", ["TargetCountDetermine"])
+            else:
+                logger.info(
+                    "心相关卡复现 {} 次时体力不足，降为 {} 次并尝试从吃糖界面补充体力",
+                    _TargetCountState.current_times,
+                    _TargetCountState.psychube_free_cap,
+                )
+                context.override_next("TargetCountCandyPage", ["TargetCountEatCandy"])
+            return CustomAction.RunResult(success=True)
+
+        if eat_candy_disabled or no_progress:
             logger.info("体力不足且无法通过吃糖继续，关闭吃糖界面并结束刷图任务")
             context.run_task("QuitEatCandyPage", {"QuitEatCandyPage": {"next": []}})
             context.override_next("TargetCountCandyPage", ["TargetCountFinish"])
@@ -1039,6 +1101,10 @@ class TargetCountProgress(CustomAction):
         _TargetCountState.candy_attempts = 0
         _TargetCountState.candy_page_hits = 0
 
+        if _tc_psychube_free_exhausted():
+            _TargetCountState.free_used = True
+            logger.info("心相关卡免费次数已消耗完毕，后续将按剩余体力计算可复现次数")
+
         logger.info(f"累计已刷 {_TargetCountState.already_count} 次")
 
         if _TargetCountState.already_count >= _TargetCountState.target_count:
@@ -1069,6 +1135,7 @@ class TargetCountFinish(CustomAction):
             DropRecognitionState.print_total_summary(context)
             DropRecognitionState.reset_total()
 
+        _tc_reset_stage_context()
         context.run_task("HomeButton")
         return CustomAction.RunResult(success=True)
 
@@ -1086,6 +1153,7 @@ class TargetCountAbort(CustomAction):
     ) -> CustomAction.RunResult:
 
         logger.error(f"无法获取可复现次数，终止刷图任务，已刷 {_TargetCountState.already_count} 次")
+        _tc_reset_stage_context()
         context.run_task("HomeButton")
         return CustomAction.RunResult(success=False)
 
