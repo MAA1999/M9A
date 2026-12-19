@@ -6,6 +6,7 @@
         "timeout": 8000,
         "next": [
             "OceanCurrentEnter",
+            "OceanCurrentAlreadyClaimed",
             "OceanCurrentStart",
             "OceanCurrentRetry",
             "OceanCurrentContinue"
@@ -55,8 +56,46 @@
             "type": "Click"
         },
         "next": [
+            "OceanCurrentAlreadyClaimed",
             "OceanCurrentStart"
         ]
+    },
+    "OceanCurrentAlreadyClaimed": {
+        "desc": "关卡详情的奖励图标已有绿色对勾，直接结束，避免重复挑战",
+        "recognition": {
+            "type": "And",
+            "param": {
+                "all_of": [
+                    {
+                        "recognition": {
+                            "type": "ColorMatch",
+                            "param": {
+                                "roi": [
+                                    962,
+                                    462,
+                                    56,
+                                    50
+                                ],
+                                "method": 40,
+                                "lower": [
+                                    50,
+                                    35,
+                                    110
+                                ],
+                                "upper": [
+                                    70,
+                                    100,
+                                    255
+                                ],
+                                "connected": false,
+                                "count": 120
+                            }
+                        }
+                    },
+                    "OceanCurrentStart"
+                ]
+            }
+        }
     },
     "OceanCurrentStart": {
         "recognition": {
