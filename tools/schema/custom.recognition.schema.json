@@ -36,8 +36,7 @@
                 "CosmicConquestTrainingPage",
                 "CosmicConquestPrepPage",
                 "CosmicConquestExpressPage",
-                "CosmicConquestCountReached",
-                "CosmicConquestStreakReached"
+                "CosmicConquestCountReached"
             ]
         }
     },
@@ -140,9 +139,6 @@
         },
         {
             "$ref": "#/$defs/CosmicConquestCountReached"
-        },
-        {
-            "$ref": "#/$defs/CosmicConquestStreakReached"
         }
     ],
     "$defs": {
@@ -1418,33 +1414,6 @@
                     "required": [
                         "node",
                         "limit"
-                    ],
-                    "additionalProperties": false
-                }
-            }
-        },
-        "CosmicConquestStreakReached": {
-            "allOf": [
-                {
-                    "$ref": "#/$defs/RequiredParam"
-                }
-            ],
-            "properties": {
-                "custom_recognition": {
-                    "const": "CosmicConquestStreakReached",
-                    "description": "群星征服战：星际巡演「当前胜场记录」达到目标时命中；设了目标却读不出时也命中，走暂时离开"
-                },
-                "custom_recognition_param": {
-                    "type": "object",
-                    "properties": {
-                        "target": {
-                            "type": "integer",
-                            "minimum": 0,
-                            "description": "目标连胜；0 表示不限"
-                        }
-                    },
-                    "required": [
-                        "target"
                     ],
                     "additionalProperties": false
                 }

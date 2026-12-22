@@ -1,10 +1,11 @@
 """重返未来：1999 4.2 活动「群星征服战」的自定义识别。
 
-这里每次看一帧画面，回答“现在该点哪里”或“要不要走这条分支”，自己不截图、不点击、不等待：
-- 流程、点击、拖动、重试在 resource/base/pipeline/activity/CosmicConquest.json 和 CosmicConquestStarTour.json；
+这里每次看一帧画面，回答“现在该点哪里”或“要不要走这条分支”，自己不截图、不点击：
+- 流程、点击、拖动、出错怎么办在 resource/base/pipeline/activity/CosmicConquest.json 和 CosmicConquestStarTour.json；
 - 读画面用的区域、模板、颜色在 CosmicConquestRead.json，读不准先去那里调。
 
 每个 *Page 类负责一个界面：read() 把画面读成数据，choose() 根据数据决定点哪里。
+画面有没有停稳、上一步点了有没有反应，由基类 Page 判断；还不该动手时返回未命中，pipeline 会接着问。
 """
 
 import re
@@ -21,6 +22,7 @@ from maa.custom_recognition import CustomRecognition
 from maa.define import BoxAndScoreResult, OCRResult
 from utils.logger import logger
 from utils.maa_types import is_hit, results_as
+from utils.maafocus import focus
 from utils.params import parse_params
 
 type Box = tuple[int, int, int, int]
@@ -32,7 +34,8 @@ HIT: Box = (0, 0, 1, 1)
 # ---------------------------------------------------------------- 魔精资料：游戏更新出了新魔精，先看这里
 
 # 没登记的魔精只会上阵，不会合成。登记一只新魔精：
-# 1. UNITS 加一行，再到 image/CosmicConquest 的 Board、Bench 目录各放一张同名的头顶模板；
+# 1. UNITS 加一行，再到 image/CosmicConquest 的 Board、Bench 目录各放一张同名的头顶模板
+#    （截法照现有的图，要求见 CosmicConquestRead.json 的“棋子是哪只魔精”）；
 # 2. 想让脚本开局时选它：CosmicConquest.json 里 CosmicConquest_Members_PickMain 和 _ScrollRight 的 names 都加上；
 # 3. 想优先拿它的训练卡：加进 TARGET_SCORES；想在群星特快里升级它：加进 EXPRESS_UNITS。
 
@@ -419,7 +422,7 @@ def is_occupied(image: np.ndarray, spot: int) -> bool:
 
 MAX_LEVEL = 5
 MAX_STEPS_PER_WAVE = 150  # 防止读错时没完没了；星辉多的时候，正常一波也要 100 步左右
-MAX_TRIES = 2  # 网络卡一下就会丢掉一次操作，所以同一步两次没反应才放弃
+MAX_TRIES = 2  # 网络卡一下就会丢掉一次操作，所以同一步连续两次没反应才放弃
 
 
 class Piece(NamedTuple):
@@ -556,7 +559,7 @@ class PrepPage(Page[PrepView]):
         self._wave_key: tuple[int, int] | None = None
         self._last_step: Step | None = None
         self._steps = 0
-        self._failures: Counter[Step] = Counter()  # 每一步没反应的次数
+        self._failures: Counter[Step] = Counter()  # 每一步连续没反应的次数
 
     def read(self, context: Context, image: np.ndarray) -> PrepView | None:
         if not is_shown(context, image, "CosmicConquest_Prep"):
@@ -628,8 +631,10 @@ class PrepPage(Page[PrepView]):
         )
         if wave_key != self._wave_key:
             self._wave_key, self._steps, self._failures = wave_key, 0, Counter()
-        elif no_effect and self._last_step:
-            self._failures[self._last_step] += 1
+        elif self._last_step:
+            self._failures[self._last_step] = self._failures[self._last_step] + 1 if no_effect else 0
+            if self._failures[self._last_step] >= MAX_TRIES:
+                logger.warning(f"[群星征服战] {self._last_step} 试了 {MAX_TRIES} 次都没反应，这一波不再做")
             self._last_step = None  # 同一轮里几个节点都会来问，只记一次
 
         blocked = [step for step, times in self._failures.items() if times >= MAX_TRIES]
@@ -638,14 +643,14 @@ class PrepPage(Page[PrepView]):
             return None
         self._last_step = step
         self._steps += 1
+        logger.debug(f"[群星征服战] 备战第 {self._steps} 步 {step}，依据 {reading}")
         if step.action == "battle":
             logger.info(
-                f"[群星征服战] 第 {reading.wave}/{reading.last_wave} 波开战："
+                f"[群星征服战] 第 {reading.wave}/{reading.last_wave} 波开战：备战 {self._steps - 1} 步，"
                 f"上场 {reading.deployed}/{reading.capacity}，剩余星辉 {reading.stars}"
             )
         if step.action != "drag":
             return HIT
-        logger.debug(f"[群星征服战] 拖动 {reading.pieces[step.source]}：{step.source} → {step.target}")
         end_x, end_y = center_of(step.target)
         context.override_pipeline(
             {"CosmicConquest_Prep_Drag": {"action": {"param": {"end": [end_x - 5, end_y - 5, 10, 10]}}}}
@@ -743,18 +748,27 @@ class ExpressPage(Page[ExpressView]):
             self._rolls = 0
             no_effect = False
         box = self._next_click(reading, no_effect)
-        if params["step"] == "done":
-            return HIT if box is None else None
-        return box
+        if params["step"] == "click":
+            return box
+        if box is not None:
+            return None
+        logger.info(
+            f"[群星征服战] 离开群星特快：派送 {self._rolls} 次，剩余代币 {reading.coins}，下次价格 {reading.price}，"
+            f"没刷完的 {self._todo}，上一步没反应 {no_effect}"
+        )
+        return HIT
 
     def _next_click(self, reading: ExpressView, no_effect: bool) -> Box | None:
-        while self._todo:
+        while self._todo or (self._second_round and not self._all_maxed):
+            if not self._todo:  # 第一轮做完了，回头给词条不理想的换种类
+                self._todo, self._all_maxed = self._second_round, True
             unit = self._todo[0]
             (x, y), _ = EXPRESS_UNITS[unit]
             if reading.unit != unit:
                 if not no_effect:
                     return (x - 10, y - 10, 20, 20)
-                self._todo.pop(0)  # 点了头像也切不过去：还没解锁
+                logger.info(f"[群星征服战] 群星特快切不到{unit}（可能还没解锁），跳过")
+                self._todo.pop(0)
                 no_effect = False
                 continue
             action = plan_express(reading, self._all_maxed)
@@ -769,8 +783,6 @@ class ExpressPage(Page[ExpressView]):
             # 数值刷满但词条还不理想的，等第一轮全部刷满后再来
             if not self._all_maxed and plan_express(reading, True) != "next":
                 self._second_round.append(unit)
-            if not self._todo and not self._all_maxed:
-                self._todo, self._all_maxed = self._second_round, True
         return None
 
 
@@ -791,40 +803,5 @@ class CountReached(SafeRecognition):
         progress = (argv.task_detail.task_id, count)
         if count and progress != self._logged:
             self._logged = progress
-            logger.info(
-                f"[群星征服战] 已完成 {count} {'场连战' if node == 'CosmicConquest_StarTour_Fight' else '局远征'}"
-            )
+            focus(context, "cosmic.progress", count=count)
         return HIT if 0 < limit <= count else None
-
-
-@AgentServer.custom_recognition("CosmicConquestStreakReached")
-class StreakReached(SafeRecognition):
-    """星际巡演「当前胜场记录」达到 target 时命中；target 为 0 表示不限。"""
-
-    def __init__(self) -> None:
-        super().__init__()
-        self._last: int | None = None
-
-    def locate(self, context: Context, argv: CustomRecognition.AnalyzeArg, params: dict[str, Any]) -> Box | None:
-        streak = parse_streak(read_text(context, argv.image, "CosmicConquest_StarTour_Win"), self._last)
-        if streak is None:
-            if int(params["target"]) == 0:
-                return None  # 不限连胜，读不出也接着打
-            logger.warning("[群星征服战] 没读出当前胜场，先离开，连胜会保留")
-            return HIT
-        if streak != self._last:
-            self._last = streak
-            logger.info(f"[群星征服战] 当前连胜 {streak}")
-        return HIT if 0 < int(params["target"]) <= streak else None
-
-
-def parse_streak(text: str, last: int | None) -> int | None:
-    """从「当前胜场记录为 101!」里取数字。last 是上一次的胜场，没有就传 None。"""
-    found = re.search(r"记录为(\d+)([!！]?)", text)
-    if not found:
-        return None
-    streak = int(found[1])
-    # 句尾的叹号偶尔读成 1（101! → 1011）：没看到叹号、末位是 1、又和上次接不上，就去掉末位
-    if not found[2] and streak > 10 and streak % 10 == 1 and (last is None or streak not in (last, last + 1)):
-        return streak // 10
-    return streak

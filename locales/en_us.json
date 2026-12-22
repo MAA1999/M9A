@@ -35,6 +35,7 @@
     "Focus.CompleteInduction.Done": "Institute rating reached level 10, task complete.",
     "Focus.CosmicConquest.Done": "[Cosmic Conquest] Finished the set number of runs, task complete.",
     "Focus.CosmicConquest.FirstFailContinue": "First loss — continue battle",
+    "Focus.CosmicConquest.PrepUnreadable": "[Cosmic Conquest] Could not read the prep screen for 20 seconds, moving on without it",
     "Focus.CosmicConquest.SecondFail": "Second loss — streak over, returning to the lobby and stopping",
     "Focus.EventShop.BuyBlocked": "Insufficient currency for this item. Skipping it.",
     "Focus.EventShop.Done": "Event shop handled (all affordable limited items bought).",

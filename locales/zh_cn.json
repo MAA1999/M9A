@@ -35,6 +35,7 @@
     "Focus.CompleteInduction.Done": "研究所评级达到10级，任务完成",
     "Focus.CosmicConquest.Done": "【群星征服战】已打完设定的局数，任务完成",
     "Focus.CosmicConquest.FirstFailContinue": "第一次失败，继续战斗",
+    "Focus.CosmicConquest.PrepUnreadable": "【群星征服战】20 秒没读清备战画面，不再等，继续往下走",
     "Focus.CosmicConquest.SecondFail": "第二次失败，连胜结束，返回大厅并停止任务",
     "Focus.EventShop.BuyBlocked": "余额不足，已跳过当前商品",
     "Focus.EventShop.Done": "活动商店处理完成（限购能买的已买）",

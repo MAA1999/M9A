@@ -3,8 +3,9 @@
     // （上面这行让坐标保持一行，方便核对；格式仍由 pnpm format 统一处理）
     //
     // 4.2 活动「群星征服战」：远征推关 / 空场送血速刷。星际巡演见 CosmicConquestStarTour.json。
-    // 分工：流程、点击、等待、重试都在 pipeline；“看一帧画面决定点哪里”在 agent/custom/reco/cosmic_conquest.py；
+    // 分工：流程、点击、出错怎么办都在 pipeline；“看一帧画面决定点哪里”在 agent/custom/reco/cosmic_conquest.py；
     //       它读画面用的区域、模板、颜色在 CosmicConquestRead.json。
+    // 自定义识别会先等画面停稳；点了没反应，8 秒后才再点。所以 next 里挂着它们的节点，timeout 要明显大于 8 秒。
     // 节点命名：任务_界面_对象，如 CosmicConquest_Prep_Drag。下面的说明省掉了开头的 CosmicConquest_。
     // 代码还按名字用到这几个节点，改名或拆分时要一起改：Prep（认备战页）、Prep_Drag（写入拖动终点）、
     //       Prep_Battle 和 Settlement（命中次数 = 第几波、第几局）、Manager_VoyagerConfirm（命中过 = 用的是远旅）。
@@ -15,7 +16,8 @@
     //   2. Run_Loop 也认不出来，就回入口 CosmicConquest。两处都有次数上限，进了战斗才清零，所以卡住时会失败退出，不会一直空转。
     //   例外：大厅和进大厅之前的节点直接回入口；群星特快出错就退出该页；总结算只重试自己，回主循环会多算一局。
     // 需要反复操作的界面用“中心 + 分支”：中心节点（Prep、Members、Express、StarTour_Guide）用 [JumpBack] 挂各个操作，
-    //   操作做完自动回到中心重新认，所以操作自己不写 next 和 on_error。新增一个操作：写好节点，在中心登记一行。
+    //   操作做完自动回到中心重新认，所以操作自己不写 next 和 on_error。新增一个操作：写好节点，在中心登记一行；
+    //   Prep 的操作还要在 cosmic_conquest.py 的 plan_prep 里决定什么时候做，并把 step 名加进 custom.recognition.schema.json。
     // 新增弹窗：挂到会弹出它的地方（大厅 Lobby、局内 Run_Loop、结算后 Settlement_Leave）和入口。
     // 新增局内界面：挂到 Run_Loop，再加进 Resume，这样从该界面也能开始。
     // 只写了一个节点名的 And = 借用那个节点的识别，免得 roi 写两份。借用时不看对方的 enabled，
@@ -36,13 +38,20 @@
             "CosmicConquest_ActivityTab",
             "[JumpBack]EnterTheActivityMain",
             "[JumpBack]CosmicConquest_Wait_Loading",
+            // 任务刚开始用 ReturnMain；认出过活动界面以后算中途，锚点已设好，改用 GoHome
+            "[JumpBack][Anchor]CosmicConquest_BackHome",
             "[JumpBack]ReturnMain"
         ]
     },
     "CosmicConquest_Wait_Loading": {
-        "desc": "没认出界面，可能还在加载：先等几轮，再让 ReturnMain 回主页",
+        "desc": "没认出界面，可能还在加载：先等几轮，再回主页",
         "max_hit": 3,
         "post_delay": 3000
+    },
+    "CosmicConquest_GoHome": {
+        "desc": "中途认不出界面：回主页，再从活动入口进来。锚点用一次就清空，免得反复回主页；Lobby、Resume、StarTour_Resume 认出界面时会重新设上",
+        "anchor": {"CosmicConquest_BackHome": ""},
+        "next": "NavigateHome"
     },
     "CosmicConquest_ActivityTab": {
         "desc": "活动列表底部的「群星征服战」标签",
@@ -95,6 +104,7 @@
                 ]
             }
         },
+        "anchor": {"CosmicConquest_BackHome": "CosmicConquest_GoHome"},
         "next": "CosmicConquest_Run_Loop"
     },
     "CosmicConquest_Lobby": {
@@ -103,6 +113,7 @@
             "type": "OCR",
             "param": {"roi": [35, 588, 170, 68], "expected": "群星特快"}
         },
+        "anchor": {"CosmicConquest_BackHome": "CosmicConquest_GoHome"},
         "next": [
             "[JumpBack]CosmicConquest_Garment_Close",
             "[JumpBack]CosmicConquest_RankUp_Close",
@@ -535,7 +546,7 @@
         "on_error": "CosmicConquest_Run_Recheck"
     },
     "CosmicConquest_Training_Pick": {
-        "desc": "点卡片上方的头像区；卡片下半部的蓝字是词条说明，点了只会弹提示",
+        "desc": "点卡片上方的头像区（卡片下半部的蓝字是词条说明，点了只会弹提示）；三张都差且还有刷新次数时，先点最差那张右上角的刷新",
         "max_hit": 120,
         "recognition": {
             "type": "Custom",
@@ -549,7 +560,7 @@
         "on_error": "CosmicConquest_Run_Recheck"
     },
     "CosmicConquest_Prep": {
-        "desc": "备战页（底部有「突击训练」）：每次只做一步，做完回到这里重新看画面。先做哪一步由 cosmic_conquest.py 的 plan_prep 决定，和 next 里的顺序无关。商人效果会让招募、升车也涨训练经验，所以随时可能弹出选择训练。空场送血速刷禁用本节点，直接开战",
+        "desc": "备战页（底部有「突击训练」）：每次只做一步，做完回到这里重新看画面。先做哪一步由 cosmic_conquest.py 的 plan_prep 决定，和 next 里的顺序无关。商人效果会让招募、升车也涨训练经验，所以随时可能弹出选择训练。空场送血速刷禁用本节点，直接开战。想不做某个操作要改 plan_prep，只禁用对应节点会每次空等到超时",
         "recognition": {
             "type": "OCR",
             "param": {"roi": [238, 642, 125, 52], "expected": "突击训练"}
@@ -568,7 +579,13 @@
             "[JumpBack]CosmicConquest_Prep_ReleasePiece"
         ],
         // 20 秒都读不准画面就直接开战，保证这一局能往下走
-        "on_error": ["CosmicConquest_Prep_Battle", "CosmicConquest_Run_Recheck"]
+        "on_error": ["CosmicConquest_Prep_Battle", "CosmicConquest_Run_Recheck"],
+        "focus": {
+            "Node.PipelineNode.Failed": {
+                "content": "$Focus.CosmicConquest.PrepUnreadable",
+                "display": ["log"]
+            }
+        }
     },
     "CosmicConquest_Prep_Drag": {
         "desc": "上阵或合成：起点是识别结果，终点由识别时写入 end",
@@ -670,12 +687,7 @@
             "param": {
                 "custom_action": "ResetCount",
                 "custom_action_param": {
-                    "nodes": [
-                        "CosmicConquest",
-                        "CosmicConquest_Wait_Loading",
-                        "ReturnMain",
-                        "CosmicConquest_Run_Recheck"
-                    ]
+                    "nodes": ["CosmicConquest", "CosmicConquest_Wait_Loading", "CosmicConquest_Run_Recheck"]
                 }
             }
         },

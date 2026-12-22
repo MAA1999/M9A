@@ -137,7 +137,7 @@
                     "label": "$Option.CosmicConquest.StarTourSettings.TargetStreak",
                     "description": "$Option.CosmicConquest.StarTourSettings.TargetStreak.desc",
                     "default": "0",
-                    "pipeline_type": "int",
+                    "pipeline_type": "string",
                     "verify": "^(0|[1-9]\\d*)$"
                 }
             ],
@@ -152,10 +152,11 @@
                         }
                     }
                 },
-                "CosmicConquest_StarTour_Streak_Reached": {
-                    "recognition": {
-                        "param": {"custom_recognition_param": {"target": "{target_streak}"}}
-                    }
+                "CosmicConquest_StarTour_Streak_HasTarget": {
+                    "recognition": {"param": {"condition": "{target_streak} > 0"}}
+                },
+                "CosmicConquest_StarTour_Streak_Enough": {
+                    "recognition": {"param": {"condition": "{target_streak} <= $1"}}
                 }
             }
         },

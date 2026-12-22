@@ -5,7 +5,6 @@
     // 一场的流程：战斗 → 结算第一页 → 第二页（胜：当前胜场记录 / 负：胜场失败）→ 继续战斗或离开。
     // 场数 = StarTour_Fight 的命中次数，所以重试点击要走 StarTour_Fight_Retry，不能再次进入 StarTour_Fight。
     // StarTour_Leave、StarTour_Fail_End 出错时只重试自己：回入口会重新点进巡演，多打一场。
-    // 代码按名字用到 StarTour_Win（读胜场）和 StarTour_Fight（日志里区分场和局），改名时要一起改。
     "CosmicConquest_StarTour_Resume": {
         "desc": "从巡演的任意界面开始（默认禁用）",
         "enabled": false,
@@ -22,6 +21,7 @@
                 ]
             }
         },
+        "anchor": {"CosmicConquest_BackHome": "CosmicConquest_GoHome"},
         "next": [
             "CosmicConquest_StarTour_Fight",
             "CosmicConquest_StarTour_Lineup",
@@ -103,12 +103,7 @@
             "param": {
                 "custom_action": "ResetCount",
                 "custom_action_param": {
-                    "nodes": [
-                        "CosmicConquest",
-                        "CosmicConquest_Wait_Loading",
-                        "ReturnMain",
-                        "CosmicConquest_StarTour_Fight_Retry"
-                    ]
+                    "nodes": ["CosmicConquest", "CosmicConquest_Wait_Loading", "CosmicConquest_StarTour_Fight_Retry"]
                 }
             }
         },
@@ -138,7 +133,7 @@
         "on_error": ["CosmicConquest_StarTour_Leave", "CosmicConquest"]
     },
     "CosmicConquest_StarTour_Win": {
-        "desc": "胜：「当前胜场记录为 N」。要读到数字才往下走，免得漏判目标连胜多打一场。CosmicConquestStreakReached 也用它读胜场",
+        "desc": "胜：「当前胜场记录为 N」。要读到数字才往下走，免得漏判目标连胜多打一场",
         "recognition": {
             "type": "OCR",
             "param": {"roi": [700, 400, 260, 70], "expected": "当前胜场记录为\\s*\\d+", "only_rec": true}
@@ -151,12 +146,37 @@
         "on_error": "CosmicConquest_StarTour_Leave"
     },
     "CosmicConquest_StarTour_Streak_Reached": {
-        "desc": "达到目标连胜（0 = 不限）",
+        "desc": "达到目标连胜（0 = 不限）：暂时离开，连胜会保留",
         "recognition": {
-            "type": "Custom",
-            "param": {"custom_recognition": "CosmicConquestStreakReached", "custom_recognition_param": {"target": 0}}
+            "type": "And",
+            "param": {"all_of": ["CosmicConquest_StarTour_Streak_HasTarget", "CosmicConquest_StarTour_Streak_Enough"]}
         },
         "next": "CosmicConquest_StarTour_Leave"
+    },
+    "CosmicConquest_StarTour_Streak_HasTarget": {
+        "desc": "设了目标连胜（不是 0）。condition 由选项写入，这里只借 OCR 比较数字，和画面上的胜场无关",
+        "recognition": {
+            "type": "OCR",
+            "param": {
+                "roi": [700, 400, 260, 70],
+                "expected": "记录为",
+                "condition": "0 > 0",
+                "only_rec": true
+            }
+        }
+    },
+    "CosmicConquest_StarTour_Streak_Enough": {
+        "desc": "胜场达到目标，condition 由选项写入。句尾的叹号偶尔读成 1（101! → 1011），所以没看到叹号时去掉末位的 1；胜场真是 1 结尾、叹号又漏读时会少算，下一场再停",
+        "recognition": {
+            "type": "OCR",
+            "param": {
+                "roi": [700, 400, 260, 70],
+                "expected": "记录为\\s*(\\d+)",
+                "condition": "0 <= $1",
+                "replace": ["记录为\\s*(\\d+)1\\s*$", "记录为$1"],
+                "only_rec": true
+            }
+        }
     },
     "CosmicConquest_StarTour_BattleLimit_Reached": {
         "desc": "打满选项里设定的场数（0 = 不限）。第二次失败的页面只有「结束挑战」，所以两个按钮都要认",
