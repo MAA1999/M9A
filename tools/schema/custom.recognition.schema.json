@@ -31,13 +31,13 @@
                 "CompareNumbers",
                 "CloseAd",
                 "CCStickerBoxRec",
-                "CQMembersPage",
-                "CQMerchantPage",
-                "CQTrainingPage",
-                "CQPrepPage",
-                "CQExpressPage",
-                "CQCountReached",
-                "CCQStreakReached"
+                "CosmicConquestMembersPage",
+                "CosmicConquestMerchantPage",
+                "CosmicConquestTrainingPage",
+                "CosmicConquestPrepPage",
+                "CosmicConquestExpressPage",
+                "CosmicConquestCountReached",
+                "CosmicConquestStreakReached"
             ]
         }
     },
@@ -124,25 +124,25 @@
             "$ref": "#/$defs/CloseAd"
         },
         {
-            "$ref": "#/$defs/CQMembersPage"
+            "$ref": "#/$defs/CosmicConquestMembersPage"
         },
         {
-            "$ref": "#/$defs/CQMerchantPage"
+            "$ref": "#/$defs/CosmicConquestMerchantPage"
         },
         {
-            "$ref": "#/$defs/CQTrainingPage"
+            "$ref": "#/$defs/CosmicConquestTrainingPage"
         },
         {
-            "$ref": "#/$defs/CQPrepPage"
+            "$ref": "#/$defs/CosmicConquestPrepPage"
         },
         {
-            "$ref": "#/$defs/CQExpressPage"
+            "$ref": "#/$defs/CosmicConquestExpressPage"
         },
         {
-            "$ref": "#/$defs/CQCountReached"
+            "$ref": "#/$defs/CosmicConquestCountReached"
         },
         {
-            "$ref": "#/$defs/CCQStreakReached"
+            "$ref": "#/$defs/CosmicConquestStreakReached"
         }
     ],
     "$defs": {
@@ -1273,7 +1273,7 @@
                 }
             }
         },
-        "CQMembersPage": {
+        "CosmicConquestMembersPage": {
             "allOf": [
                 {
                     "$ref": "#/$defs/RequiredParam"
@@ -1281,7 +1281,7 @@
             ],
             "properties": {
                 "custom_recognition": {
-                    "const": "CQMembersPage",
+                    "const": "CosmicConquestMembersPage",
                     "description": "群星征服战：选团员页，点名单里第一张还没选的卡，或在眼前没有可点的卡时翻页"
                 },
                 "custom_recognition_param": {
@@ -1312,23 +1312,23 @@
                 }
             }
         },
-        "CQMerchantPage": {
+        "CosmicConquestMerchantPage": {
             "properties": {
                 "custom_recognition": {
-                    "const": "CQMerchantPage",
+                    "const": "CosmicConquestMerchantPage",
                     "description": "群星征服战：偶遇商人三选一，返回得分最高的卡"
                 }
             }
         },
-        "CQTrainingPage": {
+        "CosmicConquestTrainingPage": {
             "properties": {
                 "custom_recognition": {
-                    "const": "CQTrainingPage",
+                    "const": "CosmicConquestTrainingPage",
                     "description": "群星征服战：选择训练三选一，返回得分最高的卡；三张都差时返回刷新按钮"
                 }
             }
         },
-        "CQPrepPage": {
+        "CosmicConquestPrepPage": {
             "allOf": [
                 {
                     "$ref": "#/$defs/RequiredParam"
@@ -1336,7 +1336,7 @@
             ],
             "properties": {
                 "custom_recognition": {
-                    "const": "CQPrepPage",
+                    "const": "CosmicConquestPrepPage",
                     "description": "群星征服战：备战页，下一步正好是 step 时命中"
                 },
                 "custom_recognition_param": {
@@ -1351,7 +1351,7 @@
                                 "caravan",
                                 "battle"
                             ],
-                            "description": "drag 上阵或合成（命中时写入 CQ_PrepDrag 的拖动终点）、recruit 招募、train 突击训练、caravan 升级大篷车、battle 开战"
+                            "description": "drag 上阵或合成（命中时写入 CosmicConquest_Prep_Drag 的拖动终点）、recruit 招募、train 突击训练、caravan 升级大篷车、battle 开战"
                         }
                     },
                     "required": [
@@ -1361,7 +1361,7 @@
                 }
             }
         },
-        "CQExpressPage": {
+        "CosmicConquestExpressPage": {
             "allOf": [
                 {
                     "$ref": "#/$defs/RequiredParam"
@@ -1369,7 +1369,7 @@
             ],
             "properties": {
                 "custom_recognition": {
-                    "const": "CQExpressPage",
+                    "const": "CosmicConquestExpressPage",
                     "description": "群星征服战：群星特快页刷词条"
                 },
                 "custom_recognition_param": {
@@ -1391,7 +1391,7 @@
                 }
             }
         },
-        "CQCountReached": {
+        "CosmicConquestCountReached": {
             "allOf": [
                 {
                     "$ref": "#/$defs/RequiredParam"
@@ -1399,7 +1399,7 @@
             ],
             "properties": {
                 "custom_recognition": {
-                    "const": "CQCountReached",
+                    "const": "CosmicConquestCountReached",
                     "description": "群星征服战：某个节点的命中次数达到上限时命中，用来数局数和场数"
                 },
                 "custom_recognition_param": {
@@ -1423,7 +1423,7 @@
                 }
             }
         },
-        "CCQStreakReached": {
+        "CosmicConquestStreakReached": {
             "allOf": [
                 {
                     "$ref": "#/$defs/RequiredParam"
@@ -1431,7 +1431,7 @@
             ],
             "properties": {
                 "custom_recognition": {
-                    "const": "CCQStreakReached",
+                    "const": "CosmicConquestStreakReached",
                     "description": "群星征服战：星际巡演「当前胜场记录」达到目标时命中；设了目标却读不出时也命中，走暂时离开"
                 },
                 "custom_recognition_param": {

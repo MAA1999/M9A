@@ -1,38 +1,38 @@
 {
     // prettier-multiline-arrays-set-threshold: 4
-    // 群星征服战 · 星际巡演连战。选项「模式 = 星际巡演」会启用 CCQ_StarTourClick、CCQ_Resume，
-    // 并禁用远征的 CQ_LobbyStart、CQ_LobbyExpress、CQ_Resume。
+    // 群星征服战 · 星际巡演连战。选项「模式 = 星际巡演」会启用 Lobby_StarTour、StarTour_Resume，
+    // 并禁用远征的 Lobby_Challenge、Lobby_Express、Resume。
     // 一场的流程：战斗 → 结算第一页 → 第二页（胜：当前胜场记录 / 负：胜场失败）→ 继续战斗或离开。
-    // 场数 = CCQ_Fight 的命中次数，所以重试点击要走 CCQ_FightRetry，不能再次进入 CCQ_Fight。
-    // CCQ_Leave、CCQ_FailEnd 出错时只重试自己：回入口会重新点进巡演，多打一场。
-    // 代码按名字用到 CCQ_WinPage（读胜场）和 CCQ_Fight（日志里区分场和局），改名时要一起改。
-    "CCQ_Resume": {
+    // 场数 = StarTour_Fight 的命中次数，所以重试点击要走 StarTour_Fight_Retry，不能再次进入 StarTour_Fight。
+    // StarTour_Leave、StarTour_Fail_End 出错时只重试自己：回入口会重新点进巡演，多打一场。
+    // 代码按名字用到 StarTour_Win（读胜场）和 StarTour_Fight（日志里区分场和局），改名时要一起改。
+    "CosmicConquest_StarTour_Resume": {
         "desc": "从巡演的任意界面开始（默认禁用）",
         "enabled": false,
         "recognition": {
             "type": "Or",
             "param": {
                 "any_of": [
-                    "CCQ_Fight",
-                    "CCQ_LineupPage",
-                    "CCQ_InBattle",
-                    "CCQ_ResultPage",
-                    "CCQ_WinPage",
-                    "CCQ_FailPage"
+                    "CosmicConquest_StarTour_Fight",
+                    "CosmicConquest_StarTour_Lineup",
+                    "CosmicConquest_StarTour_InBattle",
+                    "CosmicConquest_StarTour_Result",
+                    "CosmicConquest_StarTour_Win",
+                    "CosmicConquest_StarTour_Fail"
                 ]
             }
         },
         "next": [
-            "CCQ_Fight",
-            "CCQ_LineupPage",
-            "CCQ_InBattle",
-            "CCQ_ResultPage",
-            "CCQ_WinPage",
-            "CCQ_FailPage"
+            "CosmicConquest_StarTour_Fight",
+            "CosmicConquest_StarTour_Lineup",
+            "CosmicConquest_StarTour_InBattle",
+            "CosmicConquest_StarTour_Result",
+            "CosmicConquest_StarTour_Win",
+            "CosmicConquest_StarTour_Fail"
         ],
         "on_error": "CosmicConquest"
     },
-    "CCQ_StarTourClick": {
+    "CosmicConquest_Lobby_StarTour": {
         "desc": "大厅右侧「星际巡演」（默认禁用）。左上角有个 ✖ 会放弃连胜，所以只点文字右半边",
         "enabled": false,
         "recognition": {
@@ -43,40 +43,40 @@
             "type": "Click",
             "param": {"target": [1100, 430, 70, 40]}
         },
-        "next": ["CCQ_Fight", "CCQ_LineupPage"],
+        "next": ["CosmicConquest_StarTour_Fight", "CosmicConquest_StarTour_Lineup"],
         "on_error": "CosmicConquest"
     },
-    "CCQ_LineupPage": {
+    "CosmicConquest_StarTour_Lineup": {
         "desc": "演出阵容页：没有进行中的连胜时选阵容。卡片会滑入，停稳后再认，否则会点到名字下面的放大镜",
         "recognition": {
             "type": "OCR",
             "param": {"roi": [540, 8, 200, 58], "expected": "演出阵容"}
         },
         "post_wait_freezes": {"time": 300, "target": [40, 60, 1200, 480], "timeout": 3000},
-        "next": "CCQ_LineupPick",
+        "next": "CosmicConquest_StarTour_Lineup_Pick",
         "on_error": "CosmicConquest"
     },
-    "CCQ_LineupPick": {
+    "CosmicConquest_StarTour_Lineup_Pick": {
         "desc": "选哪个由选项「选择阵容」决定",
         "recognition": {
             "type": "OCR",
             "param": {"roi": [30, 60, 1200, 160], "expected": "阵容1"}
         },
         "action": {"type": "Click"},
-        "next": "CCQ_LineupStart",
+        "next": "CosmicConquest_StarTour_Lineup_Start",
         "on_error": "CosmicConquest"
     },
-    "CCQ_LineupStart": {
+    "CosmicConquest_StarTour_Lineup_Start": {
         "desc": "点「开始」，进入对阵",
         "recognition": {
             "type": "OCR",
             "param": {"roi": [440, 590, 420, 130], "expected": "开始"}
         },
         "action": {"type": "Click"},
-        "next": "CCQ_Fight",
+        "next": "CosmicConquest_StarTour_Fight",
         "on_error": "CosmicConquest"
     },
-    "CCQ_Fight": {
+    "CosmicConquest_StarTour_Fight": {
         "desc": "点「战斗！」并等结算；命中一次算一场",
         "recognition": {
             "type": "OCR",
@@ -85,39 +85,48 @@
         "action": {"type": "Click"},
         "post_delay": 1000,
         "timeout": 60000,
-        "next": ["CCQ_InBattle", "CCQ_ResultPage", "[JumpBack]CCQ_FightRetry"],
+        "next": [
+            "CosmicConquest_StarTour_InBattle",
+            "CosmicConquest_StarTour_Result",
+            "[JumpBack]CosmicConquest_StarTour_Fight_Retry"
+        ],
         "on_error": "CosmicConquest"
     },
-    "CCQ_InBattle": {
-        "desc": "战斗中，等结算。和远征的 CQ_InBattle 一样把出错重试的次数清零，连战多少场都够用",
+    "CosmicConquest_StarTour_InBattle": {
+        "desc": "战斗中，等结算。和远征的 CosmicConquest_InBattle 一样把出错重试的次数清零，连战多少场都够用",
         "recognition": {
             "type": "And",
-            "param": {"all_of": ["CQ_InBattle"]}
+            "param": {"all_of": ["CosmicConquest_InBattle"]}
         },
         "action": {
             "type": "Custom",
             "param": {
                 "custom_action": "ResetCount",
                 "custom_action_param": {
-                    "nodes": ["CosmicConquest", "CQ_WaitLoading", "ReturnMain", "CCQ_FightRetry"]
+                    "nodes": [
+                        "CosmicConquest",
+                        "CosmicConquest_Wait_Loading",
+                        "ReturnMain",
+                        "CosmicConquest_StarTour_Fight_Retry"
+                    ]
                 }
             }
         },
         "timeout": 300000,
-        "next": ["CCQ_ResultPage", "[JumpBack]CQ_BattleSpeed2x"],
+        "next": ["CosmicConquest_StarTour_Result", "[JumpBack]CosmicConquest_InBattle_Speed2x"],
         "on_error": "CosmicConquest"
     },
-    "CCQ_FightRetry": {
+    "CosmicConquest_StarTour_Fight_Retry": {
         "desc": "「战斗！」还在，说明刚才没点上：再点一次，不计场数",
         "max_hit": 10,
         "recognition": {
             "type": "And",
-            "param": {"all_of": ["CCQ_Fight"]}
+            "param": {"all_of": ["CosmicConquest_StarTour_Fight"]}
         },
         "action": {"type": "Click"},
         "post_delay": 2000
     },
-    "CCQ_ResultPage": {
+    "CosmicConquest_StarTour_Result": {
         "desc": "结算第一页：点击空白关闭。第二页读不出胜场时直接离开",
         "recognition": {
             "type": "OCR",
@@ -125,47 +134,56 @@
         },
         "action": {"type": "Click"},
         "timeout": 10000,
-        "next": ["CCQ_WinPage", "CCQ_FailPage"],
-        "on_error": ["CCQ_Leave", "CosmicConquest"]
+        "next": ["CosmicConquest_StarTour_Win", "CosmicConquest_StarTour_Fail"],
+        "on_error": ["CosmicConquest_StarTour_Leave", "CosmicConquest"]
     },
-    "CCQ_WinPage": {
-        "desc": "胜：「当前胜场记录为 N」。要读到数字才往下走，免得漏判目标连胜多打一场。CCQStreakReached 也用它读胜场",
+    "CosmicConquest_StarTour_Win": {
+        "desc": "胜：「当前胜场记录为 N」。要读到数字才往下走，免得漏判目标连胜多打一场。CosmicConquestStreakReached 也用它读胜场",
         "recognition": {
             "type": "OCR",
             "param": {"roi": [700, 400, 260, 70], "expected": "当前胜场记录为\\s*\\d+", "only_rec": true}
         },
-        "next": ["CCQ_StreakReached", "CCQ_BattleLimitReached", "CCQ_Continue"],
-        "on_error": "CCQ_Leave"
+        "next": [
+            "CosmicConquest_StarTour_Streak_Reached",
+            "CosmicConquest_StarTour_BattleLimit_Reached",
+            "CosmicConquest_StarTour_Continue"
+        ],
+        "on_error": "CosmicConquest_StarTour_Leave"
     },
-    "CCQ_StreakReached": {
+    "CosmicConquest_StarTour_Streak_Reached": {
         "desc": "达到目标连胜（0 = 不限）",
         "recognition": {
             "type": "Custom",
-            "param": {"custom_recognition": "CCQStreakReached", "custom_recognition_param": {"target": 0}}
+            "param": {"custom_recognition": "CosmicConquestStreakReached", "custom_recognition_param": {"target": 0}}
         },
-        "next": "CCQ_Leave"
+        "next": "CosmicConquest_StarTour_Leave"
     },
-    "CCQ_BattleLimitReached": {
+    "CosmicConquest_StarTour_BattleLimit_Reached": {
         "desc": "打满选项里设定的场数（0 = 不限）。第二次失败的页面只有「结束挑战」，所以两个按钮都要认",
         "recognition": {
             "type": "Custom",
             "param": {
-                "custom_recognition": "CQCountReached",
-                "custom_recognition_param": {"node": "CCQ_Fight", "limit": 1}
+                "custom_recognition": "CosmicConquestCountReached",
+                "custom_recognition_param": {"node": "CosmicConquest_StarTour_Fight", "limit": 1}
             }
         },
-        "next": ["CCQ_Leave", "CCQ_FailEnd"]
+        "next": ["CosmicConquest_StarTour_Leave", "CosmicConquest_StarTour_Fail_End"]
     },
-    "CCQ_FailPage": {
+    "CosmicConquest_StarTour_Fail": {
         "desc": "负：第一次失败可以继续或离开；第二次失败只剩「结束挑战」，所以它要排在场数判断前面",
         "recognition": {
             "type": "OCR",
             "param": {"roi": [500, 380, 780, 180], "expected": "胜场失败"}
         },
-        "next": ["CCQ_FailEnd", "CCQ_BattleLimitReached", "CCQ_FailContinue", "CCQ_Leave"],
+        "next": [
+            "CosmicConquest_StarTour_Fail_End",
+            "CosmicConquest_StarTour_BattleLimit_Reached",
+            "CosmicConquest_StarTour_Fail_Continue",
+            "CosmicConquest_StarTour_Leave"
+        ],
         "on_error": "CosmicConquest"
     },
-    "CCQ_FailEnd": {
+    "CosmicConquest_StarTour_Fail_End": {
         "desc": "第二次失败：点「结束挑战」，连胜清零",
         "max_hit": 5,
         "recognition": {
@@ -173,8 +191,8 @@
             "param": {"roi": [460, 520, 520, 190], "expected": "结束挑战"}
         },
         "action": {"type": "Click"},
-        "next": "CCQ_Done",
-        "on_error": "CCQ_FailEnd",
+        "next": "CosmicConquest_StarTour_Done",
+        "on_error": "CosmicConquest_StarTour_Fail_End",
         "focus": {
             "Node.Action.Starting": {
                 "content": "$Focus.CosmicConquest.SecondFail",
@@ -182,15 +200,15 @@
             }
         }
     },
-    "CCQ_FailContinue": {
+    "CosmicConquest_StarTour_Fail_Continue": {
         "desc": "第一次失败后继续战斗（默认禁用，由选项开启）",
         "enabled": false,
         "recognition": {
             "type": "And",
-            "param": {"all_of": ["CCQ_Continue"]}
+            "param": {"all_of": ["CosmicConquest_StarTour_Continue"]}
         },
         "action": {"type": "Click"},
-        "next": ["CCQ_Fight", "CCQ_LineupPage"],
+        "next": ["CosmicConquest_StarTour_Fight", "CosmicConquest_StarTour_Lineup"],
         "on_error": "CosmicConquest",
         "focus": {
             "Node.Action.Starting": {
@@ -199,17 +217,17 @@
             }
         }
     },
-    "CCQ_Continue": {
+    "CosmicConquest_StarTour_Continue": {
         "desc": "点「继续战斗」打下一场",
         "recognition": {
             "type": "OCR",
             "param": {"roi": [640, 510, 400, 110], "expected": "继续战斗"}
         },
         "action": {"type": "Click"},
-        "next": ["CCQ_Fight", "CCQ_LineupPage"],
+        "next": ["CosmicConquest_StarTour_Fight", "CosmicConquest_StarTour_Lineup"],
         "on_error": "CosmicConquest"
     },
-    "CCQ_Leave": {
+    "CosmicConquest_StarTour_Leave": {
         "desc": "「暂时离开」：回大厅，连胜保留",
         "max_hit": 5,
         "recognition": {
@@ -217,19 +235,19 @@
             "param": {"roi": [300, 510, 400, 110], "expected": "暂时离开"}
         },
         "action": {"type": "Click"},
-        "next": "CCQ_Done",
-        "on_error": "CCQ_Leave"
+        "next": "CosmicConquest_StarTour_Done",
+        "on_error": "CosmicConquest_StarTour_Leave"
     },
-    "CCQ_Done": {
+    "CosmicConquest_StarTour_Done": {
         "desc": "巡演打完，已回到大厅",
         "recognition": {
             "type": "And",
-            "param": {"all_of": ["CosmicConquestLobby"]}
+            "param": {"all_of": ["CosmicConquest_Lobby"]}
         },
         "action": {"type": "StopTask"}
     },
     // 首次通关「宇宙深处Ⅰ」后，大厅会强制引导进一次星际巡演；下面几个节点把引导点完再退回大厅
-    "CCQ_GuideEnter": {
+    "CosmicConquest_StarTour_Guide": {
         "desc": "遮罩提示「请先进入星际巡演」：点进去，之后按提示一步步点完",
         "max_hit": 3,
         "recognition": {
@@ -241,10 +259,15 @@
             "param": {"target": [1100, 420, 70, 45]}
         },
         "post_delay": 1200,
-        "next": ["[JumpBack]CCQ_GuidePick", "[JumpBack]CCQ_GuideStart", "[JumpBack]CCQ_GuideTap", "CCQ_GuideExit"],
-        "on_error": ["CCQ_GuideEnter", "CosmicConquest"]
+        "next": [
+            "[JumpBack]CosmicConquest_StarTour_Guide_PickLineup",
+            "[JumpBack]CosmicConquest_StarTour_Guide_Start",
+            "[JumpBack]CosmicConquest_StarTour_Guide_Tap",
+            "CosmicConquest_StarTour_Guide_Exit"
+        ],
+        "on_error": ["CosmicConquest_StarTour_Guide", "CosmicConquest"]
     },
-    "CCQ_GuidePick": {
+    "CosmicConquest_StarTour_Guide_PickLineup": {
         "desc": "引导要求先选第一个阵容",
         "max_hit": 5,
         "recognition": {
@@ -257,7 +280,7 @@
         },
         "post_delay": 800
     },
-    "CCQ_GuideStart": {
+    "CosmicConquest_StarTour_Guide_Start": {
         "desc": "手势图标挡住了按钮上的「始」字，认旁边的提示、点按钮位置",
         "max_hit": 5,
         "recognition": {
@@ -270,7 +293,7 @@
         },
         "post_delay": 2500
     },
-    "CCQ_GuideTap": {
+    "CosmicConquest_StarTour_Guide_Tap": {
         "desc": "说明气泡：点空白看下一条",
         "max_hit": 15,
         "recognition": {
@@ -285,23 +308,27 @@
             "param": {"target": [620, 340, 40, 40]}
         }
     },
-    "CCQ_GuideExit": {
+    "CosmicConquest_StarTour_Guide_Exit": {
         "desc": "引导结束，露出「战斗」按钮：点左上返回大厅",
         "max_hit": 3,
         "recognition": {
             "type": "And",
-            "param": {"all_of": ["CCQ_Fight", "BackButton"], "box_index": 1}
+            "param": {"all_of": ["CosmicConquest_StarTour_Fight", "BackButton"], "box_index": 1}
         },
         "action": {"type": "Click"},
         "post_delay": 1500,
-        "next": ["CCQ_GuideDone", "[JumpBack]CCQ_GuideTap", "CCQ_GuideExit"],
+        "next": [
+            "CosmicConquest_StarTour_Guide_Done",
+            "[JumpBack]CosmicConquest_StarTour_Guide_Tap",
+            "CosmicConquest_StarTour_Guide_Exit"
+        ],
         "on_error": "CosmicConquest"
     },
-    "CCQ_GuideDone": {
-        "desc": "已退回大厅。没有 next，回到 CosmicConquestLobby 接着往下走",
+    "CosmicConquest_StarTour_Guide_Done": {
+        "desc": "已退回大厅。没有 next，回到 CosmicConquest_Lobby 接着往下走",
         "recognition": {
             "type": "And",
-            "param": {"all_of": ["CosmicConquestLobby"]}
+            "param": {"all_of": ["CosmicConquest_Lobby"]}
         }
     }
 }

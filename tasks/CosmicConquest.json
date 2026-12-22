@@ -31,7 +31,7 @@
                         "群星征服战_自动群星特快"
                     ],
                     "pipeline_override": {
-                        "CQ_PrepTurn": {"enabled": false}
+                        "CosmicConquest_Prep": {"enabled": false}
                     }
                 },
                 {
@@ -43,11 +43,11 @@
                         "星际巡演_失败后继续战斗"
                     ],
                     "pipeline_override": {
-                        "CQ_LobbyStart": {"enabled": false},
-                        "CQ_LobbyExpress": {"enabled": false},
-                        "CQ_Resume": {"enabled": false},
-                        "CCQ_StarTourClick": {"enabled": true},
-                        "CCQ_Resume": {"enabled": true}
+                        "CosmicConquest_Lobby_Challenge": {"enabled": false},
+                        "CosmicConquest_Lobby_Express": {"enabled": false},
+                        "CosmicConquest_Resume": {"enabled": false},
+                        "CosmicConquest_Lobby_StarTour": {"enabled": true},
+                        "CosmicConquest_StarTour_Resume": {"enabled": true}
                     }
                 }
             ],
@@ -67,9 +67,11 @@
                 }
             ],
             "pipeline_override": {
-                "CQ_RunLimitReached": {
+                "CosmicConquest_RunLimit_Reached": {
                     "recognition": {
-                        "param": {"custom_recognition_param": {"node": "CQ_RunSettlement", "limit": "{max_runs}"}}
+                        "param": {
+                            "custom_recognition_param": {"node": "CosmicConquest_Settlement", "limit": "{max_runs}"}
+                        }
                     }
                 }
             }
@@ -83,7 +85,7 @@
                 {
                     "name": "No",
                     "pipeline_override": {
-                        "CQ_LobbyExpress": {"enabled": false}
+                        "CosmicConquest_Lobby_Express": {"enabled": false}
                     }
                 }
             ],
@@ -98,21 +100,21 @@
                     "name": "阵容1",
                     "label": "$Option.CosmicConquest.Lineup.One",
                     "pipeline_override": {
-                        "CCQ_LineupPick": {"recognition": {"param": {"expected": ["阵容1"]}}}
+                        "CosmicConquest_StarTour_Lineup_Pick": {"recognition": {"param": {"expected": ["阵容1"]}}}
                     }
                 },
                 {
                     "name": "阵容2",
                     "label": "$Option.CosmicConquest.Lineup.Two",
                     "pipeline_override": {
-                        "CCQ_LineupPick": {"recognition": {"param": {"expected": ["阵容2"]}}}
+                        "CosmicConquest_StarTour_Lineup_Pick": {"recognition": {"param": {"expected": ["阵容2"]}}}
                     }
                 },
                 {
                     "name": "阵容3",
                     "label": "$Option.CosmicConquest.Lineup.Three",
                     "pipeline_override": {
-                        "CCQ_LineupPick": {"recognition": {"param": {"expected": ["阵容3"]}}}
+                        "CosmicConquest_StarTour_Lineup_Pick": {"recognition": {"param": {"expected": ["阵容3"]}}}
                     }
                 }
             ],
@@ -140,12 +142,17 @@
                 }
             ],
             "pipeline_override": {
-                "CCQ_BattleLimitReached": {
+                "CosmicConquest_StarTour_BattleLimit_Reached": {
                     "recognition": {
-                        "param": {"custom_recognition_param": {"node": "CCQ_Fight", "limit": "{max_battles}"}}
+                        "param": {
+                            "custom_recognition_param": {
+                                "node": "CosmicConquest_StarTour_Fight",
+                                "limit": "{max_battles}"
+                            }
+                        }
                     }
                 },
-                "CCQ_StreakReached": {
+                "CosmicConquest_StarTour_Streak_Reached": {
                     "recognition": {
                         "param": {"custom_recognition_param": {"target": "{target_streak}"}}
                     }
@@ -161,7 +168,7 @@
                 {
                     "name": "Yes",
                     "pipeline_override": {
-                        "CCQ_FailContinue": {"enabled": true}
+                        "CosmicConquest_StarTour_Fail_Continue": {"enabled": true}
                     }
                 }
             ],

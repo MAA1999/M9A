@@ -33,7 +33,7 @@ HIT: Box = (0, 0, 1, 1)
 
 # 没登记的魔精只会上阵，不会合成。登记一只新魔精：
 # 1. UNITS 加一行，再到 image/CosmicConquest 的 Board、Bench 目录各放一张同名的头顶模板；
-# 2. 想让脚本开局时选它：CosmicConquest.json 里 CQ_PickMainMember 和 CQ_MembersScrollRight 的 names 都加上；
+# 2. 想让脚本开局时选它：CosmicConquest.json 里 CosmicConquest_Members_PickMain 和 _ScrollRight 的 names 都加上；
 # 3. 想优先拿它的训练卡：加进 TARGET_SCORES；想在群星特快里升级它：加进 EXPRESS_UNITS。
 
 
@@ -199,17 +199,17 @@ class MemberCard(NamedTuple):
     selected: bool
 
 
-@AgentServer.custom_recognition("CQMembersPage")
+@AgentServer.custom_recognition("CosmicConquestMembersPage")
 class MembersPage(Page[tuple[MemberCard, ...]]):
     """选团员。step=pick：点 names 里第一张还没选的卡；step=scroll：眼前没有可点的了，该翻页。"""
 
     def read(self, context: Context, image: np.ndarray) -> tuple[MemberCard, ...] | None:
         cards: list[MemberCard] = []
-        for result in results_as(context.run_recognition("CQ_ReadMemberNames", image), OCRResult):
+        for result in results_as(context.run_recognition("CosmicConquest_Read_MemberNames", image), OCRResult):
             x = result.box[0] + result.box[2] // 2
             if not 150 <= x <= 1130:
                 continue  # 卡片宽 300，有一截在屏幕外时看不全选中框，也点不准
-            selected = is_shown(context, image, "CQ_MemberSelected", dx=x - 216)
+            selected = is_shown(context, image, "CosmicConquest_Read_MemberSelected", dx=x - 216)
             # 列表滑到最后每帧只挪一两个像素，坐标取整后才能及时判断出已经停稳
             cards.append(MemberCard(result.text, x // 20 * 20, selected))
         return tuple(cards) or None
@@ -248,16 +248,16 @@ MERCHANT_SCORES = (
 )
 
 
-@AgentServer.custom_recognition("CQMerchantPage")
+@AgentServer.custom_recognition("CosmicConquestMerchantPage")
 class MerchantPage(Page[tuple[str, ...]]):
     """偶遇商人：三选一。"""
 
     def read(self, context: Context, image: np.ndarray) -> tuple[str, ...] | None:
-        cards = tuple(read_text(context, image, "CQ_ReadMerchantCard", dx) for dx in MERCHANT_CARDS)
+        cards = tuple(read_text(context, image, "CosmicConquest_Read_MerchantCard", dx) for dx in MERCHANT_CARDS)
         return cards if all(cards) else None
 
     def choose(self, context: Context, reading: tuple[str, ...], params: dict[str, Any], no_effect: bool) -> Box | None:
-        voyager = context.get_hit_count("CQ_VoyagerConfirm") > 0
+        voyager = context.get_hit_count("CosmicConquest_Manager_VoyagerConfirm") > 0
         scores = [score_merchant_card(text, voyager) for text in reading]
         best = scores.index(max(scores))
         logger.debug(f"[群星征服战] 商人 {list(zip(reading, scores, strict=True))} → 第 {best + 1} 张")
@@ -276,7 +276,11 @@ def score_merchant_card(text: str, voyager: bool) -> int:
 
 TRAINING_CARDS = (0, 415, 825)
 
-QUALITY_SCORES = {"CQ_CardIsPrismatic": 40, "CQ_CardIsGold": 25, "CQ_CardIsSilver": 12}
+QUALITY_SCORES = {
+    "CosmicConquest_Read_CardPrismatic": 40,
+    "CosmicConquest_Read_CardGold": 25,
+    "CosmicConquest_Read_CardSilver": 12,
+}
 # 技能卡（文案带“强化”或“新技能”）比纯加属性的值钱，带下面这些效果的更值钱
 SKILL_SCORE = 30
 SKILL_BONUS = (
@@ -309,20 +313,20 @@ class TrainingOffer(NamedTuple):
     can_refresh: bool
 
 
-@AgentServer.custom_recognition("CQTrainingPage")
+@AgentServer.custom_recognition("CosmicConquestTrainingPage")
 class TrainingPage(Page[TrainingOffer]):
     """选择训练：三选一；三张都是最低品质的加属性卡、又还有刷新次数时，先刷新最差的那张。"""
 
     def read(self, context: Context, image: np.ndarray) -> TrainingOffer | None:
         cards: list[TrainingCard] = []
         for dx in TRAINING_CARDS:
-            target = read_text(context, image, "CQ_ReadTrainingTarget", dx)
-            effect = read_text(context, image, "CQ_ReadTrainingEffect", dx)
+            target = read_text(context, image, "CosmicConquest_Read_TrainingTarget", dx)
+            effect = read_text(context, image, "CosmicConquest_Read_TrainingEffect", dx)
             if not target or not effect:
                 return None
             quality = next((score for node, score in QUALITY_SCORES.items() if is_shown(context, image, node, dx)), 0)
             cards.append(TrainingCard(quality, target, effect))
-        return TrainingOffer(tuple(cards), is_shown(context, image, "CQ_ReadRefreshLeft"))
+        return TrainingOffer(tuple(cards), is_shown(context, image, "CosmicConquest_Read_RefreshLeft"))
 
     def choose(self, context: Context, reading: TrainingOffer, params: dict[str, Any], no_effect: bool) -> Box | None:
         cards = reading.cards
@@ -543,7 +547,7 @@ def _should_upgrade_caravan(view: PrepView) -> bool:
     return next_level < view.train_level if view.voyager else next_level <= min(view.train_level, 10)
 
 
-@AgentServer.custom_recognition("CQPrepPage")
+@AgentServer.custom_recognition("CosmicConquestPrepPage")
 class PrepPage(Page[PrepView]):
     """备战页。step 是本节点负责的操作：drag（合成或上阵）、recruit、train、caravan、battle。"""
 
@@ -555,32 +559,32 @@ class PrepPage(Page[PrepView]):
         self._failures: Counter[Step] = Counter()  # 每一步没反应的次数
 
     def read(self, context: Context, image: np.ndarray) -> PrepView | None:
-        if not is_shown(context, image, "CQ_PrepTurn"):
+        if not is_shown(context, image, "CosmicConquest_Prep"):
             return None
 
         def number(node: str) -> int | None:
             return first_number(read_text(context, image, node))
 
-        wave = re.search(r"(\d+)/(\d+)", read_text(context, image, "CQ_ReadWave"))
-        population = re.search(r"\d+/(\d+)", read_text(context, image, "CQ_ReadPopulation"))
-        stars = number("CQ_ReadStars")
-        recruit = read_text(context, image, "CQ_ReadRecruit")
+        wave = re.search(r"(\d+)/(\d+)", read_text(context, image, "CosmicConquest_Read_Wave"))
+        population = re.search(r"\d+/(\d+)", read_text(context, image, "CosmicConquest_Read_Population"))
+        stars = number("CosmicConquest_Read_Stars")
+        recruit = read_text(context, image, "CosmicConquest_Read_Recruit")
         if not wave or not population or stars is None or not recruit:
             return None
-        caravan_cost = number("CQ_ReadCaravanCost")
+        caravan_cost = number("CosmicConquest_Read_CaravanCost")
         return PrepView(
             wave=int(wave[1]),
             last_wave=int(wave[2]),
             capacity=int(population[1]),
             stars=stars,
-            hp=number("CQ_ReadHp") if caravan_cost == 1 else None,
-            train_level=number("CQ_ReadTrainLevel"),
-            train_cost=number("CQ_ReadTrainCost"),
-            caravan_level=number("CQ_ReadCaravanLevel"),
+            hp=number("CosmicConquest_Read_Hp") if caravan_cost == 1 else None,
+            train_level=number("CosmicConquest_Read_TrainLevel"),
+            train_cost=number("CosmicConquest_Read_TrainCost"),
+            caravan_level=number("CosmicConquest_Read_CaravanLevel"),
             caravan_cost=caravan_cost,
             # 「免费2次」为 0；读不出按原价 5 算
             recruit_cost=0 if re.search(r"费\d+次", recruit) else first_number(recruit) or 5,
-            voyager=is_shown(context, image, "CQ_ReadVoyager"),
+            voyager=is_shown(context, image, "CosmicConquest_Read_Voyager"),
             pieces=self._read_pieces(context, image),
         )
 
@@ -590,7 +594,7 @@ class PrepPage(Page[PrepView]):
         heads: dict[int, list[tuple[float, str]]] = {spot: [] for spot in range(BENCH_START + len(BENCH_LEFT))}
         for unit in UNITS:
             for area in ("Board", "Bench"):
-                node = f"CQ_{area}Unit"
+                node = f"CosmicConquest_Read_{area}Unit"
                 template = {"recognition": {"param": {"template": f"CosmicConquest/{area}/{unit}.png"}}}
                 for head in results_as(context.run_recognition(node, image, {node: template}), BoxAndScoreResult):
                     x, y, w, _ = head.box
@@ -618,7 +622,10 @@ class PrepPage(Page[PrepView]):
 
     def choose(self, context: Context, reading: PrepView, params: dict[str, Any], no_effect: bool) -> Box | None:
         # 第几局、这一局开战过几次：变了就是新一轮备战，步数和“没反应”的记录重新算
-        wave_key = (context.get_hit_count("CQ_RunSettlement"), context.get_hit_count("CQ_ClickBattle"))
+        wave_key = (
+            context.get_hit_count("CosmicConquest_Settlement"),
+            context.get_hit_count("CosmicConquest_Prep_Battle"),
+        )
         if wave_key != self._wave_key:
             self._wave_key, self._steps, self._failures = wave_key, 0, Counter()
         elif no_effect and self._last_step:
@@ -640,7 +647,9 @@ class PrepPage(Page[PrepView]):
             return HIT
         logger.debug(f"[群星征服战] 拖动 {reading.pieces[step.source]}：{step.source} → {step.target}")
         end_x, end_y = center_of(step.target)
-        context.override_pipeline({"CQ_PrepDrag": {"action": {"param": {"end": [end_x - 5, end_y - 5, 10, 10]}}}})
+        context.override_pipeline(
+            {"CosmicConquest_Prep_Drag": {"action": {"param": {"end": [end_x - 5, end_y - 5, 10, 10]}}}}
+        )
         x, y = center_of(step.source)
         return (x - 5, y - 5, 10, 10)
 
@@ -698,7 +707,7 @@ def plan_express(view: ExpressView, all_maxed: bool) -> str | int:
     return "roll" if view.price == price else "stop"
 
 
-@AgentServer.custom_recognition("CQExpressPage")
+@AgentServer.custom_recognition("CosmicConquestExpressPage")
 class ExpressPage(Page[ExpressView]):
     """群星特快：给四只主力刷词条。step=click：下一步要点的位置；step=done：没有要做的了。"""
 
@@ -707,23 +716,25 @@ class ExpressPage(Page[ExpressView]):
         self._visit = -1
 
     def read(self, context: Context, image: np.ndarray) -> ExpressView | None:
-        coins = first_number(read_text(context, image, "CQ_ReadExpressCoins"))
-        unit = read_text(context, image, "CQ_ReadExpressName")
+        coins = first_number(read_text(context, image, "CosmicConquest_Read_ExpressCoins"))
+        unit = read_text(context, image, "CosmicConquest_Read_ExpressName")
         if coins is None or not unit:
             return None
         rows = tuple(
             ExpressRow(
-                text=read_text(context, image, "CQ_ReadExpressRow", dy=dy),
-                maxed=is_shown(context, image, "CQ_ExpressRowMaxed", dy=dy),
-                recommended=is_shown(context, image, "CQ_ExpressRowRecommended", dy=dy),
-                locked=is_shown(context, image, "CQ_ExpressRowLocked", dy=dy),
+                text=read_text(context, image, "CosmicConquest_Read_ExpressRow", dy=dy),
+                maxed=is_shown(context, image, "CosmicConquest_Read_ExpressRowMaxed", dy=dy),
+                recommended=is_shown(context, image, "CosmicConquest_Read_ExpressRowRecommended", dy=dy),
+                locked=is_shown(context, image, "CosmicConquest_Read_ExpressRowLocked", dy=dy),
             )
             for dy in EXPRESS_ROWS
         )
-        return ExpressView(unit, coins, first_number(read_text(context, image, "CQ_ReadExpressPrice")), rows)
+        return ExpressView(
+            unit, coins, first_number(read_text(context, image, "CosmicConquest_Read_ExpressPrice")), rows
+        )
 
     def choose(self, context: Context, reading: ExpressView, params: dict[str, Any], no_effect: bool) -> Box | None:
-        visit = context.get_hit_count("CQ_RunSettlement")
+        visit = context.get_hit_count("CosmicConquest_Settlement")
         if visit != self._visit:  # 新的一局：名单和进度重新开始
             self._visit = visit
             self._todo = list(EXPRESS_UNITS)
@@ -766,7 +777,7 @@ class ExpressPage(Page[ExpressView]):
 # ---------------------------------------------------------------- 停止条件
 
 
-@AgentServer.custom_recognition("CQCountReached")
+@AgentServer.custom_recognition("CosmicConquestCountReached")
 class CountReached(SafeRecognition):
     """节点 node 的命中次数达到 limit 时命中；limit 为 0 表示不限。用来数打了几局、几场。"""
 
@@ -780,11 +791,13 @@ class CountReached(SafeRecognition):
         progress = (argv.task_detail.task_id, count)
         if count and progress != self._logged:
             self._logged = progress
-            logger.info(f"[群星征服战] 已完成 {count} {'场连战' if node == 'CCQ_Fight' else '局远征'}")
+            logger.info(
+                f"[群星征服战] 已完成 {count} {'场连战' if node == 'CosmicConquest_StarTour_Fight' else '局远征'}"
+            )
         return HIT if 0 < limit <= count else None
 
 
-@AgentServer.custom_recognition("CCQStreakReached")
+@AgentServer.custom_recognition("CosmicConquestStreakReached")
 class StreakReached(SafeRecognition):
     """星际巡演「当前胜场记录」达到 target 时命中；target 为 0 表示不限。"""
 
@@ -793,7 +806,7 @@ class StreakReached(SafeRecognition):
         self._last: int | None = None
 
     def locate(self, context: Context, argv: CustomRecognition.AnalyzeArg, params: dict[str, Any]) -> Box | None:
-        streak = parse_streak(read_text(context, argv.image, "CCQ_WinPage"), self._last)
+        streak = parse_streak(read_text(context, argv.image, "CosmicConquest_StarTour_Win"), self._last)
         if streak is None:
             if int(params["target"]) == 0:
                 return None  # 不限连胜，读不出也接着打
