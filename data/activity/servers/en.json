@@ -1,0 +1,229 @@
+{
+    "2.4": {
+        "version_name": "Last Evenings on Earth",
+        "start_time": 1743084000000,
+        "end_time": 1745657999000,
+        "combat": {
+            "start_time": 1743084000000,
+            "end_time": 1745398799000
+        },
+        "anecdote": {
+            "start_time": 1743498000000,
+            "end_time": 1744707599000
+        }
+    },
+    "2.5": {
+        "version_name": "Showdown in Chinatown",
+        "start_time": 1745503200000,
+        "end_time": 1748249999000,
+        "combat": {
+            "start_time": 1745503200000,
+            "end_time": 1748249999000
+        },
+        "anecdote": {
+            "start_time": 1746522000000,
+            "end_time": 1747731599000
+        },
+        "re-release": {
+            "start_time": 1747386000000,
+            "end_time": 1748249999000
+        }
+    },
+    "2.6": {
+        "version_name": "Folie et Déraison",
+        "start_time": 1748527200000,
+        "end_time": 1751533199000,
+        "combat": {
+            "start_time": 1748527200000,
+            "end_time": 1751273999000
+        },
+        "anecdote": {
+            "start_time": 1748941200000,
+            "end_time": 1751533199000
+        },
+        "re-release": {
+            "start_time": 1750410000000,
+            "end_time": 1751273999000
+        }
+    },
+    "2.7": {
+        "version_name": "1987 Cosmic Overture",
+        "start_time": 1751551200000,
+        "end_time": 1754557199000,
+        "combat": {
+            "start_time": 1751551200000,
+            "end_time": 1754297999000
+        },
+        "anecdote": {
+            "start_time": 1751965200000,
+            "end_time": 1753174799000
+        },
+        "re-release": {
+            "start_time": 1753434000000,
+            "end_time": 1754297999000
+        }
+    },
+    "sp01": {
+        "version_name": "翡冷翠之春",
+        "start_time": 1754575200000,
+        "end_time": 1758229199000,
+        "combat": {
+            "start_time": 1754575200000,
+            "end_time": 1757926799000
+        }
+    },
+    "2.8": {
+        "version_name": "复乐园",
+        "start_time": 1758290400000,
+        "end_time": 1761555599000,
+        "combat": {
+            "start_time": 1758290400000,
+            "end_time": 1761555599000
+        },
+        "anecdote": {
+            "start_time": 1758704400000,
+            "end_time": 1759913999000
+        }
+    },
+    "3.0": {
+        "version_name": "行于漫漫长路上",
+        "start_time": 1761739200000,
+        "end_time": 1765349999000,
+        "combat": {
+            "start_time": 1761739200000,
+            "end_time": 1765090799000
+        },
+        "anecdote": {
+            "start_time": 1762326000000,
+            "end_time": 1763535599000
+        },
+        "re-release": {
+            "start_time": 1764226800000,
+            "end_time": 1765090799000,
+            "content": "3.0@os"
+        }
+    },
+    "3.1": {
+        "version_name": "The Midnight Whistle",
+        "start_time": 1765465200000,
+        "end_time": 1769075999000,
+        "combat": {
+            "start_time": 1765465200000,
+            "end_time": 1768816799000
+        },
+        "re-release": {
+            "start_time": 1767952800000,
+            "end_time": 1768816799000
+        }
+    },
+    "3.2": {
+        "version_name": "A Flowing Feast",
+        "start_time": 1768824000000,
+        "end_time": 1772607599000,
+        "combat": {
+            "start_time": 1768824000000,
+            "end_time": 1772348399000
+        }
+    },
+    "3.3": {
+        "version_name": "The Campaign's Tale",
+        "start_time": 1772722800000,
+        "end_time": 1776329999000,
+        "combat": {
+            "start_time": 1772722800000,
+            "end_time": 1776070799000
+        }
+    },
+    "3.4": {
+        "version_name": "Spring Unending",
+        "start_time": 1776348000000,
+        "end_time": 1779958799000,
+        "combat": {
+            "start_time": 1776348000000,
+            "end_time": 1779699599000,
+            "content": "3.4@os"
+        },
+        "re-release": {
+            "start_time": 1778835600000,
+            "end_time": 1779699599000,
+            "content": "3.4@os"
+        }
+    },
+    "3.5": {
+        "version_name": "The Turquoise Serpent Club",
+        "start_time": 1779976800000,
+        "end_time": 1782982799000,
+        "combat": {
+            "start_time": 1779976800000,
+            "end_time": 1782723599000,
+            "content": "3.5@os"
+        },
+        "re-release": {
+            "start_time": 1781859600000,
+            "end_time": 1782723599000
+        }
+    },
+    "3.6": {
+        "version_name": "Last and First Principles",
+        "start_time": 1783000800000,
+        "end_time": 1784969999000,
+        "combat": {
+            "start_time": 1783000800000,
+            "end_time": 1784710799000
+        }
+    },
+    "sp02": {
+        "version_name": "Atomic Heart",
+        "start_time": 1784815200000,
+        "end_time": 1786784399000,
+        "combat": {
+            "start_time": 1784815200000,
+            "end_time": 1786525199000
+        }
+    },
+    "3.7": {
+        "version_name": "On Another's Sorrow",
+        "start_time": 1786629600000,
+        "end_time": 1790499599000,
+        "combat": {
+            "start_time": 1786629600000,
+            "end_time": 1790240399000
+        }
+    },
+    "3.8": {
+        "version_name": "The Temporal Scale",
+        "start_time": 1790258400000,
+        "end_time": 1793872799000,
+        "combat": {
+            "start_time": 1790258400000,
+            "end_time": 1793613599000
+        },
+        "re-release": {
+            "start_time": 1792746000000,
+            "end_time": 1793613599000
+        }
+    },
+    "3.9": {
+        "version_name": "Rekindled! Games of the Summer-Gold Sea",
+        "start_time": 1793890800000,
+        "end_time": 1797501599000,
+        "combat": {
+            "start_time": 1793890800000,
+            "end_time": 1797242399000
+        },
+        "re-release": {
+            "start_time": 1796378400000,
+            "end_time": 1797242399000,
+            "content": "3.9@os"
+        }
+    },
+    "4.0": {
+        "version_name": "Pa gur yv y porthaur?",
+        "start_time": 1797519600000,
+        "end_time": 1801130399000,
+        "combat": {
+            "start_time": 1797519600000,
+            "end_time": 1800871199000
+        }
+    }
+}

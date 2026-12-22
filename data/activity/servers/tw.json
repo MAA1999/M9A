@@ -1,0 +1,143 @@
+{
+    "3.0": {
+        "version_name": "行於漫漫長路上",
+        "start_time": 1761789600000,
+        "end_time": 1765400399000,
+        "combat": {
+            "start_time": 1761789600000,
+            "end_time": 1765141199000
+        },
+        "anecdote": {
+            "start_time": 1762722000000,
+            "end_time": 1763585999000
+        },
+        "re-release": {
+            "start_time": 1764277200000,
+            "end_time": 1765141199000,
+            "content": "3.0@os"
+        }
+    },
+    "3.1": {
+        "version_name": "長夜鳴笛",
+        "start_time": 1765418400000,
+        "end_time": 1769029199000,
+        "combat": {
+            "start_time": 1765418400000,
+            "end_time": 1768769999000
+        },
+        "re-release": {
+            "start_time": 1767906000000,
+            "end_time": 1768769999000
+        }
+    },
+    "3.2": {
+        "version_name": "遷流的盛宴",
+        "start_time": 1768874400000,
+        "end_time": 1772657999000,
+        "combat": {
+            "start_time": 1768874400000,
+            "end_time": 1772398799000
+        }
+    },
+    "3.3": {
+        "version_name": "遠征記",
+        "start_time": 1772676000000,
+        "end_time": 1776286799000,
+        "combat": {
+            "start_time": 1772676000000,
+            "end_time": 1776027599000
+        }
+    },
+    "3.4": {
+        "version_name": "不老春",
+        "start_time": 1776304800000,
+        "end_time": 1779915599000,
+        "combat": {
+            "start_time": 1776304800000,
+            "end_time": 1779656399000,
+            "content": "3.4@os"
+        },
+        "re-release": {
+            "start_time": 1778792400000,
+            "end_time": 1779656399000,
+            "content": "3.4@os"
+        }
+    },
+    "3.5": {
+        "version_name": "《綠松石蛇俱樂部》",
+        "start_time": 1779933600000,
+        "end_time": 1782939599000,
+        "combat": {
+            "start_time": 1779933600000,
+            "end_time": 1782680399000,
+            "content": "3.5@os"
+        },
+        "re-release": {
+            "start_time": 1781816400000,
+            "end_time": 1782680399000
+        }
+    },
+    "3.6": {
+        "version_name": "人們向何處去",
+        "start_time": 1782957600000,
+        "end_time": 1784926799000,
+        "combat": {
+            "start_time": 1782957600000,
+            "end_time": 1784667599000
+        }
+    },
+    "sp02": {
+        "version_name": "原子之心",
+        "start_time": 1784772000000,
+        "end_time": 1786741199000,
+        "combat": {
+            "start_time": 1784772000000,
+            "end_time": 1786481999000
+        }
+    },
+    "3.7": {
+        "version_name": "他者的悲哀",
+        "start_time": 1786586400000,
+        "end_time": 1790197199000,
+        "combat": {
+            "start_time": 1786586400000,
+            "end_time": 1789937999000
+        }
+    },
+    "3.8": {
+        "version_name": "世紀末尺度",
+        "start_time": 1790215200000,
+        "end_time": 1793825999000,
+        "combat": {
+            "start_time": 1790215200000,
+            "end_time": 1793566799000
+        },
+        "re-release": {
+            "start_time": 1792702800000,
+            "end_time": 1793566799000
+        }
+    },
+    "3.9": {
+        "version_name": "重燃！流金之海",
+        "start_time": 1793844000000,
+        "end_time": 1797454799000,
+        "combat": {
+            "start_time": 1793844000000,
+            "end_time": 1797195599000
+        },
+        "re-release": {
+            "start_time": 1796331600000,
+            "end_time": 1797195599000,
+            "content": "3.9@os"
+        }
+    },
+    "4.0": {
+        "version_name": "應門者",
+        "start_time": 1797472800000,
+        "end_time": 1801083599000,
+        "combat": {
+            "start_time": 1797472800000,
+            "end_time": 1800824399000
+        }
+    }
+}
