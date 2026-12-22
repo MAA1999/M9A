@@ -1,15 +1,10 @@
 {
     "OceanCurrent": {
         "desc": "逐洋流而行，从活动地图或关卡详情开始",
-        "pre_delay": 0,
-        "post_delay": 0,
-        "timeout": 8000,
         "next": [
-            "OceanCurrentEnter",
+            "[JumpBack]OceanCurrentEnter",
             "OceanCurrentAlreadyClaimed",
-            "OceanCurrentStart",
-            "OceanCurrentRetry",
-            "OceanCurrentContinue"
+            "OceanCurrentStart"
         ]
     },
     "OceanCurrentEnter": {
@@ -55,10 +50,7 @@
         "action": {
             "type": "Click"
         },
-        "next": [
-            "OceanCurrentAlreadyClaimed",
-            "OceanCurrentStart"
-        ]
+        "post_delay": 3000
     },
     "OceanCurrentAlreadyClaimed": {
         "desc": "关卡详情的奖励图标已有绿色对勾，直接结束，避免重复挑战",
@@ -144,29 +136,6 @@
             "OceanCurrentPlaying"
         ]
     },
-    "OceanCurrentRetry": {
-        "max_hit": 3,
-        "recognition": {
-            "type": "OCR",
-            "param": {
-                "roi": [
-                    667,
-                    540,
-                    145,
-                    60
-                ],
-                "expected": [
-                    "再次挑战"
-                ]
-            }
-        },
-        "action": {
-            "type": "Click"
-        },
-        "next": [
-            "OceanCurrentPlaying"
-        ]
-    },
     "OceanCurrentPlaying": {
         "desc": "先确认左舵已出现，防止把地图和关卡详情的金色边框当作指针",
         "recognition": {
@@ -198,8 +167,8 @@
         "rate_limit": 25,
         "next": [
             "OceanCurrentResult",
-            "OceanCurrentHoldLeft",
-            "OceanCurrentHoldRight"
+            "[JumpBack]OceanCurrentHoldLeft",
+            "[JumpBack]OceanCurrentHoldRight"
         ]
     },
     "OceanCurrentHoldLeft": {
@@ -279,13 +248,7 @@
         "action": {
             "type": "TouchUp"
         },
-        "post_delay": 0,
-        "rate_limit": 25,
-        "next": [
-            "OceanCurrentResult",
-            "OceanCurrentHoldLeft",
-            "OceanCurrentHoldRight"
-        ]
+        "post_delay": 0
     },
     "OceanCurrentHoldRight": {
         "desc": "三角形中心左偏 48 像素时按住右舵",
@@ -363,16 +326,10 @@
         "action": {
             "type": "TouchUp"
         },
-        "post_delay": 0,
-        "rate_limit": 25,
-        "next": [
-            "OceanCurrentResult",
-            "OceanCurrentHoldLeft",
-            "OceanCurrentHoldRight"
-        ]
+        "post_delay": 0
     },
     "OceanCurrentResult": {
-        "desc": "方向键消失后才识别结算文字，局内只做像素计数",
+        "desc": "左舵消失后等待结算动画，若左舵重新出现则恢复操舵，否则识别结算文字",
         "recognition": {
             "type": "Or",
             "param": {
@@ -386,10 +343,47 @@
         "post_delay": 1200,
         "timeout": 12000,
         "next": [
+            "OceanCurrentPlaying",
             "[JumpBack]ObtainedAwards",
-            "OceanCurrentRetry",
+            "[JumpBack]OceanCurrentRetry",
             "OceanCurrentContinue"
         ]
+    },
+    "OceanCurrentRetry": {
+        "desc": "每次结算只点一次，避免切页时残留的按钮耗尽重试次数",
+        "max_hit": 3,
+        "recognition": {
+            "type": "OCR",
+            "param": {
+                "roi": [
+                    667,
+                    540,
+                    145,
+                    60
+                ],
+                "expected": [
+                    "再次挑战"
+                ]
+            }
+        },
+        "action": {
+            "type": "Click"
+        },
+        "next": [
+            "OceanCurrentWaitForRestart"
+        ]
+    },
+    "OceanCurrentWaitForRestart": {
+        "recognition": {
+            "type": "Or",
+            "param": {
+                "any_of": [
+                    "OceanCurrentPlaying"
+                ]
+            }
+        },
+        "pre_delay": 0,
+        "post_delay": 0
     },
     "OceanCurrentContinue": {
         "desc": "点击成功结算页底部空白处。若首次点击被延迟弹出的奖励页接收，回到结算后再点",
