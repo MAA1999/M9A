@@ -1,4 +1,40 @@
 {
+    "2.4": {
+        "activity": {
+            "combat": {
+                "event_type": "SideStory"
+            }
+        }
+    },
+    "2.5": {
+        "activity": {
+            "combat": {
+                "event_type": "SideStory",
+                "override": {
+                    "ActivityMainChapter": {
+                        "expected": [
+                            "开",
+                            "始"
+                        ],
+                        "roi": [
+                            514,
+                            547,
+                            277,
+                            104
+                        ]
+                    }
+                }
+            },
+            "re-release": {
+                "name": [
+                    "朔日手记",
+                    "朔日手記",
+                    "Notes on Shuori",
+                    "삭일수기"
+                ]
+            }
+        }
+    },
     "2.6": {
         "activity": {
             "combat": {
@@ -1215,42 +1251,6 @@
         "activity": {
             "combat": {
                 "event_type": "MainStory"
-            }
-        }
-    },
-    "2.4": {
-        "activity": {
-            "combat": {
-                "event_type": "SideStory"
-            }
-        }
-    },
-    "2.5": {
-        "activity": {
-            "combat": {
-                "event_type": "SideStory",
-                "override": {
-                    "ActivityMainChapter": {
-                        "expected": [
-                            "开",
-                            "始"
-                        ],
-                        "roi": [
-                            514,
-                            547,
-                            277,
-                            104
-                        ]
-                    }
-                }
-            },
-            "re-release": {
-                "name": [
-                    "朔日手记",
-                    "朔日手記",
-                    "Notes on Shuori",
-                    "삭일수기"
-                ]
             }
         }
     }
