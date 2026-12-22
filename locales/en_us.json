@@ -95,7 +95,7 @@
     "Option.Awards.WeeklyActivity": "Claim Weekly Activity Rewards",
     "Option.Awards.WeeklyDevelopingJar": "Claim Weekly Developing Jar",
     "Option.BalancedFarming.DepotMaintain": "Depot maintain",
-    "Option.BalancedFarming.DepotMaintain.desc": "When enabled, pick the materials to top up with a switch each and fill in their target amount and candy uses; when disabled, the original balanced farming logic is used.<br><b>Note</b>: this mode farms fixed stages (the stage is shown in brackets after each material name), so the matching main-story hard stage must be cleared and the resource stage (LP-06 / MA-06 / ME-02, etc.) unlocked; accounts without enough story progress may not be able to farm",
+    "Option.BalancedFarming.DepotMaintain.desc": "When enabled, pick the materials to top up with a switch each and fill in their target amount and candy uses; when disabled, the original balanced farming logic is used.<br><b>Note</b>: main-story stages above your progress automatically fall back to an available stage of the same difficulty (stops if even the earliest candidate is locked); resource stages (LP-06 / MA-06 / ME-02, etc.) must still be unlocked",
     "Option.BalancedFarming.Material.110103": "Biting Box (7-26)",
     "Option.BalancedFarming.Material.110203": "Salted Mandrake (3-13)",
     "Option.BalancedFarming.Material.110303": "Bifurcated Skeleton (7-7)",

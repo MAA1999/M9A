@@ -95,7 +95,7 @@
     "Option.Awards.WeeklyActivity": "领取每周活跃奖励",
     "Option.Awards.WeeklyDevelopingJar": "领取每周显影罐",
     "Option.BalancedFarming.DepotMaintain": "库存保持",
-    "Option.BalancedFarming.DepotMaintain.desc": "开启后逐材料开关选择要补的材料并填写目标数量与吃糖次数；关闭则沿用原有的均衡刷取逻辑。<br><b>注意</b>：本模式按固定关卡刷取（关卡见材料名括号），需要先通关对应主线困难关并解锁资源本（LP-06 / MA-06 / ME-02 等），主线进度不足时可能刷不了",
+    "Option.BalancedFarming.DepotMaintain.desc": "开启后逐材料开关选择要补的材料并填写目标数量与吃糖次数；关闭则沿用原有的均衡刷取逻辑。<br><b>注意</b>：主线材料超出当前进度时会自动降级到同难度可用关卡（连最早候选关都未解锁则停止）；资源本（LP-06 / MA-06 / ME-02 等）仍需先解锁",
     "Option.BalancedFarming.Material.110103": "啮咬盒（7-26）",
     "Option.BalancedFarming.Material.110203": "盐封曼德拉（3-13）",
     "Option.BalancedFarming.Material.110303": "双头形骨架（7-7）",
