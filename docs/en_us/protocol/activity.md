@@ -1,4 +1,4 @@
-﻿---
+---
 order: 3
 icon: ri:calendar-event-line
 ---
@@ -11,123 +11,140 @@ icon: ri:calendar-event-line
 
 ## Resource Location
 
-Activity data is stored by language in the `data/activity/` directory:
+Since December 2026, activity data is split into two layers under the `data/activity/` directory, separating content from schedules:
 
-- `cn.json` - Simplified Chinese (CN Server)
-- `en.json` - English (Global Server)
-- `jp.json` - Japanese (JP Server)
-- `tw.json` - Traditional Chinese (TW Server)
+- `versions.json` - Content layer: activity content shared across servers (`event_type` / `name` / `override`), keyed by version
+- `servers/cn.json` - Simplified Chinese (CN Server) schedule
+- `servers/en.json` - English (Global Server) schedule
+- `servers/jp.json` - Japanese (JP Server) schedule
+- `servers/tw.json` - Traditional Chinese (TW Server) schedule
+
+The loader composes the two layers at runtime (see `agent/custom/action/activity.py`): schedule entries provide time windows and content references, while the content layer provides server-agnostic activity content. When a version only differs in open times across servers, it shares a single content entry; content differences from the catch-up era (for example, the TW/EN/JP 3.0 re-release ran a different event) are stored under `<version>@<group>` variant keys in the content layer, referenced by the `content` field of schedule entries.
+
+::: note
+The loader scans schedules in reverse without early exit, so it does not depend on version order; if windows for the same section overlap, the first open window in reverse file order still wins (there is no overlap in the current data). Keeping schedules time-ordered is an editing convention for review and diff readability.
+:::
 
 ## File Structure
 
+Content layer `versions.json`:
+
 ```jsonc
 {
-    "version_number": {
+    "version or variant key": {
+        "activity": {
+            // Activity content (server-agnostic)
+        },
+    },
+}
+```
+
+Schedule layer `servers/cn.json`:
+
+```jsonc
+{
+    "version": {
         "version_name": "Version Name",
         "start_time": start_timestamp,
         "end_time": end_timestamp,
-        "activity": {
-            // Activity configuration
+        "combat": {
+            "start_time": start_timestamp,
+            "end_time": end_timestamp,
+            "content": "content key"  // Optional: present only when it differs from the default version key
         }
     }
 }
 ```
 
-## Field Description
+## Field Reference
 
-### Top-level Fields
+### Content Layer
 
-- `version_number`: Game version number, format `"x.y"` or `"spXX"` (e.g., `"2.6"`, `"3.1"`, `"sp01"`)
-- `version_name`: Version name (e.g., `"Madness and Civility"`, `"Spring of Florence"`)
-- `start_time`: Version start time, Unix timestamp (milliseconds)
-- `end_time`: Version end time, Unix timestamp (milliseconds)
-- `activity`: Activity configuration for this version
+- `version or variant key`: game version, formatted as `"x.y"` or `"spXX"` (for example `"2.6"`, `"3.1"`, `"sp01"`); variant keys carry an extra `@group` suffix (for example `"3.0@os"`) and hold non-baseline content for versions whose actual content differs across servers
+- `activity`: the activity content of the version
 
-### Activity Types
+#### combat - Combat Event Content
 
-#### combat - Combat Activity
-
-Main or side story combat activities.
+Main story or side story combat events.
 
 ```jsonc
 {
     "combat": {
-        "event_type": "MainStory" | "SideStory",  // Activity type
-        "start_time": start_timestamp,
-        "end_time": end_timestamp,
+        "event_type": "MainStory" | "SideStory",  // Event type
         "override": {}  // Optional: override configuration
     }
 }
 ```
 
-**event_type Description**:
+**event_type reference**:
 
-- `MainStory` - Main story activity
-- `SideStory` - Side story activity
+- `MainStory` - main story event
+- `SideStory` - side story event
 
-#### anecdote - Anecdote Activity
+#### re-release - Re-release Event Content
 
-Anecdote collection activities.
-
-```jsonc
-{
-    "anecdote": {
-        "start_time": start_timestamp,
-        "end_time": end_timestamp,
-        "override": {}  // Optional: override configuration
-    }
-}
-```
-
-#### re-release - Rerun Activity
-
-Reruns of past activities.
+Re-runs of past events. `name` is the official event title as a string or an array of strings - the array holds the official title per language with Chinese first (for example `["迁流的盛宴", "遷流的盛宴", "A Flowing Feast", "うつろう饗宴", "흘러가는 축제"]`). Matching candidates are derived inside `ActivityRe_releaseChapter`: each title is split at punctuation into punctuation-free fragments (to dodge OCR punctuation misreads), internal spaces are relaxed to `\s*`, Latin-dominant fragments become `(?i)\b...\b` regexes (mirroring the engine's OCR `expected` semantics), and a longer candidate is dropped when it contains a shorter candidate. The re-release titles have been pre-filled with five languages from the unpacked language tables; the full native-language chain still depends on the five-language expansion of pipeline OCR, and until then overseas clients must switch the in-game language to Chinese.
 
 ```jsonc
 {
     "re-release": {
-        "name": "Activity Name",
-        "alias": "Activity Alias",
-        "start_time": start_timestamp,
-        "end_time": end_timestamp,
-        "override": {}  // Optional: override configuration
-    }
+        "name": "Event Name",
+        "override": {}, // Optional: override configuration
+    },
 }
 ```
+
+#### anecdote - Anecdote Event
+
+Anecdote collection events usually need schedule time windows only; when node overrides are required, put the `anecdote` `override` in the content layer - the schedule-layer `anecdote` carries the time window only.
+
+### Schedule Layer
+
+- `version`: version key without a variant suffix
+- `version_name`: version name parsed from each server's notice (for example `"疯癫与文明"`, `"Folie et Déraison"`)
+- `start_time` / `end_time`: version window, Unix timestamp in milliseconds
+- `combat` / `anecdote` / `re-release`: section time windows `{start_time, end_time}`; a section absent on a server is simply omitted
+- `content`: optional, the content layer key actually used by the section; defaults to the version key and is present only when it differs
+
+## Data Maintenance
+
+- The daily auto-update CI (`tools/activity_data/main.py`) only appends per-server schedules and the `combat.event_type` skeleton in the content layer, never overwriting existing content
+- Human adaptations then fill the content layer afterwards: `override`, re-release `name` (official titles per language), and so on
+- When a re-release window lands before its content is filled, `DuringRe_release` refuses to match and routes to `ActivityRe_releaseChapterError`; the consistency tests (`tests/test_activity_data.py`) catch this gap before a release
 
 ## Override Configuration
 
 ### Overview
 
-The `override` field is used to override default node recognition and action configurations to adapt to special interfaces or flows of specific activities.
+The `override` field overrides default node recognition and action configuration to adapt to the special UI or flow of a specific event.
 
 ### Structure
 
 ```jsonc
 {
     "override": {
-        "node_name": {
+        "NodeName": {
             "recognition": {}, // Recognition configuration
             "action": {}, // Action configuration
             "next": [], // Next node list
-            "focus": {}, // Focus configuration (for hint messages)
+            "focus": {}, // Focus configuration (for notifications)
         },
     },
 }
 ```
 
-### Configuration Description
+### Configuration Reference
 
-`override` is used to override default node configurations and supports the following fields:
+`override` replaces the default node configuration and supports the following fields:
 
-- `recognition` - Override recognition configuration (recognition area, recognition type, expected content, etc.)
-- `action` - Override action configuration (click position, swipe parameters, etc.)
-- `next` - Override next node list
-- `focus` - Set focus hint messages (for displaying warnings or instructions)
+- `recognition` - overrides recognition configuration (ROI, recognition type, expected text, etc.)
+- `action` - overrides action configuration (click targets, swipe parameters, etc.)
+- `next` - overrides the next node list
+- `focus` - sets focus notifications (used for warnings or notes)
 
-### Configuration Examples
+### Examples
 
-#### Example 1: Override Recognition Area
+#### Example 1: Override the recognition ROI
 
 ```jsonc
 {
@@ -136,7 +153,7 @@ The `override` field is used to override default node recognition and action con
             "recognition": {
                 "param": {
                     "roi": [1029, 33, 96, 22],
-                    "expected": "Achievement",
+                    "expected": "成就",
                     "only_rec": true,
                 },
             },
@@ -145,7 +162,7 @@ The `override` field is used to override default node recognition and action con
 }
 ```
 
-#### Example 2: Override Action Target
+#### Example 2: Override the action target
 
 ```jsonc
 {
@@ -161,7 +178,7 @@ The `override` field is used to override default node recognition and action con
 }
 ```
 
-#### Example 3: Override Next Node
+#### Example 3: Override the next nodes
 
 ```jsonc
 {
@@ -173,25 +190,25 @@ The `override` field is used to override default node recognition and action con
 }
 ```
 
-#### Example 4: Set Focus Hint
+#### Example 4: Set a focus notification
 
 ```jsonc
 {
     "override": {
         "focus": {
             "focus": {
-                "Node.Action.Starting": "This task only applies to old version anecdotes, please complete manually",
+                "Node.Action.Starting": "当前任务只适用旧版轶事派遣，请手动完成当期轶事",
             },
         },
     },
 }
 ```
 
-## Usage Guide
+## Usage
 
-This data is primarily used for:
+This data is mainly used for:
 
-1. **Activity Judgment**: Determine which activities are currently running based on the current time
-2. **Version Recognition**: Recognize the current game version
-3. **Interface Adaptation**: Adapt to special interfaces of different activities through override configuration
-4. **Flow Customization**: Customize dedicated execution flows for specific activities
+1. **Activity detection**: determining which activities are currently running based on the time
+2. **Version identification**: identifying the current game version
+3. **UI adaptation**: adapting to event-specific UIs via override configuration
+4. **Flow customization**: customizing execution flows for specific events
