@@ -1,9 +1,10 @@
 import * as multilineArrays from "prettier-plugin-multiline-arrays";
 import * as maafwSort from "@nekosu/prettier-plugin-maafw-sort";
+import * as expandObjects from "./tools/prettier-plugin-expand-objects.mjs";
 
 export default {
     plugins: [
-        maafwSort.patchPlugin(multilineArrays),
+        expandObjects.patchPlugin(maafwSort.patchPlugin(multilineArrays)),
     ],
     multilineArraysWrapThreshold: 1,
     maafwPipelinePatterns: [
