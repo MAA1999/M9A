@@ -184,7 +184,7 @@
             "type": "Custom",
             "param": {
                 "custom_recognition": "CosmicConquestCountReached",
-                "custom_recognition_param": {"node": "CosmicConquest_StarTour_Fight", "limit": 1}
+                "custom_recognition_param": {"node": "CosmicConquest_StarTour_Fight", "limit": 0}
             }
         },
         "next": ["CosmicConquest_StarTour_Leave", "CosmicConquest_StarTour_Fail_End"]

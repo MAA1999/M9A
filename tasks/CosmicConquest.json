@@ -128,7 +128,7 @@
                     "name": "max_battles",
                     "label": "$Option.CosmicConquest.StarTourSettings.MaxBattles",
                     "description": "$Option.CosmicConquest.StarTourSettings.MaxBattles.desc",
-                    "default": "1",
+                    "default": "0",
                     "pipeline_type": "int",
                     "verify": "^(0|[1-9]\\d*)$"
                 },
