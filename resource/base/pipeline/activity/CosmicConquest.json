@@ -1,397 +1,464 @@
 {
-    // 4.2 活动「群星征服战 (Cosmic Conquest)」统一 Pipeline v2（远征推关 / 空场送血速刷 / 星际巡演连战，1280×720 基准）。
-    // 循环终止论证（硬护栏 5）：1) 入口归位 anchor 一次性清锚，弹窗/子页清理由识别门控+max_hit 兜底；
-    // 2) 远征持续循环为显式挂机意图，单局/指定局数经 CQ_RunLimitReached → CQ_Done(StopTask) 退出；
-    // 3) 巡演引导 5 节点各带识别门控+max_hit 兜底；群星特快每局 max_hit:1+单访上限 60 次+原子返回；
-    // 4) 备战↔训练单次耗星辉+单波 25 步+按局 max_hit:60；5) 远征/巡演战斗均由 timeout+rate_limit:1500+共享倍速 max_hit:8 门控；
-    // 6) 星际巡演受 MaxGate/StreakJudge/二次失败结束挑战门控。
+    // prettier-multiline-arrays-set-threshold: 4
+    // （上面这行让坐标保持一行，方便核对；格式仍由 pnpm format 统一处理）
+    //
+    // 4.2 活动「群星征服战」：远征推关 / 空场送血速刷。星际巡演见 CosmicConquestStarTour.json。
+    // 分工：流程、点击、等待、重试都在 pipeline；“看一帧画面决定点哪里”在 agent/custom/reco/cosmic_conquest.py；
+    //       它读画面用的区域、模板、颜色在 CosmicConquestRead.json。
+    // 代码还按名字用到这几个节点，改名或拆分时要一起改：CQ_PrepTurn（认备战页）、CQ_PrepDrag（写入拖动终点）、
+    //       CQ_ClickBattle 和 CQ_RunSettlement（命中次数 = 第几波、第几局）、CQ_VoyagerConfirm（命中过 = 用的是远旅）。
+    //
+    // 流程：入口认界面 → 大厅 →（群星特快）→ 选星域 / 经理 / 团员 → CQ_RunLoop 局内主循环 → 总结算 → 大厅。
+    // 出错处理（新增节点请照做）：
+    //   1. 点完按钮，next 只写预期的下一个界面；等不到就 on_error 到 CQ_Recheck，回主循环重新认界面，不原地盲点。
+    //   2. CQ_RunLoop 也认不出来，就回入口 CosmicConquest。两处都有次数上限，进了战斗才清零，所以卡住时会失败退出，不会一直空转。
+    //   例外：大厅和进大厅之前的节点直接回入口；群星特快出错就退出该页；总结算只重试自己，回主循环会多算一局。
+    // 需要反复操作的界面用“中心 + 分支”：中心节点（CQ_PrepTurn、CQ_SelectMembers、CQ_Express、CCQ_GuideEnter）用 [JumpBack] 挂各个操作，
+    //   操作做完自动回到中心重新认，所以操作自己不写 next 和 on_error。新增一个操作：写好节点，在中心登记一行。
+    // 新增弹窗：挂到会弹出它的地方（大厅 CosmicConquestLobby、局内 CQ_RunLoop、结算后 CQ_LeaveSettlement）和入口。
+    // 新增局内界面：挂到 CQ_RunLoop，再加进 CQ_Resume，这样从该界面也能开始。
+    // 只写了一个节点名的 And = 借用那个节点的识别，免得 roi 写两份。借用时不看对方的 enabled，
+    // 所以空场送血速刷禁用 CQ_PrepTurn 后，CQ_ClickBattle 仍能靠它认出备战页。
+    // max_hit 按任务累计：每局会用到的节点，要加进 CQ_RunSettlement 的清零名单，否则打几局就用完了。
     "CosmicConquest": {
-        "desc": "统一任务入口：先清残留弹窗/子页，再直达大厅、中段续跑或经活动入口导航（初始化由 Python 按 task_id 自动完成）",
-        "anchor": {"CQHomeRetry": "CQ_ReturnHomeOnce"},
+        "desc": "任务入口：从主页、活动页、大厅或局内任意界面开始都行；都不是就回主页再进",
+        "max_hit": 5,
         "next": [
             "[JumpBack]CQ_CloseUnitDetail",
             "[JumpBack]CQ_CloseSubPage",
             "[JumpBack]CQ_CloseGarment",
-            "[JumpBack]CQ_RankUpClose",
+            "[JumpBack]CQ_CloseRankUp",
             "CosmicConquestLobby",
-            "CCQ_MidRunEntry",
-            "CQ_MidRunEntry",
+            "CCQ_Resume",
+            "CQ_Resume",
             "CQ_HubStart",
             "CQ_ActivityTab",
-            "CQ_HomeBanner",
             "[JumpBack]EnterTheActivityMain",
-            "[JumpBack][Anchor]CQHomeRetry"
+            "[JumpBack]CQ_WaitLoading",
+            "[JumpBack]ReturnMain"
         ]
     },
-    "CQ_ReturnHomeOnce": {
-        "desc": "入口兜底：不在任何活动或主界面时回主页一次，进入即清锚防死循环",
-        "anchor": {"CQHomeRetry": ""},
-        "next": "NavigateHome"
-    },
-    "CQ_HomeBanner": {
-        "desc": "主界面右上悬浮图标「Cosmic」直达活动封面",
-        "max_hit": 5,
-        "recognition": {"type": "OCR", "param": {"roi": [
-                    915,
-                    90,
-                    120,
-                    55
-                ], "expected": "Cosmic"}},
-        "action": {"type": "Click"},
-        "post_delay": 1000,
-        "next": [
-            "CosmicConquestLobby",
-            "CQ_HubStart",
-            "CQ_HomeBanner"
-        ]
+    "CQ_WaitLoading": {
+        "desc": "没认出界面，可能还在加载：先等几轮，再让 ReturnMain 回主页",
+        "max_hit": 3,
+        "post_delay": 3000
     },
     "CQ_ActivityTab": {
-        "desc": "活动列表底部「群星征服战」标签：直点进入活动封面页",
-        "max_hit": 5,
-        "recognition": {"type": "OCR", "param": {"roi": [
-                    500,
-                    630,
-                    200,
-                    70
-                ], "expected": "群星征服战"}},
+        "desc": "活动列表底部的「群星征服战」标签",
+        "recognition": {
+            "type": "OCR",
+            "param": {"roi": [500, 630, 200, 70], "expected": "群星征服战"}
+        },
         "action": {"type": "Click"},
-        "post_delay": 1000,
-        "timeout": 60000,
-        "next": [
-            "CosmicConquestLobby",
-            "CQ_HubStart",
-            "CQ_ActivityTab"
-        ]
+        "next": "CQ_HubStart",
+        "on_error": "CosmicConquest"
     },
     "CQ_HubStart": {
-        "desc": "4.2 活动封面页右下「开始挑战」（上游均已将 CosmicConquestLobby 排在本节点之前，与大厅互斥）",
-        "max_hit": 5,
-        "recognition": {"type": "OCR", "param": {"roi": [
-                    930,
-                    545,
-                    280,
-                    110
-                ], "expected": "开始挑战"}},
+        "desc": "活动封面页的「开始挑战」。大厅同位置也有这四个字，靠底部的活动标签区分",
+        "recognition": {
+            "type": "And",
+            "param": {
+                "all_of": [
+                    "CQ_ActivityTab",
+                    {
+                        "recognition": {
+                            "type": "OCR",
+                            "param": {"roi": [930, 545, 280, 110], "expected": "开始挑战"}
+                        }
+                    }
+                ],
+                "box_index": 1
+            }
+        },
         "action": {"type": "Click"},
-        "post_delay": 1000,
-        "timeout": 60000,
-        "next": [
-            "CosmicConquestLobby",
-            "CQ_HubStart"
-        ]
+        "next": "CosmicConquestLobby",
+        "on_error": "CosmicConquest"
     },
-    "CosmicConquestLobby": {
-        "desc": "群星征服战统一大厅（左下锚点「群星特快」）：按模式路由至远征「开始挑战」或「星际巡演」",
-        "recognition": {"type": "OCR", "param": {"roi": [
-                    35,
-                    588,
-                    170,
-                    68
-                ], "expected": "群星特快"}},
-        "next": [
-            "[JumpBack]CQ_CloseGarment",
-            "[JumpBack]CQ_RankUpClose",
-            "[JumpBack]ObtainedAwards",
-            "CQ_RunLimitReached",
-            "[JumpBack]CQ_StarTourTutEnter",
-            "[JumpBack]CQ_LobbyExpress",
-            "CCQ_StarTourClick",
-            "CQ_LobbyStart"
-        ]
-    },
-    "CQ_MidRunEntry": {
-        "desc": "远征中段起步门控（星际巡演模式禁用）：覆盖远征选区/经理/团员及全部局内界面",
-        "recognition": {"type": "Or", "param": {"any_of": [
+    "CQ_Resume": {
+        "desc": "从局内任意界面开始（星际巡演模式禁用）",
+        "recognition": {
+            "type": "Or",
+            "param": {
+                "any_of": [
                     "CQ_RunSettlement",
                     "CQ_RoundResult",
                     "CQ_Merchant",
-                    "CQ_TrainingPick",
+                    "CQ_Training",
                     "CQ_ClickBattle",
                     "CQ_InBattle",
                     "CQ_CloseInspectView",
                     "CQ_SelectZone",
                     "CQ_SelectManager",
                     "CQ_SelectMembers",
-                    "CQ_TimelineTransition"
-                ]}},
-        "next": [
-            "CQ_SelectZone",
-            "CQ_SelectManager",
-            "CQ_SelectMembers",
-            "CQ_TimelineTransition",
-            "CQ_InRunDispatch"
-        ]
-    },
-    "CQ_RunLimitReached": {
-        "desc": "远征局数上限门控：max_runs > 0 且 completed_runs >= max_runs 时命中转 CQ_Done",
-        "recognition": {
-            "type": "Custom",
-            "param": {"custom_recognition": "CQRunLimitReached", "custom_recognition_param": {"max_runs": 0}}
-        },
-        "next": "CQ_Done"
-    },
-    "CQ_Done": {
-        "desc": "远征达到设定局数上限，StopTask 正常结束（不受 JumpBack 栈回跳影响）",
-        "action": {"type": "StopTask"},
-        "focus": {"Node.Action.Starting": {"content": "$Focus.CosmicConquest.Done", "display": [
-                    "log",
-                    "toast"
-                ]}}
-    },
-    "CQ_StarTourTutEnter": {
-        "desc": "首通宇宙深处Ⅰ触发的星际巡演强制引导入口（平时零开销，仅遮罩提示「请先进入星际巡演」时命中）",
-        "max_hit": 3,
-        "recognition": {"type": "OCR", "param": {"roi": [
-                    560,
-                    400,
-                    260,
-                    65
-                ], "expected": "请先进入星际巡演"}},
-        "action": {"type": "Click", "param": {"target": [
-                    1100,
-                    420,
-                    70,
-                    45
-                ]}},
-        "post_delay": 1200,
-        "next": [
-            "CQ_StarTourTutPick1",
-            "CQ_StarTourTutStart",
-            "CQ_StarTourTutTap",
-            "CQ_StarTourTutExit"
-        ]
-    },
-    "CQ_StarTourTutPick1": {
-        "desc": "星际巡演引导：命中「请先选择第一个阵容」点阵容 1 卡片固定位 [160,260,160,120]",
-        "max_hit": 5,
-        "recognition": {"type": "OCR", "param": {"roi": [
-                    460,
-                    315,
-                    280,
-                    60
-                ], "expected": "请先选择第一个阵容"}},
-        "action": {"type": "Click", "param": {"target": [
-                    160,
-                    260,
-                    160,
-                    120
-                ]}},
-        "post_delay": 800,
-        "next": [
-            "CQ_StarTourTutStart",
-            "CQ_StarTourTutTap",
-            "CQ_StarTourTutPick1"
-        ]
-    },
-    "CQ_StarTourTutStart": {
-        "desc": "星际巡演引导：命中「点击开始」点底部开始按钮固定位 [605,630,80,48]（手势遮挡「始」字）",
-        "max_hit": 5,
-        "recognition": {"type": "OCR", "param": {"roi": [
-                    830,
-                    605,
-                    145,
-                    65
-                ], "expected": "点击开始"}},
-        "action": {"type": "Click", "param": {"target": [
-                    605,
-                    630,
-                    80,
-                    48
-                ]}},
-        "post_delay": 2500,
-        "next": [
-            "CQ_StarTourTutTap",
-            "CQ_StarTourTutExit",
-            "CQ_StarTourTutStart"
-        ]
-    },
-    "CQ_StarTourTutTap": {
-        "desc": "星际巡演引导：点空白推进说明气泡（覆盖演出阵容与巡演备战连续提示）",
-        "max_hit": 15,
-        "recognition": {
-            "type": "OCR",
-            "param": {
-                "roi": [
-                    140,
-                    100,
-                    800,
-                    310
-                ],
-                "expected": "宇宙深处|选择任意一个|无法进行团员养成|观察对手站位|检查对方阵容|获得1个胜场|扣除1点血量|加油获得胜利"
+                    "CQ_ReleasePiece"
+                ]
             }
         },
-        "action": {"type": "Click", "param": {"target": [
-                    620,
-                    340,
-                    40,
-                    40
-                ]}},
-        "post_delay": 600,
-        "next": [
-            "CQ_StarTourTutPick1",
-            "CQ_StarTourTutStart",
-            "CQ_StarTourTutTap",
-            "CQ_StarTourTutExit"
-        ]
+        "next": "CQ_RunLoop"
     },
-    "CQ_StarTourTutExit": {
-        "desc": "星际巡演引导结束：露出「战斗」按钮后点左上返回固定位 [35,35,20,20]；原子节点无 next，自动 JumpBack 回大厅",
-        "max_hit": 3,
-        "recognition": {"type": "OCR", "param": {"roi": [
-                    520,
-                    600,
-                    300,
-                    90
-                ], "expected": "战斗"}},
-        "action": {"type": "Click", "param": {"target": [
-                    35,
-                    35,
-                    20,
-                    20
-                ]}},
-        "post_delay": 1500
+    "CosmicConquestLobby": {
+        "desc": "活动大厅（左下有「群星特快」）。弹窗和首次引导盖在大厅上时这四个字仍看得见，所以要先处理它们",
+        "recognition": {
+            "type": "OCR",
+            "param": {"roi": [35, 588, 170, 68], "expected": "群星特快"}
+        },
+        "next": [
+            "[JumpBack]CQ_CloseGarment",
+            "[JumpBack]CQ_CloseRankUp",
+            "[JumpBack]ObtainedAwards",
+            "CQ_RunLimitReached",
+            "[JumpBack]CCQ_GuideEnter",
+            "[JumpBack]CQ_LobbyExpress",
+            "CCQ_StarTourClick",
+            "CQ_LobbyStart"
+        ],
+        "on_error": "CosmicConquest"
+    },
+    "CQ_RunLimitReached": {
+        "desc": "已打完选项里设定的局数（0 = 不限），结束任务。局数 = CQ_RunSettlement 的命中次数",
+        "recognition": {
+            "type": "Custom",
+            "param": {
+                "custom_recognition": "CQCountReached",
+                "custom_recognition_param": {"node": "CQ_RunSettlement", "limit": 0}
+            }
+        },
+        "action": {"type": "StopTask"},
+        "focus": {
+            "Node.Action.Starting": {
+                "content": "$Focus.CosmicConquest.Done",
+                "display": ["log", "toast"]
+            }
+        }
     },
     "CQ_LobbyExpress": {
-        "desc": "大厅进入「群星特快」自动升级主力四魔精（每局仅进 1 次，由 CQRecordRun 清零；可在选项关闭）",
+        "desc": "每局进一次「群星特快」升级四只主力魔精（可在选项关闭）",
         "max_hit": 1,
-        "recognition": {"type": "OCR", "param": {"roi": [
-                    35,
-                    588,
-                    170,
-                    68
-                ], "expected": "群星特快"}},
+        "recognition": {
+            "type": "And",
+            "param": {"all_of": ["CosmicConquestLobby"]}
+        },
         "action": {"type": "Click"},
-        "post_delay": 1200,
-        "timeout": 15000,
-        "next": "CQ_ExpressUpgrade"
+        "next": "CQ_Express",
+        "on_error": "CosmicConquest"
     },
-    "CQ_ExpressUpgrade": {
-        "desc": "群星特快页：两阶段省币自动升级（Pass1 0 锁拉满 3/3 红字上限 → Pass2 最多 2 锁洗推荐/目标词条），完后交 CQ_CloseSubPage 退出或直回大厅",
-        "recognition": {"type": "OCR", "param": {"roi": [
-                    540,
-                    8,
-                    200,
-                    58
-                ], "expected": "群星特快"}},
-        "action": {"type": "Custom", "param": {"custom_action": "CQUpgradeExpress"}},
-        "next": [
-            "CQ_CloseSubPage",
-            "CosmicConquestLobby"
-        ]
+    "CQ_Express": {
+        "desc": "群星特快页：先不加锁把三条词条都刷到上限，再锁住想要的词条继续刷",
+        "recognition": {
+            "type": "OCR",
+            "param": {"roi": [540, 8, 200, 58], "expected": "群星特快"}
+        },
+        "rate_limit": 200,
+        "next": ["[JumpBack]CQ_ExpressClick", "CQ_ExpressDone"],
+        "on_error": ["CQ_CloseSubPage", "CosmicConquest"]
+    },
+    "CQ_ExpressClick": {
+        "desc": "切换魔精、开关词条锁或点「派送一次」，点哪里由识别结果决定",
+        "recognition": {
+            "type": "Custom",
+            "param": {"custom_recognition": "CQExpressPage", "custom_recognition_param": {"step": "click"}}
+        },
+        "pre_delay": 0,
+        "action": {"type": "Click"},
+        "post_delay": 200
+    },
+    "CQ_ExpressDone": {
+        "desc": "没有要升级的了，退出群星特快",
+        "recognition": {
+            "type": "Custom",
+            "param": {"custom_recognition": "CQExpressPage", "custom_recognition_param": {"step": "done"}}
+        },
+        "next": "CQ_CloseSubPage",
+        "on_error": "CosmicConquest"
     },
     "CQ_LobbyStart": {
-        "desc": "大厅点击右下「开始挑战」（上游 CosmicConquestLobby 已锚定；星际巡演模式禁用）",
-        "recognition": {"type": "OCR", "param": {"roi": [
-                    880,
-                    540,
-                    280,
-                    105
-                ], "expected": "开始挑战"}},
+        "desc": "大厅「开始挑战」：新开一局，或直接续打上次没打完的（星际巡演模式禁用）",
+        "recognition": {
+            "type": "OCR",
+            "param": {"roi": [880, 540, 280, 105], "expected": "开始挑战"}
+        },
         "action": {"type": "Click"},
         "post_delay": 1000,
-        "next": [
-            "CQ_SelectZone",
-            "CQ_PrepTurn",
-            "CQ_ClickBattle",
-            "CQ_Merchant",
-            "CQ_TrainingPick",
-            "CQ_TimelineTransition",
-            "CQ_InBattle",
-            "CosmicConquestLobby"
-        ]
+        "next": ["CQ_SelectZone", "CQ_StageShown", "CQ_Merchant", "CQ_Training"],
+        "on_error": "CosmicConquest"
     },
     "CQ_SelectZone": {
-        "desc": "选择星域页：自动选中最高已解锁星域",
-        "recognition": {"type": "OCR", "param": {"roi": [
-                    550,
-                    5,
-                    180,
-                    62
-                ], "expected": "选择星域"}},
-        "action": {"type": "Custom", "param": {"custom_action": "CQSelectZone"}},
-        "next": "CQ_SetupConfirm"
+        "desc": "选择星域：选已解锁里最难的。锁着的星球下方写着「通关…后解锁」",
+        "recognition": {
+            "type": "OCR",
+            "param": {"roi": [550, 5, 180, 62], "expected": "选择星域"}
+        },
+        "post_wait_freezes": {"time": 300, "target": [40, 430, 1200, 125], "timeout": 3000},
+        "next": ["CQ_ZoneScrollBack", "CQ_ZoneBeforeLocked", "CQ_ZoneLast", "CQ_ZoneScrollForward"],
+        "on_error": "CQ_Recheck"
     },
-    "CQ_SetupConfirm": {
-        "desc": "开局选区/选经理共享底部「确认」→ 依序推进至选择经理或选择团员",
-        "max_hit": 10,
-        "recognition": {"type": "OCR", "param": {"roi": [
-                    588,
-                    592,
-                    100,
-                    62
-                ], "expected": "确认"}},
+    "CQ_ZoneScrollBack": {
+        "desc": "最左边的星球就锁着：往回滑",
+        "max_hit": 5,
+        "recognition": {
+            "type": "OCR",
+            "param": {"roi": [40, 490, 400, 65], "expected": "解锁"}
+        },
+        "action": {
+            "type": "Swipe",
+            "param": {"begin": [300, 360, 1, 1], "end": [1000, 360, 1, 1], "duration": 400}
+        },
+        "next": "CQ_SelectZone",
+        "on_error": "CQ_Recheck"
+    },
+    "CQ_ZoneBeforeLocked": {
+        "desc": "点最左边那颗锁着的星球的左邻（星球间距 423），就是已解锁里最难的",
+        "recognition": {
+            "type": "OCR",
+            "param": {"roi": [460, 490, 780, 65], "expected": "解锁", "order_by": "Horizontal"}
+        },
+        "action": {
+            "type": "Click",
+            "param": {"target_offset": [-423, -173, 0, 0]}
+        },
+        "next": "CQ_ZoneConfirm",
+        "on_error": "CQ_Recheck"
+    },
+    "CQ_ZoneLast": {
+        "desc": "全部解锁：点最后一颗「宇宙深处Ⅱ」（Ⅱ 常被读成 II 或 ⅡI）",
+        "recognition": {
+            "type": "OCR",
+            "param": {"roi": [40, 430, 1200, 100], "expected": "宇宙深处(Ⅱ|II|ⅠⅠ)"}
+        },
+        "action": {
+            "type": "Click",
+            "param": {"target_offset": [0, -110, 0, 0]}
+        },
+        "next": "CQ_ZoneConfirm",
+        "on_error": "CQ_Recheck"
+    },
+    "CQ_ZoneScrollForward": {
+        "desc": "眼前的都解锁了但还没到最后一颗：往后滑",
+        "max_hit": 5,
+        "recognition": {
+            "type": "OCR",
+            "param": {"roi": [40, 430, 1200, 100], "expected": "近邻星系|遥远星域|宇宙深处"}
+        },
+        "action": {
+            "type": "Swipe",
+            "param": {"begin": [1000, 360, 1, 1], "end": [200, 360, 1, 1], "duration": 400}
+        },
+        "next": "CQ_SelectZone",
+        "on_error": "CQ_Recheck"
+    },
+    "CQ_ConfirmButton": {
+        "desc": "选星域、选经理共用的「确认」按钮，只用来识别",
+        "recognition": {
+            "type": "OCR",
+            "param": {"roi": [588, 592, 100, 62], "expected": "确认"}
+        }
+    },
+    "CQ_ZoneConfirm": {
+        "desc": "没点上就只重试确认。要同时认标题：选经理页同一位置也有「确认」",
+        "max_hit": 3,
+        "recognition": {
+            "type": "And",
+            "param": {"all_of": ["CQ_SelectZone", "CQ_ConfirmButton"], "box_index": 1}
+        },
         "action": {"type": "Click"},
-        "post_delay": 800,
-        "next": [
-            "CQ_SelectManager",
-            "CQ_SelectMembers",
-            "CQ_SetupConfirm"
-        ]
+        "timeout": 8000,
+        "next": "CQ_SelectManager",
+        "on_error": ["CQ_ZoneConfirm", "CQ_Recheck"]
     },
     "CQ_SelectManager": {
-        "desc": "选择远征经理页：自动优先远旅、否则库珀花环，并写入本局预设",
-        "recognition": {"type": "OCR", "param": {"roi": [
-                    520,
-                    8,
-                    240,
-                    58
-                ], "expected": "选择远征经理"}},
-        "action": {"type": "Custom", "param": {"custom_action": "CQSelectManager"}},
-        "next": "CQ_SetupConfirm"
+        "desc": "选择远征经理：最右边的远旅解锁了就用远旅，否则用最左边的库珀花环",
+        "recognition": {
+            "type": "OCR",
+            "param": {"roi": [520, 8, 240, 58], "expected": "选择远征经理"}
+        },
+        "next": ["CQ_VoyagerLocked", "CQ_VoyagerConfirm", "CQ_VoyagerPick", "CQ_ManagerConfirm"],
+        "on_error": "CQ_Recheck"
+    },
+    "CQ_VoyagerConfirm": {
+        "desc": "左上已显示「远旅」：点确认。商人页看不出经理，评分时看本节点有没有命中过，所以从局内续打时按非远旅算",
+        "recognition": {
+            "type": "And",
+            "param": {"all_of": ["CQ_VoyagerPicked", "CQ_ConfirmButton"], "box_index": 1}
+        },
+        "action": {"type": "Click"},
+        "timeout": 8000,
+        "next": "CQ_SelectMembers",
+        "on_error": "CQ_Recheck"
+    },
+    "CQ_VoyagerPicked": {
+        "desc": "左上角显示的当前经理是远旅",
+        "recognition": {
+            "type": "OCR",
+            "param": {"roi": [95, 118, 260, 68], "expected": "远旅"}
+        }
+    },
+    "CQ_VoyagerLocked": {
+        "desc": "远旅还锁着：点第一个头像，选库珀花环",
+        "recognition": {
+            "type": "OCR",
+            "param": {"roi": [906, 533, 136, 32], "expected": "解锁"}
+        },
+        "action": {
+            "type": "Click",
+            "param": {"target": [81, 453, 50, 50]}
+        },
+        "next": "CQ_ManagerConfirm",
+        "on_error": "CQ_Recheck"
+    },
+    "CQ_VoyagerPick": {
+        "desc": "远旅已解锁但没选中：点最后一个头像",
+        "max_hit": 3,
+        "recognition": {
+            "type": "And",
+            "param": {"all_of": ["CQ_SelectManager"]}
+        },
+        "action": {
+            "type": "Click",
+            "param": {"target": [949, 453, 50, 50]}
+        },
+        "timeout": 5000,
+        "next": "CQ_VoyagerConfirm",
+        "on_error": "CQ_Recheck"
+    },
+    "CQ_ManagerConfirm": {
+        "desc": "用当前选中的经理。换远旅点了三次都没成功时，也走这里兜底",
+        "recognition": {
+            "type": "And",
+            "param": {"all_of": ["CQ_ConfirmButton"]}
+        },
+        "action": {"type": "Click"},
+        "timeout": 8000,
+        "next": "CQ_SelectMembers",
+        "on_error": "CQ_Recheck"
     },
     "CQ_SelectMembers": {
-        "desc": "选择远征团员页：按白名单选满 4/4 已解锁魔精（避开黑名单）",
-        "max_hit": 5,
-        "recognition": {"type": "OCR", "param": {"roi": [
-                    520,
-                    8,
-                    235,
-                    58
-                ], "expected": "选择远征团员"}},
-        "action": {"type": "Custom", "param": {"custom_action": "CQSelectMembers"}},
+        "desc": "选择远征团员，选满 4/4 出发。先从左到右挑主力，不够再往回找替补",
+        "recognition": {
+            "type": "OCR",
+            "param": {"roi": [520, 8, 235, 58], "expected": "选择远征团员"}
+        },
+        "pre_delay": 0,
+        "post_delay": 0,
+        "rate_limit": 200,
         "next": [
             "CQ_StartExpedition",
-            "CQ_SelectMembers"
-        ]
+            "[JumpBack]CQ_PickMainMember",
+            "[JumpBack]CQ_MembersScrollRight",
+            "[JumpBack]CQ_PickBackupMember",
+            "[JumpBack]CQ_MembersScrollLeft"
+        ],
+        "on_error": "CQ_Recheck"
+    },
+    "CQ_PickMainMember": {
+        "desc": "主力：names 靠前的优先，要和 CQ_MembersScrollRight 的保持一致。已选中的卡有金色外框，不会重复点",
+        "max_hit": 12,
+        "recognition": {
+            "type": "Custom",
+            "param": {
+                "custom_recognition": "CQMembersPage",
+                "custom_recognition_param": {
+                    "step": "pick",
+                    "names": ["门卫魔精", "急救魔精", "特效魔精", "惊魂魔精"]
+                }
+            }
+        },
+        "action": {"type": "Click"}
+    },
+    "CQ_MembersScrollRight": {
+        "desc": "眼前没有可选的主力了：往右翻",
+        "max_hit": 4,
+        "recognition": {
+            "type": "Custom",
+            "param": {
+                "custom_recognition": "CQMembersPage",
+                "custom_recognition_param": {
+                    "step": "scroll",
+                    "names": ["门卫魔精", "急救魔精", "特效魔精", "惊魂魔精"]
+                }
+            }
+        },
+        "action": {
+            "type": "Swipe",
+            "param": {"begin": [900, 280, 1, 1], "end": [360, 280, 1, 1], "duration": 750}
+        }
+    },
+    "CQ_PickBackupMember": {
+        "desc": "惊魂魔精没解锁时的替补。其余三只主力和飞镖一开始就有，所以总能选满 4 只；没解锁的卡名字是 ???，不会被选中",
+        "max_hit": 6,
+        "recognition": {
+            "type": "Custom",
+            "param": {
+                "custom_recognition": "CQMembersPage",
+                "custom_recognition_param": {"step": "pick", "names": ["飞镖魔精"]}
+            }
+        },
+        "action": {"type": "Click"}
+    },
+    "CQ_MembersScrollLeft": {
+        "desc": "眼前没有可选的替补：往左翻",
+        "max_hit": 4,
+        "recognition": {
+            "type": "Custom",
+            "param": {
+                "custom_recognition": "CQMembersPage",
+                "custom_recognition_param": {"step": "scroll", "names": ["飞镖魔精"]}
+            }
+        },
+        "action": {
+            "type": "Swipe",
+            "param": {"begin": [360, 280, 1, 1], "end": [900, 280, 1, 1], "duration": 750}
+        }
     },
     "CQ_StartExpedition": {
-        "desc": "选择远征团员页确认 4/4 后点「开始远征」固定位 [580,605,120,40] 进入远征",
-        "max_hit": 5,
-        "recognition": {"type": "OCR", "param": {"roi": [
-                    595,
-                    542,
-                    85,
-                    52
-                ], "expected": "4/4"}},
-        "action": {"type": "Click", "param": {"target": [
-                    580,
-                    605,
-                    120,
-                    40
-                ]}},
-        "post_delay": 1200,
-        "next": [
-            "CQ_TimelineTransition",
-            "CQ_Merchant",
-            "CQ_PrepTurn",
-            "CQ_ClickBattle",
-            "CQ_StartExpedition"
-        ]
+        "desc": "已选 4/4：点「开始远征」",
+        "recognition": {
+            "type": "And",
+            "param": {
+                "all_of": [
+                    {
+                        "recognition": {
+                            "type": "OCR",
+                            "param": {"roi": [595, 542, 85, 52], "expected": "4/4"}
+                        }
+                    },
+                    {
+                        "recognition": {
+                            "type": "OCR",
+                            "param": {"roi": [560, 595, 160, 60], "expected": "开始远征"}
+                        }
+                    }
+                ],
+                "box_index": 1
+            }
+        },
+        "action": {"type": "Click"},
+        "timeout": 10000,
+        "next": ["CQ_StageShown", "CQ_Merchant"],
+        "on_error": "CQ_Recheck"
     },
-    "CQ_TimelineTransition": {
-        "desc": "关卡过渡轴（CosmicStage N/12）：等待自动推进后交局内分发器",
-        "recognition": {"type": "OCR", "param": {"roi": [
-                    540,
-                    38,
-                    210,
-                    75
-                ], "expected": "Cosmic"}},
-        "post_delay": 1000,
-        "next": "CQ_InRunDispatch"
+    "CQ_StageShown": {
+        "desc": "顶部出现「CosmicStage」（常读成 Cosmie、Cosmio）：过渡画面、备战页、战斗中都有，只能说明已离开上一个界面",
+        "recognition": {
+            "type": "OCR",
+            "param": {"roi": [540, 38, 210, 75], "expected": "Cosm"}
+        },
+        "pre_delay": 0,
+        "post_delay": 0,
+        "next": "CQ_RunLoop"
     },
-    "CQ_InRunDispatch": {
-        "desc": "远征局内 12 关主分发器：按遮蔽优先级处理弹窗/结算/商人/训练/备战/开战/战斗等待",
+    "CQ_Recheck": {
+        "desc": "没等到预期的界面：回主循环重新认",
+        "max_hit": 10,
+        "pre_delay": 0,
+        "post_delay": 0,
+        "next": "CQ_RunLoop"
+    },
+    "CQ_RunLoop": {
+        "desc": "局内主循环：看到哪个界面就交给哪个节点，处理完都回到这里",
+        "pre_delay": 0,
+        "post_delay": 0,
         "timeout": 30000,
+        "rate_limit": 500,
         "next": [
             "[JumpBack]CQ_CloseUnitDetail",
             "[JumpBack]CQ_CloseSubPage",
@@ -399,470 +466,351 @@
             "CQ_RunSettlement",
             "CQ_RoundResult",
             "CQ_Merchant",
-            "CQ_TrainingPick",
+            "CQ_Training",
             "CQ_PrepTurn",
             "CQ_ClickBattle",
             "CQ_InBattle",
+            "[JumpBack]CQ_ReleasePiece",
+            "CQ_SelectZone",
+            "CQ_SelectManager",
+            "CQ_SelectMembers",
             "[JumpBack]CQ_CloseInspectView",
             "CosmicConquestLobby"
-        ]
-    },
-    "CQ_CloseUnitDetail": {
-        "desc": "关闭误触棋子弹出的「加成详情」面板（点左侧空白安全区，不用 ClickKey）；原子节点无 next",
-        "max_hit": 10,
-        "recognition": {"type": "OCR", "param": {"roi": [
-                    805,
-                    180,
-                    130,
-                    58
-                ], "expected": "加成详情"}},
-        "action": {"type": "Click", "param": {"target": [
-                    90,
-                    490,
-                    20,
-                    20
-                ]}},
-        "post_delay": 500
-    },
-    "CQ_CloseSubPage": {
-        "desc": "退出全屏子页（顶中「效果总览/远征历程/群星特快」，点左上返回固定位 [35,35,20,20]）；原子节点无 next",
-        "max_hit": 5,
-        "recognition": {"type": "OCR", "param": {"roi": [
-                    548,
-                    6,
-                    184,
-                    134
-                ], "expected": "效果总览|远征历程|群星特快"}},
-        "action": {"type": "Click", "param": {"target": [
-                    35,
-                    35,
-                    20,
-                    20
-                ]}},
-        "post_delay": 600
-    },
-    "CQ_NotInPrepTrain": {
-        "desc": "反相辅助节点：确认底栏不存在「突击训练」（与备战页互斥）",
-        "recognition": {"type": "OCR", "param": {"roi": [
-                    238,
-                    642,
-                    125,
-                    52
-                ], "expected": "突击训练"}},
-        "inverse": true
-    },
-    "CQ_CloseInspectView": {
-        "desc": "退出误点「查看」进入的敌我双盘总览（纯 OCR 反相互斥 + 顶中波次，点左上返回 [35,35,20,20]）；原子节点无 next",
-        "max_hit": 5,
-        "recognition": {"type": "And", "param": {"all_of": [
-                    "CQ_NotInPrepTrain",
-                    {"recognition": {"type": "OCR", "param": {"roi": [
-                                    600,
-                                    8,
-                                    138,
-                                    50
-                                ], "expected": "\\d+/\\d+"}}}
-                ]}},
-        "action": {"type": "Click", "param": {"target": [
-                    35,
-                    35,
-                    20,
-                    20
-                ]}},
-        "post_delay": 500
+        ],
+        "on_error": "CosmicConquest"
     },
     "CQ_Merchant": {
-        "desc": "偶遇商人三选一遗物（1/4/7/10 关）：按关键词、经理与血量条件评分直选",
-        "max_hit": 12,
-        "recognition": {"type": "OCR", "param": {"roi": [
-                    580,
-                    12,
-                    150,
-                    48
-                ], "expected": "偶遇商人"}},
-        "action": {"type": "Custom", "param": {"custom_action": "CQPickPerk"}},
-        "post_delay": 800,
-        "next": "CQ_InRunDispatch"
+        "desc": "偶遇商人：三选一",
+        "recognition": {
+            "type": "OCR",
+            "param": {"roi": [580, 12, 150, 48], "expected": "偶遇商人"}
+        },
+        "pre_delay": 0,
+        "post_delay": 0,
+        "rate_limit": 200,
+        "next": "CQ_MerchantPick",
+        "on_error": "CQ_Recheck"
+    },
+    "CQ_MerchantPick": {
+        "desc": "点得分最高的那张，分数见 cosmic_conquest.py 的 MERCHANT_SCORES",
+        "max_hit": 20,
+        "recognition": {
+            "type": "Custom",
+            "param": {"custom_recognition": "CQMerchantPage"}
+        },
+        "action": {"type": "Click"},
+        "rate_limit": 200,
+        "next": ["CQ_StageShown", "CQ_MerchantPick"],
+        "on_error": "CQ_Recheck"
+    },
+    "CQ_Training": {
+        "desc": "选择训练：三选一；三张都差且还有刷新次数，就先刷新最差的一张",
+        "recognition": {
+            "type": "OCR",
+            "param": {"roi": [548, 8, 185, 58], "expected": "选择训练"}
+        },
+        "pre_delay": 0,
+        "post_delay": 0,
+        "rate_limit": 200,
+        "next": "CQ_TrainingPick",
+        "on_error": "CQ_Recheck"
     },
     "CQ_TrainingPick": {
-        "desc": "选择训练三选一强化卡：HSV 品质 + 词条 + 60% CDR 上限评分并点击安全头像区",
-        "max_hit": 60,
-        "recognition": {"type": "OCR", "param": {"roi": [
-                    548,
-                    8,
-                    185,
-                    58
-                ], "expected": "选择训练"}},
-        "action": {"type": "Custom", "param": {"custom_action": "CQPickTraining"}},
-        "post_delay": 600,
-        "next": "CQ_InRunDispatch"
+        "desc": "点卡片上方的头像区；卡片下半部的蓝字是词条说明，点了只会弹提示",
+        "max_hit": 120,
+        "recognition": {
+            "type": "Custom",
+            "param": {"custom_recognition": "CQTrainingPage"}
+        },
+        "pre_delay": 0,
+        "action": {"type": "Click"},
+        "post_delay": 200,
+        "rate_limit": 200,
+        "next": ["CQ_StageShown", "CQ_TrainingPick"],
+        "on_error": "CQ_Recheck"
     },
     "CQ_PrepTurn": {
-        "desc": "备战页单回合策略执行（单 OCR「突击训练」；「空场送血速刷」禁用本节点直通 CQ_ClickBattle）",
-        "recognition": {"type": "OCR", "param": {"roi": [
-                    238,
-                    642,
-                    125,
-                    52
-                ], "expected": "突击训练"}},
-        "action": {
-            "type": "Custom",
-            "param": {"custom_action": "CQPrepTurn", "custom_action_param": {"max_prep_actions": 25}}
+        "desc": "备战页（底部有「突击训练」）：每次只做一步，做完回到这里重新看画面。先做哪一步由 cosmic_conquest.py 的 plan_prep 决定，和 next 里的顺序无关。商人效果会让招募、升车也涨训练经验，所以随时可能弹出选择训练。空场送血速刷禁用本节点，直接开战",
+        "recognition": {
+            "type": "OCR",
+            "param": {"roi": [238, 642, 125, 52], "expected": "突击训练"}
         },
+        "pre_delay": 0,
+        "post_delay": 0,
+        "rate_limit": 200,
         "next": [
-            "CQ_TrainingPick",
             "[JumpBack]CQ_CloseUnitDetail",
-            "CQ_ClickBattle",
-            "CQ_InBattle",
-            "CQ_RoundResult",
-            "CQ_RunSettlement"
-        ]
+            "[JumpBack]CQ_PrepDrag",
+            "[JumpBack]CQ_PrepRecruit",
+            "[JumpBack]CQ_PrepTrain",
+            "[JumpBack]CQ_PrepCaravan",
+            "CQ_PrepDone",
+            "CQ_Training",
+            "[JumpBack]CQ_ReleasePiece"
+        ],
+        // 20 秒都读不准画面就直接开战，保证这一局能往下走
+        "on_error": ["CQ_ClickBattle", "CQ_Recheck"]
+    },
+    "CQ_PrepDrag": {
+        "desc": "上阵或合成：起点是识别结果，终点由识别时写入 end",
+        "recognition": {
+            "type": "Custom",
+            "param": {"custom_recognition": "CQPrepPage", "custom_recognition_param": {"step": "drag"}}
+        },
+        "pre_delay": 0,
+        "action": {
+            "type": "Swipe",
+            "param": {"end": [639, 351, 1, 1], "duration": 400}
+        },
+        "post_delay": 200
+    },
+    "CQ_ReleasePiece": {
+        "desc": "已经松手，左下、右下却还亮着「解雇」：游戏没收到松手，以为还拿着棋子。在空地上点一下就会放回原处",
+        "recognition": {
+            "type": "OCR",
+            "param": {"roi": [35, 660, 100, 50], "expected": "解雇"}
+        },
+        "action": {
+            "type": "Click",
+            "param": {"target": [1005, 175, 10, 10]}
+        }
+    },
+    "CQ_PrepRecruit": {
+        "desc": "点右下的「招募」",
+        "recognition": {
+            "type": "Custom",
+            "param": {"custom_recognition": "CQPrepPage", "custom_recognition_param": {"step": "recruit"}}
+        },
+        "pre_delay": 0,
+        "action": {
+            "type": "Click",
+            "param": {"target": [1060, 645, 90, 55]}
+        },
+        "post_delay": 200
+    },
+    "CQ_PrepTrain": {
+        "desc": "点「突击训练」，之后可能弹出选择训练",
+        "recognition": {
+            "type": "Custom",
+            "param": {"custom_recognition": "CQPrepPage", "custom_recognition_param": {"step": "train"}}
+        },
+        "pre_delay": 0,
+        "action": {
+            "type": "Click",
+            "param": {"target": [260, 654, 80, 34]}
+        },
+        "post_delay": 200
+    },
+    "CQ_PrepCaravan": {
+        "desc": "点「升级大篷车」",
+        "recognition": {
+            "type": "Custom",
+            "param": {"custom_recognition": "CQPrepPage", "custom_recognition_param": {"step": "caravan"}}
+        },
+        "pre_delay": 0,
+        "action": {
+            "type": "Click",
+            "param": {"target": [395, 654, 95, 34]}
+        },
+        "post_delay": 200
+    },
+    "CQ_PrepDone": {
+        "desc": "这一波没有要做的了，去开战",
+        "recognition": {
+            "type": "Custom",
+            "param": {"custom_recognition": "CQPrepPage", "custom_recognition_param": {"step": "battle"}}
+        },
+        "pre_delay": 0,
+        "post_delay": 0,
+        "next": "CQ_ClickBattle",
+        "on_error": "CQ_Recheck"
     },
     "CQ_ClickBattle": {
-        "desc": "备战页单 OCR「突击训练」确认后点右侧 Battle 圆钮固定位 [1075,285,85,85] 开战",
-        "max_hit": 25,
-        "recognition": {"type": "OCR", "param": {"roi": [
-                    238,
-                    642,
-                    125,
-                    52
-                ], "expected": "突击训练"}},
-        "action": {"type": "Click", "param": {"target": [
-                    1075,
-                    285,
-                    85,
-                    85
-                ]}},
-        "post_delay": 800,
-        "next": [
-            "CQ_InBattle",
-            "CQ_RoundResult",
-            "CQ_RunSettlement",
-            "CQ_ClickBattle"
-        ]
+        "desc": "点右侧 Battle 圆钮（艺术字 OCR 读不稳，用「突击训练」确认在备战页后点固定位置）",
+        "max_hit": 30,
+        "recognition": {
+            "type": "And",
+            "param": {"all_of": ["CQ_PrepTurn"]}
+        },
+        "action": {
+            "type": "Click",
+            "param": {"target": [1075, 285, 85, 85]}
+        },
+        "timeout": 8000,
+        "next": ["CQ_InBattle", "CQ_RoundResult", "CQ_RunSettlement"],
+        "on_error": "CQ_Recheck"
     },
     "CQ_InBattle": {
-        "desc": "远征战斗中（单 OCR 顶部倒计时）：纯 Pipeline 轮询等结算（rate_limit 1.5s，timeout 180s），1× 自动切 2×",
-        "recognition": {"type": "OCR", "param": {"roi": [
-                    580,
-                    0,
-                    135,
-                    72
-                ], "expected": "\\d+s"}},
+        "desc": "战斗中（顶部倒计时），等结算。能打起来说明流程正常，把出错重试的次数清零",
+        "recognition": {
+            "type": "OCR",
+            "param": {"roi": [580, 0, 135, 72], "expected": "\\d+s"}
+        },
+        "action": {
+            "type": "Custom",
+            "param": {
+                "custom_action": "ResetCount",
+                "custom_action_param": {
+                    "nodes": ["CosmicConquest", "CQ_WaitLoading", "ReturnMain", "CQ_Recheck"]
+                }
+            }
+        },
         "timeout": 180000,
-        "rate_limit": 1500,
-        "next": [
-            "CQ_RoundResult",
-            "CQ_RunSettlement",
-            "[JumpBack]CQ_BattleSpeed2x",
-            "CQ_Merchant",
-            "CQ_PrepTurn",
-            "CQ_ClickBattle"
-        ]
+        "next": ["CQ_RoundResult", "CQ_RunSettlement", "[JumpBack]CQ_BattleSpeed2x"],
+        "on_error": "CQ_Recheck"
     },
     "CQ_BattleSpeed2x": {
-        "desc": "远征与星际巡演共享：战斗右上倍速为 1× 时点击切 2×；原子节点无 next",
-        "max_hit": 8,
-        "recognition": {"type": "OCR", "param": {"roi": [
-                    1160,
-                    10,
-                    120,
-                    80
-                ], "expected": "1[x×X]"}},
+        "desc": "右上角是 1× 就点成 2×，星际巡演共用。只有读到 1× 才会点，不需要 max_hit；多等一秒，免得画面没更新又点回 1×",
+        "recognition": {
+            "type": "OCR",
+            "param": {"roi": [1170, 25, 58, 46], "expected": "^1[x×X]"}
+        },
         "action": {"type": "Click"},
-        "post_delay": 400
-    },
-    "CQ_RoundResult": {
-        "desc": "远征单波结算页「点击空白关闭」→ 进入下一关或整局总结算",
-        "recognition": {"type": "OCR", "param": {"roi": [
-                    565,
-                    662,
-                    150,
-                    48
-                ], "expected": "点击空白关闭"}},
-        "action": {"type": "Click"},
-        "post_delay": 600,
-        "next": "CQ_InRunDispatch"
-    },
-    "CQ_RunSettlement": {
-        "desc": "远征整局总结算页（锚点「查看阵容」）：记账并复位按局状态与命中计数",
-        "recognition": {"type": "OCR", "param": {"roi": [
-                    868,
-                    480,
-                    165,
-                    68
-                ], "expected": "查看阵容"}},
-        "action": {"type": "Custom", "param": {"custom_action": "CQRecordRun"}},
-        "next": "CQ_RunSettlementClose"
-    },
-    "CQ_RunSettlementClose": {
-        "desc": "远征整局总结算页点左下安全空白 [90,670,20,20] 退回大厅",
-        "max_hit": 5,
-        "recognition": {"type": "OCR", "param": {"roi": [
-                    868,
-                    480,
-                    165,
-                    68
-                ], "expected": "查看阵容"}},
-        "action": {"type": "Click", "param": {"target": [
-                    90,
-                    670,
-                    20,
-                    20
-                ]}},
-        "post_delay": 1000,
-        "next": [
-            "CosmicConquestLobby",
-            "[JumpBack]CQ_CloseGarment",
-            "[JumpBack]CQ_RankUpClose",
-            "[JumpBack]ObtainedAwards",
-            "CQ_RunSettlementClose"
-        ]
-    },
-    "CQ_CloseGarment": {
-        "desc": "里程碑首登 Lv.5 免费活动衣着全屏展示页（左上固定 OCR「GARMENT」）：点底部推进/关闭；原子节点无 next",
-        "max_hit": 5,
-        "recognition": {"type": "OCR", "param": {"roi": [
-                    8,
-                    12,
-                    115,
-                    40
-                ], "expected": "GARMENT"}},
-        "action": {"type": "Click", "param": {"target": [
-                    620,
-                    650,
-                    40,
-                    20
-                ]}},
-        "post_delay": 800
-    },
-    "CQ_RankUpClose": {
-        "desc": "远征历程评级提升弹窗（单 OCR「评级提升」→ 点底部空白 [600,660,80,40]）；原子节点无 next",
-        "max_hit": 5,
-        "recognition": {"type": "OCR", "param": {"roi": [
-                    520,
-                    95,
-                    240,
-                    90
-                ], "expected": "评级提升"}},
-        "action": {"type": "Click", "param": {"target": [
-                    600,
-                    660,
-                    80,
-                    40
-                ]}},
         "post_delay": 1000
     },
-    "CCQ_MidRunEntry": {
-        "desc": "星际巡演中段起步门控（默认禁用，星际巡演模式启用）：覆盖战斗页/演出阵容/胜场结算/失败结算",
-        "enabled": false,
-        "recognition": {"type": "Or", "param": {"any_of": [
-                    "CCQ_FightClick",
-                    "CCQ_LineupPick",
-                    "CCQ_StreakRead",
-                    "CCQ_FailRead"
-                ]}},
-        "next": [
-            "CCQ_FightClick",
-            "CCQ_LineupPick",
-            "CCQ_StreakRead",
-            "CCQ_FailRead"
-        ]
-    },
-    "CCQ_StarTourClick": {
-        "desc": "大厅右侧「星际巡演」（默认禁用，星际巡演模式启用）：点文字右半区固定位避开左上 ✖",
-        "enabled": false,
-        "recognition": {"type": "OCR", "param": {"roi": [
-                    1020,
-                    415,
-                    240,
-                    75
-                ], "expected": "星际巡演"}},
-        "action": {"type": "Click", "param": {"target": [
-                    1100,
-                    430,
-                    70,
-                    40
-                ]}},
-        "post_delay": 1000,
-        "timeout": 300000,
-        "next": [
-            "CCQ_FightClick",
-            "CCQ_LineupPick"
-        ]
-    },
-    "CCQ_FightClick": {
-        "desc": "星际巡演底部「战斗！」：CCQCountBattle 计数并点击进入战斗，战斗中共享 CQ_BattleSpeed2x 切 2×",
-        "recognition": {"type": "OCR", "param": {"roi": [
-                    520,
-                    600,
-                    300,
-                    90
-                ], "expected": "战斗"}},
-        "action": {"type": "Custom", "param": {"custom_action": "CCQCountBattle", "custom_action_param": {}}},
-        "post_delay": 1000,
-        "timeout": 300000,
-        "rate_limit": 1500,
-        "next": [
-            "CCQ_WaitResult",
-            "[JumpBack]CQ_BattleSpeed2x"
-        ]
-    },
-    "CCQ_WaitResult": {
-        "desc": "星际巡演第一结算页「点击空白关闭」→ 进入第二结算页",
-        "recognition": {"type": "OCR", "param": {"roi": [
-                    540,
-                    650,
-                    280,
-                    70
-                ], "expected": "点击空白关闭"}},
-        "action": {"type": "Click"},
-        "timeout": 300000,
-        "next": [
-            "CCQ_StreakRead",
-            "CCQ_FailRead"
-        ]
-    },
-    "CCQ_StreakRead": {
-        "desc": "星际巡演第二结算页（胜）「当前胜场记录为 N」：经目标连胜与最高场数闸门决定离开或继续",
-        "recognition": {"type": "OCR", "param": {"roi": [
-                    700,
-                    400,
-                    260,
-                    70
-                ], "expected": "当前胜场记录为"}},
-        "next": [
-            "CCQ_StreakJudge",
-            "CCQ_MaxGateWin",
-            "CCQ_ContinueClick"
-        ]
-    },
-    "CCQ_StreakJudge": {
-        "desc": "自定义识别 CCQStreakJudge：解析连胜值并与目标连胜比较（target_streak > 0 生效），读不到时命中走安全离开",
+    "CQ_RoundResult": {
+        "desc": "单波结算：点击空白关闭",
         "recognition": {
-            "type": "Custom",
-            "param": {"custom_recognition": "CCQStreakJudge", "custom_recognition_param": {"target_streak": 0}}
+            "type": "OCR",
+            "param": {"roi": [565, 662, 150, 48], "expected": "点击空白关闭"}
         },
-        "next": "CCQ_LeaveClick"
-    },
-    "CCQ_ContinueClick": {
-        "desc": "星际巡演第二结算页「继续战斗」→ 回到战斗页",
-        "recognition": {"type": "OCR", "param": {"roi": [
-                    640,
-                    510,
-                    400,
-                    110
-                ], "expected": "继续战斗"}},
         "action": {"type": "Click"},
-        "timeout": 300000,
-        "next": [
-            "CCQ_FightClick",
-            "CCQ_LineupPick"
-        ]
+        "timeout": 8000,
+        "next": ["CQ_RunSettlement", "CQ_Merchant", "CQ_StageShown"],
+        "on_error": "CQ_Recheck"
     },
-    "CCQ_LeaveClick": {
-        "desc": "星际巡演第二结算页「暂时离开」→ 返回大厅并结束任务",
-        "recognition": {"type": "OCR", "param": {"roi": [
-                    300,
-                    510,
-                    400,
-                    110
-                ], "expected": "暂时离开"}},
+    "CQ_RunSettlement": {
+        "desc": "整局总结算（有「查看阵容」）：命中一次算打完一局，并把本局用过的 max_hit 清零",
+        "recognition": {
+            "type": "OCR",
+            "param": {"roi": [868, 480, 165, 68], "expected": "查看阵容"}
+        },
+        "action": {
+            "type": "Custom",
+            "param": {
+                "custom_action": "ResetCount",
+                "custom_action_param": {
+                    "nodes": [
+                        "CQ_CloseUnitDetail",
+                        "CQ_CloseSubPage",
+                        "CQ_CloseGarment",
+                        "CQ_CloseRankUp",
+                        "CQ_CloseInspectView",
+                        "CQ_LobbyExpress",
+                        "CQ_ZoneScrollBack",
+                        "CQ_ZoneScrollForward",
+                        "CQ_ZoneConfirm",
+                        "CQ_VoyagerPick",
+                        "CQ_PickMainMember",
+                        "CQ_MembersScrollRight",
+                        "CQ_PickBackupMember",
+                        "CQ_MembersScrollLeft",
+                        "CQ_MerchantPick",
+                        "CQ_TrainingPick",
+                        "CQ_ClickBattle",
+                        "CQ_LeaveSettlement"
+                    ]
+                }
+            }
+        },
+        "next": "CQ_LeaveSettlement",
+        "on_error": "CosmicConquest"
+    },
+    "CQ_LeaveSettlement": {
+        "desc": "点左下空白回大厅。重试只回到自己，不能回 CQ_RunSettlement，否则会多算一局",
+        "max_hit": 5,
+        "recognition": {
+            "type": "And",
+            "param": {"all_of": ["CQ_RunSettlement"]}
+        },
+        "action": {
+            "type": "Click",
+            "param": {"target": [90, 670, 20, 20]}
+        },
+        "next": [
+            "[JumpBack]CQ_CloseGarment",
+            "[JumpBack]CQ_CloseRankUp",
+            "[JumpBack]ObtainedAwards",
+            "CosmicConquestLobby"
+        ],
+        "on_error": ["CQ_LeaveSettlement", "CosmicConquest"]
+    },
+    "CQ_CloseUnitDetail": {
+        "desc": "误点棋子弹出的「加成详情」：点左侧空白关闭",
+        "max_hit": 10,
+        "recognition": {
+            "type": "OCR",
+            "param": {"roi": [805, 180, 130, 58], "expected": "加成详情"}
+        },
+        "action": {
+            "type": "Click",
+            "param": {"target": [90, 490, 20, 20]}
+        }
+    },
+    "CQ_CloseSubPage": {
+        "desc": "效果总览、远征历程、群星特快等子页：点左上返回。备战页右上也有「效果总览」按钮，靠 roi 区分",
+        "max_hit": 5,
+        "recognition": {
+            "type": "And",
+            "param": {
+                "all_of": [
+                    {
+                        "recognition": {
+                            "type": "OCR",
+                            "param": {"roi": [548, 6, 184, 134], "expected": "效果总览|远征历程|群星特快"}
+                        }
+                    },
+                    "BackButton"
+                ],
+                "box_index": 1
+            }
+        },
+        "action": {"type": "Click"},
+        "post_delay": 1000
+    },
+    "CQ_CloseInspectView": {
+        "desc": "敌我双盘总览（备战页点「查看」进入）：右上有对手的血量，其他界面没有；点左上返回",
+        "max_hit": 5,
+        "recognition": {
+            "type": "And",
+            "param": {
+                "all_of": [
+                    {
+                        "recognition": {
+                            "type": "OCR",
+                            "param": {"roi": [1105, 58, 46, 42], "expected": "^\\d+$", "threshold": 0.9}
+                        }
+                    },
+                    "BackButton"
+                ],
+                "box_index": 1
+            }
+        },
         "action": {"type": "Click"}
     },
-    "CCQ_LineupPick": {
-        "desc": "演出阵容页：点选所选阵容（由「选择阵容」选项覆盖 expected）",
-        "recognition": {"type": "OCR", "param": {"roi": [
-                    30,
-                    60,
-                    1200,
-                    160
-                ], "expected": ["阵容1"]}},
-        "action": {"type": "Click"},
-        "timeout": 300000,
-        "next": "CCQ_LineupStart"
-    },
-    "CCQ_LineupStart": {
-        "desc": "演出阵容页底部「开始」→ 进入战斗页",
-        "recognition": {"type": "OCR", "param": {"roi": [
-                    440,
-                    590,
-                    420,
-                    130
-                ], "expected": "开始"}},
-        "action": {"type": "Click"},
-        "timeout": 300000,
-        "next": "CCQ_FightClick"
-    },
-    "CCQ_FailRead": {
-        "desc": "星际巡演第二结算页（负）「胜场失败」：先查最高场数，再按结束挑战/继续战斗/暂时离开处理",
-        "recognition": {"type": "OCR", "param": {"roi": [
-                    500,
-                    380,
-                    780,
-                    180
-                ], "expected": "胜场失败"}},
-        "next": [
-            "CCQ_MaxGateFail",
-            "CCQ_FailEnd",
-            "CCQ_FailContinueClick",
-            "CCQ_LeaveClick"
-        ]
-    },
-    "CCQ_FailEnd": {
-        "desc": "第二次失败结算页「结束挑战」→ 返回大厅并结束任务",
-        "recognition": {"type": "OCR", "param": {"roi": [
-                    460,
-                    520,
-                    520,
-                    190
-                ], "expected": "结束挑战"}},
-        "action": {"type": "Click"},
-        "focus": {"Node.Action.Starting": {"content": "$Focus.CosmicConquest.SecondFail", "display": [
-                    "log",
-                    "toast"
-                ]}}
-    },
-    "CCQ_FailContinueClick": {
-        "desc": "第一次失败结算页「继续战斗」（默认禁用，选项开启时生效）→ 回到战斗页",
-        "enabled": false,
-        "recognition": {"type": "OCR", "param": {"roi": [
-                    640,
-                    510,
-                    400,
-                    110
-                ], "expected": "继续战斗"}},
-        "action": {"type": "Click"},
-        "timeout": 300000,
-        "next": [
-            "CCQ_FightClick",
-            "CCQ_LineupPick"
-        ],
-        "focus": {"Node.Action.Starting": {"content": "$Focus.CosmicConquest.FirstFailContinue", "display": [
-                    "log",
-                    "toast"
-                ]}}
-    },
-    "CCQ_MaxGateWin": {
-        "desc": "自定义识别 CCQMaxGate（胜场路径）：达最高连战场数时命中走暂时离开",
+    "CQ_CloseGarment": {
+        "desc": "首次到 5 级赠送衣着的展示页（左上 GARMENT）：点底部关闭",
+        "max_hit": 5,
         "recognition": {
-            "type": "Custom",
-            "param": {
-                "custom_recognition": "CCQMaxGate",
-                "custom_recognition_param": {"max_battles": 1, "log_style": "win"}
-            }
+            "type": "OCR",
+            "param": {"roi": [8, 12, 115, 40], "expected": "GARMENT"}
         },
-        "next": "CCQ_LeaveClick"
+        "action": {
+            "type": "Click",
+            "param": {"target": [620, 650, 40, 20]}
+        }
     },
-    "CCQ_MaxGateFail": {
-        "desc": "自定义识别 CCQMaxGate（败场路径）：达最高连战场数时命中走暂时离开",
+    "CQ_CloseRankUp": {
+        "desc": "远征历程「评级提升」弹窗：点底部空白关闭",
+        "max_hit": 5,
         "recognition": {
-            "type": "Custom",
-            "param": {
-                "custom_recognition": "CCQMaxGate",
-                "custom_recognition_param": {"max_battles": 1, "log_style": "fail"}
-            }
+            "type": "OCR",
+            "param": {"roi": [520, 95, 240, 90], "expected": "评级提升"}
         },
-        "next": "CCQ_LeaveClick"
+        "action": {
+            "type": "Click",
+            "param": {"target": [600, 660, 80, 40]}
+        },
+        "post_delay": 1000
     }
 }

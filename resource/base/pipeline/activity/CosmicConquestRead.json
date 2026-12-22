@@ -1,0 +1,280 @@
+{
+    // prettier-multiline-arrays-set-threshold: 4
+    // 群星征服战「看画面」用的节点：只有识别，没有动作和 next，由 agent/custom/reco/cosmic_conquest.py 按名字调用。
+    // 文字、模板、颜色读不准时改这里即可，不用动代码；棋盘格子的坐标和“有没有棋子、几级”的判断在代码的“棋盘几何”一节。
+    // 三张卡、三行词条这类重复的内容，这里只写第一张（行）的 roi，其余的由代码用 roi_offset 平移过去。
+    // only_rec 只用在数字位置固定、框得很贴的地方；血量和大篷车费用用 only_rec 会读错（10 → 空、7 → 78）。
+
+    // ---- 备战页：顶部与底栏数字 ----
+    "CQ_ReadWave": {
+        "desc": "第几波，如 12/15",
+        "recognition": {
+            "type": "OCR",
+            "param": {"roi": [395, 25, 110, 42], "only_rec": true}
+        }
+    },
+    "CQ_ReadPopulation": {
+        "desc": "场上人口，如 9/12。斜杠会读成 l、|，也会读成 1（7/7 → 717、9/12 → 9112），用 replace 还原",
+        "recognition": {
+            "type": "OCR",
+            "param": {
+                "roi": [608, 10, 122, 44],
+                "replace": [
+                    ["[Il|／\\\\]", "/"],
+                    ["^(\\d)1(\\d)$", "$1/$2"],
+                    ["^(\\d{1,2})1(1\\d)$", "$1/$2"]
+                ],
+                "only_rec": true
+            }
+        }
+    },
+    "CQ_ReadStars": {
+        "desc": "小小星辉。单个 0 偶尔读成 C、O、D、Q",
+        "recognition": {
+            "type": "OCR",
+            "param": {
+                "roi": [805, 28, 100, 40],
+                "replace": ["[CcOoDQ]", "0"],
+                "only_rec": true
+            }
+        }
+    },
+    "CQ_ReadHp": {
+        "desc": "指挥官生命",
+        "recognition": {
+            "type": "OCR",
+            "param": {"roi": [85, 325, 50, 48]}
+        }
+    },
+    "CQ_ReadTrainLevel": {
+        "desc": "突击训练的等级，如 Lv.3",
+        "recognition": {
+            "type": "OCR",
+            "param": {"roi": [262, 686, 72, 30], "only_rec": true}
+        }
+    },
+    "CQ_ReadTrainCost": {
+        "desc": "突击训练要花多少星辉",
+        "recognition": {
+            "type": "OCR",
+            "param": {"roi": [255, 616, 85, 42], "only_rec": true}
+        }
+    },
+    "CQ_ReadCaravanLevel": {
+        "desc": "大篷车的等级",
+        "recognition": {
+            "type": "OCR",
+            "param": {"roi": [402, 686, 72, 30], "only_rec": true}
+        }
+    },
+    "CQ_ReadCaravanCost": {
+        "desc": "升级大篷车要花多少星辉；不能再升时显示 MAX，读不出数字",
+        "recognition": {
+            "type": "OCR",
+            "param": {"roi": [405, 616, 78, 42]}
+        }
+    },
+    "CQ_ReadRecruit": {
+        "desc": "招募按钮：「免费2次」或费用「5」",
+        "recognition": {
+            "type": "OCR",
+            "param": {"roi": [1025, 608, 185, 55], "only_rec": true}
+        }
+    },
+    "CQ_ReadVoyager": {
+        "desc": "左侧技能图标是远旅的黑桃星",
+        "recognition": {
+            "type": "TemplateMatch",
+            "param": {
+                "roi": [214, 247, 80, 86],
+                "template": "CosmicConquest/VoyagerSkill.png",
+                "threshold": 0.7
+            }
+        }
+    },
+
+    // ---- 备战页：棋子是哪只魔精 ----
+    // 模板是一只小人的头顶，只取左右、上下都不会被别的小人挡住的那一小块；块大了反而会受呼吸拉伸影响。
+    // 五只魔精轮流套用这两个节点，template 由代码换成对应的图；同一格命中多个时取分数最高的。
+    // 真机实测认对的分数：棋盘 ≥ 0.72，备战席 ≥ 0.67。认错的偶尔也能到 0.73，但同一格里总是认对的更高。
+    // 有没有棋子、棋子几级由代码看站位判断，不靠这里。
+    "CQ_BoardUnit": {
+        "desc": "棋盘上的魔精",
+        "recognition": {
+            "type": "TemplateMatch",
+            "param": {
+                "roi": [300, 125, 680, 435],
+                "template": "CosmicConquest/Board/Vfx.png",
+                "threshold": 0.69
+            }
+        }
+    },
+    "CQ_BenchUnit": {
+        "desc": "备战席上的魔精",
+        "recognition": {
+            "type": "TemplateMatch",
+            "param": {
+                "roi": [538, 598, 458, 102],
+                "template": "CosmicConquest/Bench/Vfx.png",
+                "threshold": 0.65
+            }
+        }
+    },
+
+    // ---- 偶遇商人 / 选择训练：roi 是第一张卡 ----
+    "CQ_ReadMerchantCard": {
+        "desc": "标题加正文。正文会折行，按从上到下排序才能拼成通顺的句子",
+        "recognition": {
+            "type": "OCR",
+            "param": {"roi": [95, 325, 280, 165], "order_by": "Vertical"}
+        }
+    },
+    "CQ_ReadTrainingTarget": {
+        "desc": "这张卡强化谁。名字旁的星星会读成符号，只留汉字",
+        "recognition": {
+            "type": "OCR",
+            "param": {"roi": [90, 352, 280, 44], "replace": ["[^一-龥]", ""]}
+        }
+    },
+    "CQ_ReadTrainingEffect": {
+        "desc": "这张卡的效果",
+        "recognition": {
+            "type": "OCR",
+            "param": {"roi": [85, 398, 285, 140], "order_by": "Vertical"}
+        }
+    },
+    "CQ_ReadRefreshLeft": {
+        "desc": "还能刷新：「剩余刷新次数：1/1」",
+        "recognition": {
+            "type": "OCR",
+            "param": {"roi": [548, 104, 180, 32], "expected": "[1-9]\\d*/\\d+"}
+        }
+    },
+    "CQ_CardIsPrismatic": {
+        "desc": "卡片左上底色（HSV）：蓝紫 = 最高品质",
+        "recognition": {
+            "type": "ColorMatch",
+            "param": {
+                "roi": [105, 190, 65, 35],
+                "method": 40,
+                "lower": [105, 80, 140],
+                "upper": [125, 180, 240],
+                "count": 1100
+            }
+        }
+    },
+    "CQ_CardIsGold": {
+        "desc": "金色 = 第二档品质",
+        "recognition": {
+            "type": "ColorMatch",
+            "param": {
+                "roi": [105, 190, 65, 35],
+                "method": 40,
+                "lower": [17, 110, 120],
+                "upper": [30, 210, 210],
+                "count": 1100
+            }
+        }
+    },
+    "CQ_CardIsSilver": {
+        "desc": "银色 = 第三档品质",
+        "recognition": {
+            "type": "ColorMatch",
+            "param": {
+                "roi": [105, 190, 65, 35],
+                "method": 40,
+                "lower": [95, 8, 105],
+                "upper": [125, 65, 190],
+                "count": 1100
+            }
+        }
+    },
+
+    // ---- 选择远征团员 ----
+    "CQ_ReadMemberNames": {
+        "desc": "屏幕上完整露出的卡片名；只露一半的读不满四个字，会被 expected 排除",
+        "recognition": {
+            "type": "OCR",
+            "param": {"roi": [40, 82, 1200, 60], "expected": "^[一-龥]{4}$"}
+        }
+    },
+    "CQ_MemberSelected": {
+        "desc": "选中的卡片有金色外框（取上边框，roi 对应中心在 x=216 的卡片）",
+        "recognition": {
+            "type": "ColorMatch",
+            "param": {
+                "roi": [76, 74, 280, 12],
+                "method": 40,
+                "lower": [20, 60, 170],
+                "upper": [35, 255, 255],
+                "count": 300
+            }
+        }
+    },
+
+    // ---- 群星特快：词条相关的 roi 是第一行 ----
+    "CQ_ReadExpressName": {
+        "desc": "当前选中的是哪只魔精",
+        "recognition": {
+            "type": "OCR",
+            "param": {"roi": [530, 88, 220, 48], "replace": ["[^一-龥]", ""]}
+        }
+    },
+    "CQ_ReadExpressCoins": {
+        "desc": "剩余代币",
+        "recognition": {
+            "type": "OCR",
+            "param": {"roi": [1100, 10, 155, 45], "expected": "\\d+"}
+        }
+    },
+    "CQ_ReadExpressPrice": {
+        "desc": "「派送一次-10」：不锁 10、锁一条 20、锁两条 40、锁三条 60",
+        "recognition": {
+            "type": "OCR",
+            "param": {"roi": [460, 595, 360, 75], "expected": "派送"}
+        }
+    },
+    "CQ_ReadExpressRow": {
+        "desc": "词条，如「冷却缩减+0.7%」；从没派送过的显示「通过派送获得提升」",
+        "recognition": {
+            "type": "OCR",
+            "param": {"roi": [490, 390, 240, 38]}
+        }
+    },
+    "CQ_ExpressRowMaxed": {
+        "desc": "刷到上限后数值变成深红字（RGB）",
+        "recognition": {
+            "type": "ColorMatch",
+            "param": {
+                "roi": [640, 390, 86, 36],
+                "lower": [150, 0, 0],
+                "upper": [255, 120, 120],
+                "count": 60
+            }
+        }
+    },
+    "CQ_ExpressRowRecommended": {
+        "desc": "游戏推荐词条左上有橙色拇指",
+        "recognition": {
+            "type": "ColorMatch",
+            "param": {
+                "roi": [480, 384, 26, 26],
+                "lower": [181, 61, 0],
+                "upper": [255, 129, 69],
+                "count": 40
+            }
+        }
+    },
+    "CQ_ExpressRowLocked": {
+        "desc": "锁上后锁身变成金色",
+        "recognition": {
+            "type": "ColorMatch",
+            "param": {
+                "roi": [730, 392, 38, 36],
+                "lower": [171, 141, 0],
+                "upper": [255, 255, 104],
+                "count": 5
+            }
+        }
+    }
+}

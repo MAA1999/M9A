@@ -76,16 +76,7 @@
                 "EightBitShopBuy",
                 "CUB_StartAllIn",
                 "WarehouseInventoryScan",
-                "ArtOfIlluminationScratch",
-                "CQSelectZone",
-                "CQSelectManager",
-                "CQSelectMembers",
-                "CQPickPerk",
-                "CQPickTraining",
-                "CQPrepTurn",
-                "CQRecordRun",
-                "CQUpgradeExpress",
-                "CCQCountBattle"
+                "ArtOfIlluminationScratch"
             ]
         }
     },
@@ -311,33 +302,6 @@
         },
         {
             "$ref": "#/$defs/ArtOfIlluminationScratch"
-        },
-        {
-            "$ref": "#/$defs/CQSelectZone"
-        },
-        {
-            "$ref": "#/$defs/CQSelectManager"
-        },
-        {
-            "$ref": "#/$defs/CQSelectMembers"
-        },
-        {
-            "$ref": "#/$defs/CQPickPerk"
-        },
-        {
-            "$ref": "#/$defs/CQPickTraining"
-        },
-        {
-            "$ref": "#/$defs/CQPrepTurn"
-        },
-        {
-            "$ref": "#/$defs/CQRecordRun"
-        },
-        {
-            "$ref": "#/$defs/CQUpgradeExpress"
-        },
-        {
-            "$ref": "#/$defs/CCQCountBattle"
         }
     ],
     "$defs": {
@@ -1480,110 +1444,6 @@
                 "custom_action": {
                     "const": "CCSticker",
                     "description": "翻斗棋：专属贴纸箱（点开箱子并把贴纸拖到空位）"
-                }
-            }
-        },
-        "CQSelectZone": {
-            "properties": {
-                "custom_action": {
-                    "const": "CQSelectZone",
-                    "description": "群星征服战：自动选择最高已解锁星域"
-                },
-                "custom_action_param": {
-                    "type": "object",
-                    "properties": {},
-                    "unevaluatedProperties": false
-                }
-            }
-        },
-        "CQSelectManager": {
-            "properties": {
-                "custom_action": {
-                    "const": "CQSelectManager",
-                    "description": "群星征服战：自动选择远征经理（优先远旅，否则库珀花环）并写入本局策略预设"
-                },
-                "custom_action_param": {
-                    "type": "object",
-                    "properties": {},
-                    "unevaluatedProperties": false
-                }
-            }
-        },
-        "CQSelectMembers": {
-            "properties": {
-                "custom_action": {
-                    "const": "CQSelectMembers",
-                    "description": "群星征服战：按白名单自动勾选 4 名已解锁远征团员（避开黑名单）"
-                }
-            }
-        },
-        "CQPickPerk": {
-            "properties": {
-                "custom_action": {
-                    "const": "CQPickPerk",
-                    "description": "群星征服战：偶遇商人三选一遗物 OCR 评分并点击最优项"
-                }
-            }
-        },
-        "CQPickTraining": {
-            "properties": {
-                "custom_action": {
-                    "const": "CQPickTraining",
-                    "description": "群星征服战：选择训练三选一 HSV 品质 + 词条 + 冷却上限评分（必要时免费刷新一次）并安全点击头像区"
-                }
-            }
-        },
-        "CQPrepTurn": {
-            "properties": {
-                "custom_action": {
-                    "const": "CQPrepTurn",
-                    "description": "群星征服战：执行单波备战决策（经济、招募、2048 同级合成与 5×5 布阵）"
-                },
-                "custom_action_param": {
-                    "type": "object",
-                    "properties": {
-                        "max_prep_actions": {
-                            "type": "integer",
-                            "minimum": 1,
-                            "description": "单波备战最大动作步数上限，默认 25",
-                            "default": 25
-                        }
-                    },
-                    "unevaluatedProperties": false
-                }
-            }
-        },
-        "CQRecordRun": {
-            "properties": {
-                "custom_action": {
-                    "const": "CQRecordRun",
-                    "description": "群星征服战：整局结算递增局数并重置按局状态与按局节点命中计数"
-                }
-            }
-        },
-        "CQUpgradeExpress": {
-            "properties": {
-                "custom_action": {
-                    "const": "CQUpgradeExpress",
-                    "description": "群星征服战：在群星特快页按两阶段省币策略自动升级主力四魔精（Pass1 0 锁拉满 3/3 红字上限 → Pass2 最多 2 锁洗推荐/目标词条）"
-                }
-            }
-        },
-        "CCQCountBattle": {
-            "allOf": [
-                {
-                    "$ref": "#/$defs/RequiredParam"
-                }
-            ],
-            "properties": {
-                "custom_action": {
-                    "const": "CCQCountBattle",
-                    "description": "群星征服战 连战场数计数：战斗开始时计入本次最高连战场数并点击识别框"
-                },
-                "custom_action_param": {
-                    "type": "object",
-                    "properties": {},
-                    "unevaluatedProperties": false
                 }
             }
         }

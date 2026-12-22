@@ -38,16 +38,16 @@
                     "name": "星际巡演（连战）",
                     "label": "$Option.CosmicConquest.Mode.Endless",
                     "option": [
-                        "选择阵容",
+                        "星际巡演_选择阵容",
                         "星际巡演_连战设置",
-                        "失败后继续战斗"
+                        "星际巡演_失败后继续战斗"
                     ],
                     "pipeline_override": {
                         "CQ_LobbyStart": {"enabled": false},
                         "CQ_LobbyExpress": {"enabled": false},
-                        "CQ_MidRunEntry": {"enabled": false},
+                        "CQ_Resume": {"enabled": false},
                         "CCQ_StarTourClick": {"enabled": true},
-                        "CCQ_MidRunEntry": {"enabled": true}
+                        "CCQ_Resume": {"enabled": true}
                     }
                 }
             ],
@@ -68,7 +68,9 @@
             ],
             "pipeline_override": {
                 "CQ_RunLimitReached": {
-                    "recognition": {"param": {"custom_recognition_param": {"max_runs": "{max_runs}"}}}
+                    "recognition": {
+                        "param": {"custom_recognition_param": {"node": "CQ_RunSettlement", "limit": "{max_runs}"}}
+                    }
                 }
             }
         },
@@ -87,7 +89,7 @@
             ],
             "default_case": "Yes"
         },
-        "选择阵容": {
+        "星际巡演_选择阵容": {
             "type": "select",
             "label": "$Option.CosmicConquest.Lineup",
             "description": "$Option.CosmicConquest.Lineup.desc",
@@ -122,40 +124,35 @@
             "inputs": [
                 {
                     "name": "max_battles",
-                    "label": "$Option.CosmicConquest.MaxBattles",
-                    "description": "$Option.CosmicConquest.MaxBattles.desc",
+                    "label": "$Option.CosmicConquest.StarTourSettings.MaxBattles",
+                    "description": "$Option.CosmicConquest.StarTourSettings.MaxBattles.desc",
                     "default": "1",
                     "pipeline_type": "int",
                     "verify": "^(0|[1-9]\\d*)$"
                 },
                 {
                     "name": "target_streak",
-                    "label": "$Option.CosmicConquest.TargetStreak",
-                    "description": "$Option.CosmicConquest.TargetStreak.desc",
+                    "label": "$Option.CosmicConquest.StarTourSettings.TargetStreak",
+                    "description": "$Option.CosmicConquest.StarTourSettings.TargetStreak.desc",
                     "default": "0",
                     "pipeline_type": "int",
                     "verify": "^(0|[1-9]\\d*)$"
                 }
             ],
             "pipeline_override": {
-                "CCQ_MaxGateWin": {
+                "CCQ_BattleLimitReached": {
                     "recognition": {
-                        "param": {"custom_recognition_param": {"max_battles": "{max_battles}", "log_style": "win"}}
+                        "param": {"custom_recognition_param": {"node": "CCQ_Fight", "limit": "{max_battles}"}}
                     }
                 },
-                "CCQ_MaxGateFail": {
+                "CCQ_StreakReached": {
                     "recognition": {
-                        "param": {"custom_recognition_param": {"max_battles": "{max_battles}", "log_style": "fail"}}
-                    }
-                },
-                "CCQ_StreakJudge": {
-                    "recognition": {
-                        "param": {"custom_recognition_param": {"target_streak": "{target_streak}"}}
+                        "param": {"custom_recognition_param": {"target": "{target_streak}"}}
                     }
                 }
             }
         },
-        "失败后继续战斗": {
+        "星际巡演_失败后继续战斗": {
             "type": "switch",
             "label": "$Option.CosmicConquest.FailContinue",
             "description": "$Option.CosmicConquest.FailContinue.desc",
@@ -164,7 +161,7 @@
                 {
                     "name": "Yes",
                     "pipeline_override": {
-                        "CCQ_FailContinueClick": {"enabled": true}
+                        "CCQ_FailContinue": {"enabled": true}
                     }
                 }
             ],

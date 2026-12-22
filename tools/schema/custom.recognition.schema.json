@@ -31,9 +31,13 @@
                 "CompareNumbers",
                 "CloseAd",
                 "CCStickerBoxRec",
-                "CQRunLimitReached",
-                "CCQStreakJudge",
-                "CCQMaxGate"
+                "CQMembersPage",
+                "CQMerchantPage",
+                "CQTrainingPage",
+                "CQPrepPage",
+                "CQExpressPage",
+                "CQCountReached",
+                "CCQStreakReached"
             ]
         }
     },
@@ -120,13 +124,25 @@
             "$ref": "#/$defs/CloseAd"
         },
         {
-            "$ref": "#/$defs/CQRunLimitReached"
+            "$ref": "#/$defs/CQMembersPage"
         },
         {
-            "$ref": "#/$defs/CCQStreakJudge"
+            "$ref": "#/$defs/CQMerchantPage"
         },
         {
-            "$ref": "#/$defs/CCQMaxGate"
+            "$ref": "#/$defs/CQTrainingPage"
+        },
+        {
+            "$ref": "#/$defs/CQPrepPage"
+        },
+        {
+            "$ref": "#/$defs/CQExpressPage"
+        },
+        {
+            "$ref": "#/$defs/CQCountReached"
+        },
+        {
+            "$ref": "#/$defs/CCQStreakReached"
         }
     ],
     "$defs": {
@@ -1257,27 +1273,7 @@
                 }
             }
         },
-        "CQRunLimitReached": {
-            "properties": {
-                "custom_recognition": {
-                    "const": "CQRunLimitReached",
-                    "description": "群星征服战：已完成局数达到指定上限（max_runs > 0 且 completed_runs >= max_runs）时命中"
-                },
-                "custom_recognition_param": {
-                    "type": "object",
-                    "properties": {
-                        "max_runs": {
-                            "type": "integer",
-                            "minimum": 0,
-                            "default": 0,
-                            "description": "最大完成局数；0 表示持续循环不限制"
-                        }
-                    },
-                    "additionalProperties": false
-                }
-            }
-        },
-        "CCQStreakJudge": {
+        "CQMembersPage": {
             "allOf": [
                 {
                     "$ref": "#/$defs/RequiredParam"
@@ -1285,52 +1281,171 @@
             ],
             "properties": {
                 "custom_recognition": {
-                    "const": "CCQStreakJudge",
-                    "description": "群星征服战 当前胜场判定：OCR「当前胜场记录为 N」，写日志并判定是否到达目标连胜"
+                    "const": "CQMembersPage",
+                    "description": "群星征服战：选团员页，点名单里第一张还没选的卡，或在眼前没有可点的卡时翻页"
                 },
                 "custom_recognition_param": {
                     "type": "object",
                     "properties": {
-                        "target_streak": {
-                            "type": "integer",
-                            "minimum": 0,
-                            "default": 0,
-                            "description": "目标连胜局数；0 表示不限制"
-                        }
-                    },
-                    "additionalProperties": false
-                }
-            }
-        },
-        "CCQMaxGate": {
-            "allOf": [
-                {
-                    "$ref": "#/$defs/RequiredParam"
-                }
-            ],
-            "properties": {
-                "custom_recognition": {
-                    "const": "CCQMaxGate",
-                    "description": "群星征服战 最高连战场数闸门：读取本场计数，达到上限时命中"
-                },
-                "custom_recognition_param": {
-                    "type": "object",
-                    "properties": {
-                        "max_battles": {
-                            "type": "integer",
-                            "default": 1,
-                            "description": "本次最高连战场数；0 表示未启用"
-                        },
-                        "log_style": {
+                        "step": {
                             "type": "string",
                             "enum": [
-                                "win",
-                                "fail"
+                                "pick",
+                                "scroll"
                             ],
-                            "default": "win",
-                            "description": "日志风格：win=胜利结算路径（已完成 N 连胜），fail=失败结算路径（已达上限）"
+                            "description": "pick：返回要点的卡；scroll：眼前没有可点的卡时命中"
+                        },
+                        "names": {
+                            "type": "array",
+                            "items": {
+                                "type": "string"
+                            },
+                            "minItems": 1,
+                            "description": "魔精名单，靠前的优先"
                         }
                     },
+                    "required": [
+                        "step",
+                        "names"
+                    ],
+                    "additionalProperties": false
+                }
+            }
+        },
+        "CQMerchantPage": {
+            "properties": {
+                "custom_recognition": {
+                    "const": "CQMerchantPage",
+                    "description": "群星征服战：偶遇商人三选一，返回得分最高的卡"
+                }
+            }
+        },
+        "CQTrainingPage": {
+            "properties": {
+                "custom_recognition": {
+                    "const": "CQTrainingPage",
+                    "description": "群星征服战：选择训练三选一，返回得分最高的卡；三张都差时返回刷新按钮"
+                }
+            }
+        },
+        "CQPrepPage": {
+            "allOf": [
+                {
+                    "$ref": "#/$defs/RequiredParam"
+                }
+            ],
+            "properties": {
+                "custom_recognition": {
+                    "const": "CQPrepPage",
+                    "description": "群星征服战：备战页，下一步正好是 step 时命中"
+                },
+                "custom_recognition_param": {
+                    "type": "object",
+                    "properties": {
+                        "step": {
+                            "type": "string",
+                            "enum": [
+                                "drag",
+                                "recruit",
+                                "train",
+                                "caravan",
+                                "battle"
+                            ],
+                            "description": "drag 上阵或合成（命中时写入 CQ_PrepDrag 的拖动终点）、recruit 招募、train 突击训练、caravan 升级大篷车、battle 开战"
+                        }
+                    },
+                    "required": [
+                        "step"
+                    ],
+                    "additionalProperties": false
+                }
+            }
+        },
+        "CQExpressPage": {
+            "allOf": [
+                {
+                    "$ref": "#/$defs/RequiredParam"
+                }
+            ],
+            "properties": {
+                "custom_recognition": {
+                    "const": "CQExpressPage",
+                    "description": "群星征服战：群星特快页刷词条"
+                },
+                "custom_recognition_param": {
+                    "type": "object",
+                    "properties": {
+                        "step": {
+                            "type": "string",
+                            "enum": [
+                                "click",
+                                "done"
+                            ],
+                            "description": "click：返回下一步要点的位置；done：没有要做的时命中"
+                        }
+                    },
+                    "required": [
+                        "step"
+                    ],
+                    "additionalProperties": false
+                }
+            }
+        },
+        "CQCountReached": {
+            "allOf": [
+                {
+                    "$ref": "#/$defs/RequiredParam"
+                }
+            ],
+            "properties": {
+                "custom_recognition": {
+                    "const": "CQCountReached",
+                    "description": "群星征服战：某个节点的命中次数达到上限时命中，用来数局数和场数"
+                },
+                "custom_recognition_param": {
+                    "type": "object",
+                    "properties": {
+                        "node": {
+                            "type": "string",
+                            "description": "计数的节点名"
+                        },
+                        "limit": {
+                            "type": "integer",
+                            "minimum": 0,
+                            "description": "上限；0 表示不限"
+                        }
+                    },
+                    "required": [
+                        "node",
+                        "limit"
+                    ],
+                    "additionalProperties": false
+                }
+            }
+        },
+        "CCQStreakReached": {
+            "allOf": [
+                {
+                    "$ref": "#/$defs/RequiredParam"
+                }
+            ],
+            "properties": {
+                "custom_recognition": {
+                    "const": "CCQStreakReached",
+                    "description": "群星征服战：星际巡演「当前胜场记录」达到目标时命中；设了目标却读不出时也命中，走暂时离开"
+                },
+                "custom_recognition_param": {
+                    "type": "object",
+                    "properties": {
+                        "target": {
+                            "type": "integer",
+                            "minimum": 0,
+                            "description": "目标连胜；0 表示不限"
+                        }
+                    },
+                    "required": [
+                        "target"
+                    ],
                     "additionalProperties": false
                 }
             }
