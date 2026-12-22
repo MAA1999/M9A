@@ -258,8 +258,11 @@ def test_release_package_includes_translation_files(tmp_path: Path) -> None:
     languages = {"zh_cn": "locales/zh_cn.json", "en_us": "locales/en_us.json"}
     prepare_release_project(tmp_path, languages=languages)
     (tmp_path / "locales").mkdir()
+    (tmp_path / "locales/agent").mkdir()
+    (tmp_path / "locales/extra-unused.txt").write_text("extra\n", encoding="utf-8")
     for relative_path in languages.values():
         write_json(tmp_path / relative_path, {"Task.Demo": "demo"})
+        write_json(tmp_path / "locales/agent" / Path(relative_path).name, {"demo.done": "done"})
 
     result = run_release_builder(tmp_path)
 
@@ -267,8 +270,27 @@ def test_release_package_includes_translation_files(tmp_path: Path) -> None:
     package_root = tmp_path / "dist/package-mfaa"
     for relative_path in languages.values():
         assert (package_root / relative_path).is_file(), f"{relative_path} is missing from the package"
+        assert (package_root / "locales/agent" / Path(relative_path).name).is_file()
+    assert (package_root / "locales/extra-unused.txt").is_file()
     packaged_interface = json.loads((package_root / "interface.json").read_text(encoding="utf-8"))
     assert packaged_interface["languages"] == languages
+
+
+def test_release_package_includes_declared_languages_outside_locales(tmp_path: Path) -> None:
+    languages = {"zh_cn": "locales/zh_cn.json", "en_us": "translations/en_us.json"}
+    prepare_release_project(tmp_path, languages=languages)
+    (tmp_path / "locales").mkdir()
+    write_json(tmp_path / "locales/zh_cn.json", {"Task.Demo": "demo"})
+    (tmp_path / "translations").mkdir()
+    write_json(tmp_path / "translations/en_us.json", {"Task.Demo": "demo"})
+
+    result = run_release_builder(tmp_path)
+
+    assert result.returncode == 0, result.stdout + result.stderr
+    for relative_path in languages.values():
+        assert (tmp_path / "dist/package-mfaa" / relative_path).is_file(), (
+            f"{relative_path} is missing from the package"
+        )
 
 
 def test_release_package_includes_welcome_notices(tmp_path: Path) -> None:

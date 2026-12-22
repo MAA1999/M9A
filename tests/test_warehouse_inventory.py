@@ -2,6 +2,7 @@ import json
 import types
 from pathlib import Path
 from typing import Any
+from unittest.mock import Mock
 
 import pytest
 from maa.custom_action import CustomAction
@@ -221,11 +222,13 @@ def test_run_separates_counts_skipped_and_writes_output(tmp_path: Path, monkeypa
     items = {
         "gold": {"111004": {"name": "分别善恶之果"}},
         "yellow": {"110104": {"name": "床下怪物"}},
-        "blue": {"110102": {"name": "液化战栗"}},
+        "blue": {"110102": {"name": "液化战栗"}, "110202": {"name": "缺模板材料"}},
     }
     scan = _make_scan(tmp_path, items)
     monkeypatch.setattr("agent.custom.action.warehouse_inventory.time.sleep", lambda s: None)
-    monkeypatch.setattr(scan, "_has_template", lambda item_id: True)
+    monkeypatch.setattr(scan, "_has_template", lambda item_id: item_id != "110202")
+    notify = Mock()
+    monkeypatch.setattr("agent.custom.action.warehouse_inventory.focus", notify)
 
     def fake_recognize(context: _FakeContext, img: object, item_id: str, name: str = "") -> tuple[bool, int | None]:
         if item_id == "111004":
@@ -236,9 +239,11 @@ def test_run_separates_counts_skipped_and_writes_output(tmp_path: Path, monkeypa
 
     monkeypatch.setattr(scan, "_recognize_item", fake_recognize)
 
-    result = scan.run(_FakeContext(), _FAKE_ARGV)  # pyright: ignore[reportArgumentType]
+    context = _FakeContext()
+    result = scan.run(context, _FAKE_ARGV)  # pyright: ignore[reportArgumentType]
 
     assert result.success is True
+    notify.assert_called_with(context, "warehouse.finished", count=2, skipped=2)
     output = _bucket(tmp_path / "out.json")
     assert isinstance(output["updated_at"], str)
     # 顺序与 items.json 一致（按稀有度）
