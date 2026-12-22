@@ -157,6 +157,13 @@ def test_content_refs_resolve_and_no_orphans() -> None:
                 ref = entry[section].get("content", version)
                 assert isinstance(ref, str), f"{server} {version} {section}: content 引用应为字符串"
                 assert ref in versions, f"{server} {version} {section}: content 引用 {ref} 不存在"
+                if section != "anecdote":
+                    # 轶闻通常只有档期时间窗，无内容层条目属正常；作战与复刻引用的 section 必须存在，
+                    # 否则 _section_content 返回 {}，DuringAct 会静默跳过整个开窗
+                    content = versions[ref].get("activity", {}).get(section)
+                    assert isinstance(content, dict) and content, (
+                        f"{server} {version} {section}: content 引用 {ref} 的 activity 缺该板块内容"
+                    )
                 referenced.add((ref, section))
     for key, info in versions.items():
         activity = info.get("activity")
