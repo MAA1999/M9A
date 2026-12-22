@@ -11,14 +11,35 @@ icon: ri:calendar-event-line
 
 ## 资源存放位置
 
-活动数据按语言分别存储在 `data/activity/` 目录下：
+活动数据自 2026-12 起拆为两层，按内容与档期分别存放于 `data/activity/` 目录：
 
-- `cn.json` - 简体中文（国服）
-- `en.json` - 英文（国际服）
-- `jp.json` - 日文（日服）
-- `tw.json` - 繁体中文（港澳台服）
+- `versions.json` - 内容层：各服共享的活动内容（`event_type` / `name` / `override`），按版本键存放
+- `servers/cn.json` - 简体中文（国服）档期
+- `servers/en.json` - 英文（国际服）档期
+- `servers/jp.json` - 日文（日服）档期
+- `servers/tw.json` - 繁体中文（港澳台服）档期
+
+两层由 loader 在运行时合成（见 `agent/custom/action/activity.py`）：档期条目给出时间窗与内容引用，内容层给出与服务器无关的活动内容。同一版本在各服只有开放时间不同时，共享一条内容；追进度期的内容差异（如外服 3.0 复刻的是另一场活动）以 `<版本>@<组>` 变体键存放在内容层，档期条目用 `content` 字段指向。
+
+::: note
+loader 对档期做倒序全量扫描，不会因过期窗口提前结束，不依赖版本顺序；若同一板块的窗口重叠，仍按文件倒序取第一个开放的窗口（当前数据无重叠）。档期按时间序存放是编辑约定，便于人工审阅与 diff 对比。
+:::
 
 ## 文件结构
+
+内容层 `versions.json`：
+
+```jsonc
+{
+    "版本号或变体键": {
+        "activity": {
+            // 活动内容（与服务器无关）
+        },
+    },
+}
+```
+
+档期层 `servers/cn.json`：
 
 ```jsonc
 {
@@ -26,8 +47,10 @@ icon: ri:calendar-event-line
         "version_name": "版本名称",
         "start_time": 开始时间戳,
         "end_time": 结束时间戳,
-        "activity": {
-            // 活动配置
+        "combat": {
+            "start_time": 开始时间戳,
+            "end_time": 结束时间戳,
+            "content": "内容键"  // 可选：仅在与默认版本键不同时出现
         }
     }
 }
@@ -35,17 +58,12 @@ icon: ri:calendar-event-line
 
 ## 字段说明
 
-### 顶层字段
+### 内容层
 
-- `版本号`：游戏版本号，格式为 `"x.y"` 或 `"spXX"`（如 `"2.6"`, `"3.1"`, `"sp01"`）
-- `version_name`：版本名称（如 `"疯癫与文明"`, `"翡冷翠之春"`）
-- `start_time`：版本开始时间，Unix 时间戳（毫秒）
-- `end_time`：版本结束时间，Unix 时间戳（毫秒）
-- `activity`：该版本包含的活动配置
+- `版本号或变体键`：游戏版本号，格式为 `"x.y"`、`"spXX"`（如 `"2.6"`, `"3.1"`, `"sp01"`）；变体键额外带 `@组` 后缀（如 `"3.0@os"`），表示某版本在各服实际内容不一致时的非基准内容
+- `activity`：该版本包含的活动内容
 
-### 活动类型
-
-#### combat - 战斗活动
+#### combat - 战斗活动内容
 
 主线或支线剧情战斗活动。
 
@@ -53,8 +71,6 @@ icon: ri:calendar-event-line
 {
     "combat": {
         "event_type": "MainStory" | "SideStory",  // 活动类型
-        "start_time": 开始时间戳,
-        "end_time": 结束时间戳,
         "override": {}  // 可选：覆盖配置
     }
 }
@@ -65,35 +81,36 @@ icon: ri:calendar-event-line
 - `MainStory` - 主线剧情活动
 - `SideStory` - 支线剧情活动
 
-#### anecdote - 轶闻活动
+#### re-release - 复刻活动内容
 
-轶闻收集类活动。
-
-```jsonc
-{
-    "anecdote": {
-        "start_time": 开始时间戳,
-        "end_time": 结束时间戳,
-        "override": {}  // 可选：覆盖配置
-    }
-}
-```
-
-#### re-release - 复刻活动
-
-往期活动的复刻。
+往期活动的复刻。`name` 是复刻活动的官方名称，取值为字符串或字符串数组——数组即各语言官方名、中文优先（如 `["迁流的盛宴", "遷流的盛宴", "A Flowing Feast", "うつろう饗宴", "흘러가는 축제"]`）。候选片段由 `ActivityRe_releaseChapter` 在内部推导：按标点拆分为无标点片段（规避 OCR 标点误读），片段内空格放宽为 `\s*`，拉丁字母为主的片段转 `(?i)\b…\b` 宽松正则（与引擎 OCR `expected` 的正则语义一致），长候选包含短候选时，长候选不保留。各服的复刻名称已按解包语言表预填五语；完整原生语言链路仍依赖 pipeline OCR 的五语展开，在此之前外服客户端仍需在游戏设置中切换中文界面。
 
 ```jsonc
 {
     "re-release": {
         "name": "活动名称",
-        "alias": "活动简称",
-        "start_time": 开始时间戳,
-        "end_time": 结束时间戳,
-        "override": {}  // 可选：覆盖配置
-    }
+        "override": {}, // 可选：覆盖配置
+    },
 }
 ```
+
+#### anecdote - 轶闻活动
+
+轶闻通常只需配置档期时间窗；确需覆盖节点时，把 `anecdote` 的 `override` 放在内容层，档期层的 `anecdote` 只承载时间窗。
+
+### 档期层
+
+- `版本号`：不含变体后缀的版本键
+- `version_name`：版本名称（从各服公告解析，如 `"疯癫与文明"`, `"Folie et Déraison"`）
+- `start_time` / `end_time`：版本窗口，Unix 时间戳（毫秒）
+- `combat` / `anecdote` / `re-release`：板块时间窗 `{start_time, end_time}`；板块在该服不存在即不写
+- `content`：可选，板块实际使用的内容层键；缺省等于版本号，仅在与默认键不同时出现
+
+## 数据维护
+
+- 自动更新（每日 CI，`tools/activity_data/main.py`）只追加各服档期与内容层的 `combat.event_type` 骨架，不覆盖任何既有内容
+- 人工适配随后补内容层：`override`、复刻 `name`（各语言官方名）等
+- 复刻窗口落地而内容未补时，`DuringRe_release` 会拒绝匹配并走 `ActivityRe_releaseChapterError`；一致性测试（`tests/test_activity_data.py`）会在发布前拦下这类缺口
 
 ## override 覆盖配置
 

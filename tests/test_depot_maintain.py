@@ -5,6 +5,7 @@ import types
 from datetime import datetime, timedelta
 from pathlib import Path
 from typing import Any
+from unittest.mock import Mock, call
 
 import pytest
 from maa.custom_action import CustomAction
@@ -1128,6 +1129,38 @@ def test_round_loop_moves_to_next_material(monkeypatch: pytest.MonkeyPatch) -> N
     assert depot_maintain._state.observed == 0  # 新一轮累计清零
     pipeline = harness.context.pipeline_overrides[-1]
     assert pipeline["SelectCombatStage"]["action"]["param"]["custom_action_param"]["stage"] == "7-26"
+
+
+@pytest.mark.parametrize("second_battles", [0, 1])
+def test_done_reports_estimated_materials_and_remaining_shortfall(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path, second_battles: int
+) -> None:
+    """估算回写后再切换目标。第二轮没开战时，已补齐和未达标的材料都要报告。"""
+    snapshot = _snapshot({"110103": 1, "110203": 0})
+    harness = _PlanHarness(monkeypatch, snapshot=snapshot)
+    monkeypatch.setattr(depot_maintain, "DROP_TEMPLATE_DIR", tmp_path)
+    monkeypatch.setattr(depot_maintain, "_drop_core_available", False)
+    notify = Mock()
+    monkeypatch.setattr(depot_maintain, "focus", notify)
+    targets = '{"target_110103": "2", "target_110203": "2"}'
+    assert harness.plan(targets).success
+    assert depot_maintain._state.item_id == "110203"
+    assert depot_maintain._state.read_mode == depot_maintain.READ_ESTIMATE
+    harness.set_battles(1)
+    assert harness.plan(targets).success
+    assert depot_maintain._state.item_id == "110103"
+    assert depot_maintain._state.completed == [depot_maintain.material_label("110203")]
+    harness.set_battles(second_battles)
+    assert harness.plan(targets).success
+    assert harness.context.next_overrides[-1] == ["BF_Done"]
+
+    notify.reset_mock()
+    assert DepotMaintainDone().run(harness.context, _FAKE_ARGV).success  # pyright: ignore[reportArgumentType]
+    expected = [call(harness.context, "depot.finished", materials=1 + second_battles, rounds=2)]
+    if not second_battles:
+        label = depot_maintain.t("Option.BalancedFarming.Material.110103")
+        expected.append(call(harness.context, "depot.unmet", item=label))
+    assert notify.call_args_list == expected
 
 
 def test_round_loop_ends_when_no_battle_fought(monkeypatch: pytest.MonkeyPatch) -> None:

@@ -220,9 +220,55 @@
         },
         "post_delay": 1000,
         "next": [
+            "[JumpBack]MainChapterDownloadAllResources",
+            "[JumpBack]ResourceDownloading",
             "MainChapter_XEnter",
             "SwipeLeftAndFindStage"
         ]
+    },
+    // 章节资源提示有时晚于首次找关出现。直接点右侧「下载完整资源」：不下载的话进入关卡后仍要补下缺失资源，不如一次下全。
+    "MainChapterDownloadAllResources": {
+        "max_hit": 30,
+        "recognition": {
+            "type": "And",
+            "param": {
+                "all_of": [
+                    "MainChapterContinueButton",
+                    "MainChapterDownloadAllResourcesButton"
+                ],
+                "box_index": 1
+            }
+        },
+        "action": {"type": "Click"},
+        "post_delay": 1000
+    },
+    "MainChapterContinueButton": {
+        "recognition": {
+            "type": "OCR",
+            "param": {
+                "roi": [
+                    380,
+                    390,
+                    185,
+                    65
+                ],
+                "expected": "继续进入"
+            }
+        }
+    },
+    "MainChapterDownloadAllResourcesButton": {
+        "recognition": {
+            "type": "OCR",
+            "param": {
+                "roi": [
+                    680,
+                    390,
+                    250,
+                    65
+                ],
+                "expected": "下载完整资源"
+            }
+        }
     },
     "ResourceChapterLabel": {
         "max_hit": 10,
@@ -692,6 +738,8 @@
     "SwipeLeftAndFindStage": {
         "max_hit": 30,
         "next": [
+            "[JumpBack]MainChapterDownloadAllResources",
+            "[JumpBack]ResourceDownloading",
             "TargetStageName",
             "TheFarLeftOfStageList",
             "SwipeLeftForStageList"
@@ -983,11 +1031,78 @@
             ]
         },
         "next": [
+            "CombatConfirmMissingResources",
             "EquipmentOverflowDissociate",
             "IsReplay",
             "[JumpBack]SwitchToReplay",
             "[JumpBack]ReadyForActionAgain"
         ]
+    },
+    // 关卡缺失资源必须下载。确认后等编队出现，避免下载期间重复点击开始行动。
+    "CombatConfirmMissingResources": {
+        "recognition": {
+            "type": "And",
+            "param": {
+                "all_of": [
+                    "CombatMissingResourceNotice",
+                    "CombatResourceConfirmButton"
+                ],
+                "box_index": 1
+            }
+        },
+        "action": {"type": "Click"},
+        "next": [
+            "EquipmentOverflowDissociate",
+            "IsReplay",
+            "[JumpBack]SwitchToReplay",
+            "[JumpBack]ResourceDownloading"
+        ]
+    },
+    // 通用下载面板等待节点，关卡缺失资源与章节完整资源共用。只识别「资源下载中」，面板消失即退出。
+    // 保留 300 次命中上限：下载卡死时候选退场，任务按父流程继续或超时失败，不会永久挂起。
+    "ResourceDownloading": {
+        "max_hit": 300,
+        "recognition": {
+            "type": "OCR",
+            "param": {
+                "roi": [
+                    545,
+                    284,
+                    190,
+                    68
+                ],
+                "expected": "资源下载中"
+            }
+        },
+        "post_delay": 1500
+    },
+    "CombatMissingResourceNotice": {
+        "recognition": {
+            "type": "OCR",
+            "param": {
+                "roi": [
+                    500,
+                    269,
+                    280,
+                    53
+                ],
+                "expected": "需要下载缺失资源"
+            }
+        }
+    },
+    "CombatResourceConfirmButton": {
+        "recognition": {
+            "type": "OCR",
+            "param": {
+                "roi": [
+                    735,
+                    397,
+                    140,
+                    60
+                ],
+                "expected": "确认"
+            }
+        }
     },
     "ReadyForActionAgain": {
         "recognition": {

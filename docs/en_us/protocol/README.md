@@ -14,7 +14,7 @@ This section records the contracts between M9A and the game data: how that data 
 
 ## Game data
 
-- [Activity Data Protocol](activity.md) — the storage format for game version and activity data, and how files are split per language.
+- [Activity Data Protocol](activity.md) — the storage format for game version and activity data, and the rules for splitting the content and schedule layers.
 - [Combat Data Protocol](combat.md) — the structure of combat-related data such as combat items and the drop index.
 - [Item Data Protocol](items.md) — the structure and fields of the various item data files.
 - [Warehouse Inventory Protocol](warehouse-inventory.md) — the architecture of the Warehouse Inventory task and the format it writes to `config/warehouse_inventory.json`.
