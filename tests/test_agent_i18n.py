@@ -12,6 +12,21 @@ from agent.custom.action import combat
 
 ROOT = Path(__file__).resolve().parents[1]
 
+# drop_core.pyx 通过 utils.i18n.t 取这些提示，但不在 agent/ 的 focus() 调用点里。
+DROP_MESSAGE_KEYS = {
+    "drop.empty_report",
+    "drop.no_drops",
+    "drop.none_recognized",
+    "drop.rarity.blue",
+    "drop.rarity.gold",
+    "drop.rarity.green",
+    "drop.rarity.other",
+    "drop.rarity.purple",
+    "drop.rarity.yellow",
+    "drop.stats",
+    "drop.summary",
+}
+
 
 def test_agent_translations_match_focus_calls() -> None:
     """CI 校验语言、消息键、具名占位符及其调用方，避免回退掩盖漏译。"""
@@ -26,15 +41,16 @@ def test_agent_translations_match_focus_calls() -> None:
             fields = {arg.arg for arg in node.keywords if arg.arg}
             assert used.setdefault(key.value, fields) == fields, (path, node.lineno)
     assert used
+    expected_fields = {**used, **{key: set() for key in DROP_MESSAGE_KEYS}}
     languages = json.loads((ROOT / "interface.json").read_text(encoding="utf-8"))["languages"]
     assert set(languages) == set(i18n.LANGUAGES)
     for code, path in languages.items():
         messages = json.loads((ROOT / f"locales/agent/{code}.json").read_text(encoding="utf-8"))
-        assert messages.keys() == used.keys(), code
+        assert messages.keys() == expected_fields.keys(), code
         for key, template in messages.items():
             assert template.strip(), (code, key)
             fields = {field for _, field, _, _ in Formatter().parse(template) if field is not None}
-            assert fields == used[key], (code, key)
+            assert fields == expected_fields[key], (code, key)
         interface = json.loads((ROOT / path).read_text(encoding="utf-8"))
         catalog = json.loads((ROOT / "data/combat/balanced_farming.json").read_text(encoding="utf-8"))
         for item_id in catalog:
@@ -46,6 +62,7 @@ def test_agent_language_and_interface_labels(monkeypatch: pytest.MonkeyPatch) ->
     label = i18n.t("Option.BalancedFarming.Material.205")
     assert label == "Dust (LP-06)"
     assert i18n.t("depot.progress", item=label, current=4, needed=9) == "Restocking Dust (LP-06). Collected 4 of 9."
+    assert i18n.t("drop.summary") == "Material drop summary:"
     monkeypatch.setattr(i18n.pienv, "client_language", lambda: "../../untrusted")
     assert i18n.t("combat.progress", count=3) == "累计已刷 3 次"
 
