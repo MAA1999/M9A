@@ -10,6 +10,7 @@ from utils.logger import logger
 from utils.maa_types import best_box, ocr_text
 from utils.material_catalog import SOURCE_WAREHOUSE, CatalogError, MaterialEntry, load_catalog
 from utils.runtime_paths import get_runtime_paths
+from utils.story_progress import get_current_progress, resolve_stage_for_progress
 
 
 def balanced_candidates(catalog: Mapping[str, MaterialEntry]) -> dict[str, MaterialEntry]:
@@ -115,12 +116,22 @@ class BalancedFarmingAnalyze(CustomAction):
 
         target_id = min(sorted(counts), key=lambda item_id: counts[item_id])
         target = materials[target_id]
-        logger.info(f"数量最少的材料: {target.name}({counts[target_id]})，目标关卡: {target.stage.code} {target.level}")
+        progress = get_current_progress()
+        stage = resolve_stage_for_progress(target.item_id, target.stage.code, target.level, progress)
+        if stage is None:
+            logger.error(f"材料 {target.name} 在当前主线进度下没有可用关卡（进度: {progress}），终止任务")
+            return CustomAction.RunResult(success=False)
+        if stage != target.stage.code and progress is not None:
+            logger.info(
+                f"材料 {target.name} 推荐关卡 {target.stage.code} 超出当前主线进度 "
+                f"{progress[0]}-{progress[1]}，改刷 {stage} {target.level}"
+            )
+        logger.info(f"数量最少的材料: {target.name}({counts[target_id]})，目标关卡: {stage} {target.level}")
 
         context.override_pipeline(
             {
                 "SelectCombatStage": {
-                    "action": {"param": {"custom_action_param": {"stage": target.stage.code}}},
+                    "action": {"param": {"custom_action_param": {"stage": stage}}},
                     "attach": {"level": target.level},
                 }
             }

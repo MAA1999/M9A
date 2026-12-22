@@ -17,6 +17,7 @@ ACTION_MODULES = (
     "redeem_code",
     "reward",
     "record_id",
+    "story_progress",
     "switch_account",
     "complete_induction",
     "eight_bit",

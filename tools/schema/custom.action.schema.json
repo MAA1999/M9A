@@ -76,7 +76,8 @@
                 "EightBitShopBuy",
                 "CUB_StartAllIn",
                 "WarehouseInventoryScan",
-                "ArtOfIlluminationScratch"
+                "ArtOfIlluminationScratch",
+                "RecordStoryProgress"
             ]
         }
     },
@@ -302,6 +303,9 @@
         },
         {
             "$ref": "#/$defs/ArtOfIlluminationScratch"
+        },
+        {
+            "$ref": "#/$defs/RecordStoryProgress"
         }
     ],
     "$defs": {
@@ -1444,6 +1448,14 @@
                 "custom_action": {
                     "const": "CCSticker",
                     "description": "翻斗棋：专属贴纸箱（点开箱子并把贴纸拖到空位）"
+                }
+            }
+        },
+        "RecordStoryProgress": {
+            "properties": {
+                "custom_action": {
+                    "const": "RecordStoryProgress",
+                    "description": "读取名片详情页「你在哪一幕？」的主线进度并缓存到当前进程"
                 }
             }
         }
