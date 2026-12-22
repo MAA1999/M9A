@@ -1,0 +1,493 @@
+{
+    "CosmicConquest": {
+        "desc": "群星征服战活动页导航入口：主页 / 活动列表 / 群星征服战入口页 / 活动页 均可起步，终点为群星征服战 活动页",
+        "next": [
+            "CosmicConquestActivityPage",
+            "CosmicConquestChallengeEntry",
+            "CosmicConquestActivityList",
+            "[JumpBack]EnterTheActivityMain",
+            "[JumpBack]ReturnMain"
+        ]
+    },
+    "CosmicConquestActivityPage": {
+        "desc": "群星征服战 活动页（到达）：右侧「星际巡演」/ 左侧「群星特快」「任务」等都在此页；接下来点「星际巡演」进入连战",
+        "recognition": {
+            "type": "OCR",
+            "param": {
+                "roi": [
+                    1020,
+                    415,
+                    240,
+                    75
+                ],
+                "expected": [
+                    "星际巡演"
+                ]
+            }
+        },
+        "next": [
+            "CCQ_StarTourClick"
+        ]
+    },
+    "CosmicConquestChallengeEntry": {
+        "desc": "群星征服战 入口页（右下「开始挑战」）：点击进入活动页",
+        "recognition": {
+            "type": "OCR",
+            "param": {
+                "roi": [
+                    960,
+                    545,
+                    250,
+                    110
+                ],
+                "expected": [
+                    "开始挑战"
+                ]
+            }
+        },
+        "action": {
+            "type": "Click"
+        },
+        "timeout": 60000,
+        "next": [
+            "CosmicConquestActivityPage",
+            "CosmicConquestChallengeEntry"
+        ]
+    },
+    "CosmicConquestActivityList": {
+        "desc": "「荒野或仙境」活动列表页（右上「预告」）：底部标签切到「群星征服战」",
+        "recognition": {
+            "type": "OCR",
+            "param": {
+                "roi": [
+                    947,
+                    0,
+                    147,
+                    101
+                ],
+                "expected": [
+                    "预告"
+                ]
+            }
+        },
+        "next": [
+            "CosmicConquestTab"
+        ]
+    },
+    "CosmicConquestTab": {
+        "desc": "活动列表页底部「群星征服战」标签：点击进入群星征服战入口页",
+        "recognition": {
+            "type": "OCR",
+            "param": {
+                "roi": [
+                    500,
+                    630,
+                    200,
+                    70
+                ],
+                "expected": [
+                    "群星征服战"
+                ]
+            }
+        },
+        "action": {
+            "type": "Click"
+        },
+        "timeout": 60000,
+        "next": [
+            "CosmicConquestChallengeEntry",
+            "CosmicConquestTab"
+        ]
+    },
+    "CCQ_StarTourClick": {
+        "desc": "活动页右侧「星际巡演」按钮：点击文字右半区（固定 target，避开左上角 ✖）",
+        "recognition": {
+            "type": "OCR",
+            "param": {
+                "roi": [
+                    1020,
+                    415,
+                    240,
+                    75
+                ],
+                "expected": [
+                    "星际巡演"
+                ]
+            }
+        },
+        "action": {
+            "type": "Click",
+            "param": {
+                "target": [
+                    1100,
+                    430,
+                    70,
+                    40
+                ]
+            }
+        },
+        "post_delay": 1000,
+        "timeout": 300000,
+        "next": [
+            "CCQ_FightClick",
+            "CCQ_LineupPick"
+        ]
+    },
+    "CCQ_FightClick": {
+        "desc": "星际巡演页底部「战斗！」按钮：自定义动作 CCQCountBattle 计数本场战斗并点击进入战斗",
+        "recognition": {
+            "type": "OCR",
+            "param": {
+                "roi": [
+                    520,
+                    600,
+                    300,
+                    90
+                ],
+                "expected": [
+                    "战斗"
+                ]
+            }
+        },
+        "action": {
+            "type": "Custom",
+            "param": {
+                "custom_action": "CCQCountBattle",
+                "custom_action_param": {}
+            }
+        },
+        "post_delay": 1000,
+        "timeout": 300000,
+        "rate_limit": 200,
+        "next": [
+            "CCQ_Speed1x",
+            "CCQ_Speed2x",
+            "CCQ_WaitResult"
+        ]
+    },
+    "CCQ_Speed1x": {
+        "desc": "战斗画面右上角倍速为「1x」：点击改 2x",
+        "recognition": {
+            "type": "OCR",
+            "param": {
+                "roi": [
+                    1160,
+                    10,
+                    120,
+                    80
+                ],
+                "expected": [
+                    "1x"
+                ]
+            }
+        },
+        "action": {
+            "type": "Click"
+        },
+        "timeout": 60000,
+        "rate_limit": 200,
+        "next": [
+            "CCQ_Speed2x",
+            "CCQ_Speed1x",
+            "CCQ_WaitResult"
+        ]
+    },
+    "CCQ_Speed2x": {
+        "desc": "战斗画面右上角倍速为「2x」：等待战斗结束",
+        "recognition": {
+            "type": "OCR",
+            "param": {
+                "roi": [
+                    1160,
+                    10,
+                    120,
+                    80
+                ],
+                "expected": [
+                    "2x"
+                ]
+            }
+        },
+        "post_delay": 10000,
+        "timeout": 300000,
+        "rate_limit": 5000,
+        "next": [
+            "CCQ_WaitResult"
+        ]
+    },
+    "CCQ_WaitResult": {
+        "desc": "战斗胜利结算页「点击空白关闭」：点击后进入第二结算页（大 timeout 等整场战斗结束）",
+        "recognition": {
+            "type": "OCR",
+            "param": {
+                "roi": [
+                    540,
+                    650,
+                    280,
+                    70
+                ],
+                "expected": [
+                    "点击空白关闭"
+                ]
+            }
+        },
+        "action": {
+            "type": "Click"
+        },
+        "timeout": 300000,
+        "next": [
+            "CCQ_StreakRead",
+            "CCQ_FailRead"
+        ]
+    },
+    "CCQ_StreakRead": {
+        "desc": "第二结算页「当前胜场记录为 N」：读胜场并进入自定义判定",
+        "recognition": {
+            "type": "OCR",
+            "param": {
+                "roi": [
+                    700,
+                    400,
+                    260,
+                    70
+                ],
+                "expected": [
+                    "当前胜场记录为"
+                ]
+            }
+        },
+        "next": [
+            "CCQ_StreakJudge",
+            "CCQ_MaxGateWin",
+            "CCQ_ContinueClick"
+        ]
+    },
+    "CCQ_StreakJudge": {
+        "desc": "自定义识别 CCQStreakJudge：解析「当前胜场记录为 N」、按连胜值去重写日志、与目标连胜比较；重试后仍读不到 N 时也命中（走「暂时离开」安全收工，绝不落入「继续战斗」）",
+        "recognition": {
+            "type": "Custom",
+            "param": {
+                "custom_recognition": "CCQStreakJudge",
+                "custom_recognition_param": {
+                    "target_enabled": false,
+                    "target_streak": 0
+                }
+            }
+        },
+        "next": [
+            "CCQ_LeaveClick"
+        ]
+    },
+    "CCQ_ContinueClick": {
+        "desc": "第二结算页「继续战斗」：点击后回到星际巡演页（点战斗那页）",
+        "recognition": {
+            "type": "OCR",
+            "param": {
+                "roi": [
+                    640,
+                    510,
+                    400,
+                    110
+                ],
+                "expected": [
+                    "继续战斗"
+                ]
+            }
+        },
+        "action": {
+            "type": "Click"
+        },
+        "timeout": 300000,
+        "next": [
+            "CCQ_FightClick",
+            "CCQ_LineupPick"
+        ]
+    },
+    "CCQ_LeaveClick": {
+        "desc": "第二结算页「暂时离开」：点击回活动页，任务结束",
+        "recognition": {
+            "type": "OCR",
+            "param": {
+                "roi": [
+                    300,
+                    510,
+                    400,
+                    110
+                ],
+                "expected": [
+                    "暂时离开"
+                ]
+            }
+        },
+        "action": {
+            "type": "Click"
+        }
+    },
+    "CCQ_LineupPick": {
+        "desc": "演出阵容页：点选当前阵容（阵容1/2/3 由「选择阵容」选项的 pipeline_override 改 expected）",
+        "recognition": {
+            "type": "OCR",
+            "param": {
+                "roi": [
+                    30,
+                    60,
+                    1200,
+                    160
+                ],
+                "expected": [
+                    "阵容1"
+                ]
+            }
+        },
+        "action": {
+            "type": "Click"
+        },
+        "timeout": 300000,
+        "next": [
+            "CCQ_LineupStart"
+        ]
+    },
+    "CCQ_LineupStart": {
+        "desc": "演出阵容页底部「开始」按钮：点击进入 VS/战斗页",
+        "recognition": {
+            "type": "OCR",
+            "param": {
+                "roi": [
+                    440,
+                    590,
+                    420,
+                    130
+                ],
+                "expected": [
+                    "开始"
+                ]
+            }
+        },
+        "action": {
+            "type": "Click"
+        },
+        "timeout": 300000,
+        "next": [
+            "CCQ_FightClick"
+        ]
+    },
+    "CCQ_FailRead": {
+        "desc": "第二结算页（失败）：OCR「挑战…胜场失败」；先经 CCQ_MaxGateFail 检查最高场数，再同时检测 结束挑战 / 继续战斗 / 暂时离开",
+        "recognition": {
+            "type": "OCR",
+            "param": {
+                "roi": [
+                    500,
+                    380,
+                    780,
+                    180
+                ],
+                "expected": [
+                    "胜场失败"
+                ]
+            }
+        },
+        "next": [
+            "CCQ_MaxGateFail",
+            "CCQ_FailEnd",
+            "CCQ_FailContinueClick",
+            "CCQ_LeaveClick"
+        ]
+    },
+    "CCQ_FailEnd": {
+        "desc": "第二次失败结算页「结束挑战」：点击回活动页（日志：第二次失败，返回活动主页）",
+        "recognition": {
+            "type": "OCR",
+            "param": {
+                "roi": [
+                    460,
+                    520,
+                    520,
+                    190
+                ],
+                "expected": [
+                    "结束挑战"
+                ]
+            }
+        },
+        "action": {
+            "type": "Click"
+        },
+        "focus": {
+            "Node.Action.Starting": {
+                "content": "$Focus.CosmicConquest.SecondFail",
+                "display": [
+                    "log",
+                    "toast"
+                ]
+            }
+        }
+    },
+    "CCQ_FailContinueClick": {
+        "desc": "第一次失败结算页「继续战斗」：选项「失败后继续战斗」开启时可用（默认禁用）；点击回战斗页面（日志：第一次失败，继续战斗）",
+        "enabled": false,
+        "recognition": {
+            "type": "OCR",
+            "param": {
+                "roi": [
+                    640,
+                    510,
+                    400,
+                    110
+                ],
+                "expected": [
+                    "继续战斗"
+                ]
+            }
+        },
+        "action": {
+            "type": "Click"
+        },
+        "timeout": 300000,
+        "next": [
+            "CCQ_FightClick",
+            "CCQ_LineupPick"
+        ],
+        "focus": {
+            "Node.Action.Starting": {
+                "content": "$Focus.CosmicConquest.FirstFailContinue",
+                "display": [
+                    "log",
+                    "toast"
+                ]
+            }
+        }
+    },
+    "CCQ_MaxGateWin": {
+        "desc": "自定义识别 CCQMaxGate（胜利结算路径）：本次已战场数达到「本次最高连战次数」时命中，点「暂时离开」",
+        "recognition": {
+            "type": "Custom",
+            "param": {
+                "custom_recognition": "CCQMaxGate",
+                "custom_recognition_param": {
+                    "max_battles": 1,
+                    "log_style": "win"
+                }
+            }
+        },
+        "next": [
+            "CCQ_LeaveClick"
+        ]
+    },
+    "CCQ_MaxGateFail": {
+        "desc": "自定义识别 CCQMaxGate（失败结算路径）：本次已战场数达到「本次最高连战次数」时命中，点「暂时离开」",
+        "recognition": {
+            "type": "Custom",
+            "param": {
+                "custom_recognition": "CCQMaxGate",
+                "custom_recognition_param": {
+                    "max_battles": 1,
+                    "log_style": "fail"
+                }
+            }
+        },
+        "next": [
+            "CCQ_LeaveClick"
+        ]
+    }
+}
