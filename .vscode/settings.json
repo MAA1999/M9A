@@ -29,7 +29,6 @@
         },
         {
             "fileMatch": [
-                "/resource/*/default_pipeline.json",
                 "/resource/*/pipeline/*.json",
                 "/resource/*/pipeline/**/*.json"
             ],
