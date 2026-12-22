@@ -259,6 +259,7 @@ def test_release_package_includes_translation_files(tmp_path: Path) -> None:
     prepare_release_project(tmp_path, languages=languages)
     (tmp_path / "locales").mkdir()
     (tmp_path / "locales/agent").mkdir()
+    (tmp_path / "locales/extra-unused.txt").write_text("extra\n", encoding="utf-8")
     for relative_path in languages.values():
         write_json(tmp_path / relative_path, {"Task.Demo": "demo"})
         write_json(tmp_path / "locales/agent" / Path(relative_path).name, {"demo.done": "done"})
@@ -270,6 +271,7 @@ def test_release_package_includes_translation_files(tmp_path: Path) -> None:
     for relative_path in languages.values():
         assert (package_root / relative_path).is_file(), f"{relative_path} is missing from the package"
         assert (package_root / "locales/agent" / Path(relative_path).name).is_file()
+    assert (package_root / "locales/extra-unused.txt").is_file()
     packaged_interface = json.loads((package_root / "interface.json").read_text(encoding="utf-8"))
     assert packaged_interface["languages"] == languages
 

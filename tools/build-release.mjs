@@ -299,15 +299,14 @@ function releasePackagePaths(interfaceJson, guiKey) {
         // welcome notice markdowns (PI `welcome` protocol), referenced from the language files as
         // $Welcome.<Index>; only projects that keep them in announcement/ ship the directory
         ...(existsSync("announcement") ? ["announcement"] : []),
-        // translation files are only required when interface.json declares `languages`
-        ...interfaceLanguagePaths(interfaceJson.languages),
+        // locales 整个目录一起打包：interface 语言文件与 locales/agent 的 Agent 文案都放在这里
+        ...(existsSync("locales") ? ["locales"] : []),
     ];
     if (guiKey === "mfaa") {
         paths.push("runtimes", "libs/MaaAgentBinary", "plugins");
     }
     if (packageHasAgent(interfaceJson)) {
         paths.push("agent");
-        if (existsSync("locales/agent")) paths.push("locales/agent");
     }
     if (typeof interfaceJson.icon === "string" && interfaceJson.icon) {
         paths.push(interfaceJson.icon);
