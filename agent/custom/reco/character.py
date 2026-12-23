@@ -85,6 +85,10 @@ class CharacterGridScan(CustomRecognition):
     def _state(cls, task_id: int) -> _GridState:
         return cls._states.setdefault(task_id, _GridState())
 
+    @classmethod
+    def clear(cls, task_id: int) -> None:
+        cls._states.pop(task_id, None)
+
     def analyze(
         self,
         context: Context,
@@ -128,7 +132,7 @@ class CharacterGridScan(CustomRecognition):
         else:
             result = self._analyze_failed(state, threshold_float)
         if result is not None:
-            self._states.pop(task_id, None)
+            self.clear(task_id)
         return result
 
     def _analyze_candidate(

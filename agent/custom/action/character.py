@@ -1,3 +1,4 @@
+from custom.reco.character import CharacterGridScan
 from maa.agent.agent_server import AgentServer
 from maa.context import Context
 from maa.custom_action import CustomAction
@@ -13,5 +14,6 @@ class CharacterGridAbort(CustomAction):
         context: Context,
         argv: CustomAction.RunArg,
     ) -> CustomAction.RunResult:
+        CharacterGridScan.clear(int(argv.task_detail.task_id))
         logger.error("角色列表角标扫描失败，终止任务以避免静默漏领信任奖励")
         return CustomAction.RunResult(success=False)

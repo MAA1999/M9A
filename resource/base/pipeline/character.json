@@ -374,7 +374,8 @@
         },
         "post_delay": 1400,
         "next": [
-            "FlagInProvidence"
+            "FlagInProvidence",
+            "HasProvidence"
         ]
     },
     "FlagInProvidence": {
