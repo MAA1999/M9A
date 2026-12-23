@@ -65,69 +65,14 @@
                 ]
             }
         },
-        "pre_delay": 1000,
+        "pre_delay": 0,
         "post_delay": 1000,
         "next": [
-            "HomeFlag",
-            "FlagInDescentTrust",
-            "DescentTrust",
-            "FlagInCharacterDetail",
-            "FlagInProvidence",
-            "[JumpBack]ObtainedAwards",
-            "[JumpBack]BackButton"
-        ]
-    },
-    "DescentTrust": {
-        "desc": "将角色列表按信任降序排列",
-        "recognition": {
-            "type": "OCR",
-            "param": {
-                "roi": [
-                    606,
-                    21,
-                    464,
-                    60
-                ],
-                "expected": [
-                    "信任"
-                ]
-            }
-        },
-        "action": {
-            "type": "Click"
-        },
-        "post_delay": 1000,
-        "next": [
-            "FlagInDescentTrust",
-            "DescentTrust"
-        ]
-    },
-    "FlagInDescentTrust": {
-        "desc": "确认信任降序",
-        "recognition": {
-            "type": "TemplateMatch",
-            "param": {
-                "roi": [
-                    949,
-                    21,
-                    102,
-                    60
-                ],
-                "template": [
-                    "Character/DescendingOrder.png"
-                ]
-            }
-        },
-        "post_delay": 1000,
-        "next": [
-            "FirstCharacter",
-            "FlagInDescentTrust",
-            "DescentTrust",
-            "[JumpBack]BackButton"
+            "CharacterGridLoop"
         ]
     },
     "FirstCharacter": {
-        "desc": "点击第一个角色",
+        "desc": "点击第一个角色；库存保持读数复用本入口",
         "recognition": {
             "type": "OCR",
             "param": {
@@ -176,45 +121,236 @@
         "post_delay": 1000,
         "next": [
             "[JumpBack]ObtainedAwards",
-            "[JumpBack]HasProvidence",
-            "[JumpBack]NextCharacter",
-            "[JumpBack]BackButton"
+            "HasProvidence",
+            "CharacterDetailExit"
         ]
     },
-    "NextCharacter": {
-        "desc": "滑动到下一个角色",
-        "max_hit": 200,
-        // 如果有一天深蓝出了超过"max_hit"个角色，请增大这个值；建议：角色总数+50≤max_hit≤角色总数+100; https://res1999.huijiwiki.com/wiki/%E8%A7%92%E8%89%B2%E5%88%97%E8%A1%A8 默认的“符合条件的角色数”即为“角色总数”
-        // 采用滑动的傻瓜方式而非在列表识别+点击包含标记角色的原因是：无法区分角色塑造的标记（根本原因是本人水平太次www
+    "CharacterGridTrustMarker": {
+        "desc": "内部辅助节点：角色卡片右上角红点模板匹配，仅供 CharacterGridScan 读取",
         "recognition": {
-            "type": "OCR",
+            "type": "TemplateMatch",
             "param": {
                 "roi": [
-                    0,
-                    425,
-                    242,
-                    289
+                    240,
+                    66,
+                    960,
+                    574
                 ],
-                "expected": [
-                    "个人属性"
-                ]
+                "template": [
+                    "Character/TrustAwardSign.png"
+                ],
+                "threshold": 0.85
+            }
+        }
+    },
+    "CharacterGridNewMarker": {
+        "desc": "内部辅助节点：角色卡片右上角 NEW 角标模板匹配，仅供 CharacterGridScan 读取",
+        "recognition": {
+            "type": "TemplateMatch",
+            "param": {
+                "roi": [
+                    240,
+                    66,
+                    960,
+                    574
+                ],
+                "template": [
+                    "Character/TrustAwardNewMarker.png"
+                ],
+                "threshold": 0.85
+            }
+        }
+    },
+    "CharacterGridLoop": {
+        "desc": "逐屏点击红点/NEW 进入详情领取信任奖励后返回，继续扫描；稳定到底后返回主页",
+        "pre_delay": 0,
+        "post_delay": 0,
+        "next": [
+            "CheckStopping",
+            "CharacterGridCandidate",
+            "[JumpBack]CharacterGridScroll",
+            "CharacterGridDone",
+            "CharacterGridFailed"
+        ],
+        "on_error": [
+            "CharacterGridForceFail"
+        ]
+    },
+    "CharacterGridCandidate": {
+        "desc": "点击当前页优先级最高的红点或 NEW 角色卡片，点击框落在卡片内部安全区域",
+        "recognition": {
+            "type": "Custom",
+            "param": {
+                "custom_recognition": "CharacterGridScan",
+                "custom_recognition_param": {
+                    "query": "candidate",
+                    "threshold": 0.85
+                }
             }
         },
+        "pre_delay": 0,
+        "action": {
+            "type": "Click"
+        },
+        "post_delay": 1200,
+        "next": [
+            "CharacterGridAck",
+            "FlagInCharacterDetail",
+            "FlagInCharacter"
+        ]
+    },
+    "CharacterGridAck": {
+        "desc": "点击候选后复核是否进入角色详情并记录角标，再进入信任奖励处理，避免非信任奖励红点被重复点击",
+        "recognition": {
+            "type": "Custom",
+            "param": {
+                "custom_recognition": "CharacterGridScan",
+                "custom_recognition_param": {
+                    "query": "ack",
+                    "threshold": 0.85
+                }
+            }
+        },
+        "pre_delay": 0,
+        "post_delay": 0,
+        "next": [
+            "FlagInCharacterDetail"
+        ]
+    },
+    "CharacterGridScroll": {
+        "desc": "当前页没有待检查角标时滚动约一行",
+        "recognition": {
+            "type": "Custom",
+            "param": {
+                "custom_recognition": "CharacterGridScan",
+                "custom_recognition_param": {
+                    "query": "scroll",
+                    "threshold": 0.85
+                }
+            }
+        },
+        "pre_delay": 0,
         "action": {
             "type": "Swipe",
             "param": {
                 "begin": [
-                    750,
-                    400
+                    645,
+                    590
                 ],
                 "end": [
-                    350,
-                    400
+                    645,
+                    290
                 ],
-                "duration": 200
+                "duration": 900
             }
         },
-        "post_delay": 1500
+        "post_delay": 1200
+    },
+    "CharacterGridDone": {
+        "desc": "角色列表已稳定到底，返回主页后结束任务",
+        "recognition": {
+            "type": "Custom",
+            "param": {
+                "custom_recognition": "CharacterGridScan",
+                "custom_recognition_param": {
+                    "query": "done",
+                    "threshold": 0.85
+                }
+            }
+        },
+        "pre_delay": 0,
+        "post_delay": 0,
+        "next": [
+            "NavigateHome"
+        ]
+    },
+    "CharacterGridFailed": {
+        "desc": "角色列表向下扫描达到上限后显式失败，避免静默漏领信任奖励",
+        "recognition": {
+            "type": "Custom",
+            "param": {
+                "custom_recognition": "CharacterGridScan",
+                "custom_recognition_param": {
+                    "query": "failed",
+                    "threshold": 0.85
+                }
+            }
+        },
+        "action": {
+            "type": "Custom",
+            "param": {
+                "custom_action": "CharacterGridAbort"
+            }
+        }
+    },
+    "CharacterGridForceFail": {
+        "desc": "扫描调度超时或异常时的显式失败兜底",
+        "recognition": {
+            "type": "DirectHit",
+            "param": {}
+        },
+        "action": {
+            "type": "Custom",
+            "param": {
+                "custom_action": "CharacterGridAbort"
+            }
+        }
+    },
+    "CharacterDetailExit": {
+        "desc": "角色详情处理完成后返回角色列表，避免误退列表回到主界面",
+        "recognition": {
+            "type": "TemplateMatch",
+            "param": {
+                "roi": [
+                    0,
+                    0,
+                    134,
+                    138
+                ],
+                "template": [
+                    "StartUp/BackButton.png",
+                    "StartUp/BackButton_2.png"
+                ],
+                "green_mask": true,
+                "threshold": 0.85
+            }
+        },
+        "pre_delay": 0,
+        "action": {
+            "type": "Click"
+        },
+        "post_delay": 1200,
+        "next": [
+            "FlagInCharacter"
+        ]
+    },
+    "CharacterRewardExit": {
+        "desc": "信任奖励处理完成后单击返回；只接受角色详情或角色列表，不重复点击",
+        "recognition": {
+            "type": "TemplateMatch",
+            "param": {
+                "roi": [
+                    0,
+                    0,
+                    134,
+                    138
+                ],
+                "template": [
+                    "StartUp/BackButton.png",
+                    "StartUp/BackButton_2.png"
+                ],
+                "green_mask": true,
+                "threshold": 0.85
+            }
+        },
+        "action": {
+            "type": "Click"
+        },
+        "post_delay": 1200,
+        "next": [
+            "FlagInCharacterDetail",
+            "FlagInCharacter"
+        ]
     },
     "HasProvidence": {
         "desc": "进入有标记的信任奖励界面",
@@ -229,7 +365,8 @@
                 ],
                 "template": [
                     "Character/TrustAwardSign.png"
-                ]
+                ],
+                "threshold": 0.85
             }
         },
         "action": {
@@ -237,8 +374,7 @@
         },
         "post_delay": 1400,
         "next": [
-            "FlagInProvidence",
-            "HasProvidence"
+            "FlagInProvidence"
         ]
     },
     "FlagInProvidence": {
@@ -255,7 +391,8 @@
                 "expected": [
                     "单品",
                     "文化"
-                ]
+                ],
+                "threshold": 0.85
             }
         },
         "post_delay": 1000,
@@ -264,7 +401,7 @@
             "[JumpBack]ObtainedTrust",
             "[JumpBack]HasTrustReward",
             "FlagInCharacterDetail",
-            "[JumpBack]BackButton"
+            "CharacterRewardExit"
         ]
     },
     "HasTrustReward": {
@@ -280,7 +417,8 @@
                 ],
                 "template": [
                     "Character/TrustAwardSign.png"
-                ]
+                ],
+                "threshold": 0.85
             }
         },
         "action": {
@@ -302,7 +440,8 @@
                 "template": [
                     "Character/TrustAwardCultureAvailable.png",
                     "Character/TrustAwardSingleAvailable.png"
-                ]
+                ],
+                "threshold": 0.85
             }
         },
         "action": {
