@@ -1,6 +1,6 @@
 from importlib import import_module
 
-SINK_MODULES = ("aspect_ratio", "return_main_guard")
+SINK_MODULES = ("aspect_ratio", "return_main_guard", "character_grid")
 
 
 def register_all() -> None:
