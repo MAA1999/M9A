@@ -54,8 +54,6 @@ class _GridState:
     scroll_signature: np.ndarray | None = None
     scan_stable: int = 0
     scan_swipes: int = 0
-    cached_markers: list[_Marker] | None = None
-    cached_grid_signature: np.ndarray | None = None
     processed: list[_Marker] = field(default_factory=list)
     pending: _Marker | None = None
     pending_attempts: int = 0
@@ -146,26 +144,13 @@ class CharacterGridScan(CustomRecognition):
         normalized_bgr = self._normalized_bgr(argv.image)
         normalized_rgb = np.ascontiguousarray(normalized_bgr[:, :, ::-1])
         signature = self._page_signature(normalized_rgb)
-        grid_signature = self._grid_signature(normalized_rgb)
-        markers: list[_Marker] | None = None
+        markers = self._detect_markers(context, normalized_bgr, threshold)
         if state.scan_signature is None:
             state.scan_signature = signature
-            markers = self._detect_markers(context, normalized_bgr, threshold)
-            self._remember_grid(state, markers, grid_signature)
         elif state.returning_from_detail:
-            reusable = self._can_reuse_grid(state, grid_signature)
             state.scan_signature = signature
-            state.pending = None
-            state.pending_attempts = 0
             state.returning_from_detail = False
-            if reusable:
-                markers = self._reuse_markers(context, normalized_bgr, state, threshold)
-            if markers is None:
-                markers = self._detect_markers(context, normalized_bgr, threshold)
-                self._remember_grid(state, markers, grid_signature)
-                logger.debug("[CharacterGrid] 已从详情返回，页面变化或局部复核失败，回退整页扫描")
         elif not self._same_page(signature, state.scan_signature):
-            markers = self._detect_markers(context, normalized_bgr, threshold)
             carried = [
                 marker
                 for marker in markers
@@ -175,11 +160,7 @@ class CharacterGridScan(CustomRecognition):
             state.processed = carried
             state.pending = None
             state.pending_attempts = 0
-            self._remember_grid(state, markers, grid_signature)
             logger.debug(f"[CharacterGrid] 翻页后保留 {len(carried)} 个已检查角标")
-        else:
-            markers = self._detect_markers(context, normalized_bgr, threshold)
-            self._remember_grid(state, markers, grid_signature)
 
         if state.pending is not None:
             pending_match = next((marker for marker in markers if marker.matches(state.pending)), None)
@@ -302,8 +283,6 @@ class CharacterGridScan(CustomRecognition):
         if state.scan_swipes >= _MAX_SCAN_SWIPES:
             return self._fail(state, f"向上扫描达到 {_MAX_SCAN_SWIPES} 次上限")
         state.scan_swipes += 1
-        state.cached_markers = None
-        state.cached_grid_signature = None
         return CustomRecognition.AnalyzeResult(
             box=[0, 0, 0, 0],
             detail={
@@ -354,11 +333,9 @@ class CharacterGridScan(CustomRecognition):
         context: Context,
         normalized_bgr: np.ndarray,
         threshold: float,
-        columns: tuple[int, ...] | None = None,
     ) -> list[_Marker]:
-        selected_columns = columns if columns is not None else tuple(range(_COLUMN_COUNT))
-        markers = self._detect_red(context, normalized_bgr, threshold, selected_columns)
-        markers.extend(self._detect_new(context, normalized_bgr, threshold, selected_columns))
+        markers = self._detect_red(context, normalized_bgr, threshold)
+        markers.extend(self._detect_new(context, normalized_bgr, threshold))
         return markers
 
     @staticmethod
@@ -366,10 +343,9 @@ class CharacterGridScan(CustomRecognition):
         context: Context,
         normalized_bgr: np.ndarray,
         threshold: float,
-        columns: tuple[int, ...],
     ) -> list[_Marker]:
         detected: list[_Marker] = []
-        for column in columns:
+        for column in range(_COLUMN_COUNT):
             card_left = _GRID_LEFT + _COLUMN_STEP * column
             roi = [
                 int(round(card_left + _MARKER_ROI_X_OFFSET)),
@@ -429,10 +405,9 @@ class CharacterGridScan(CustomRecognition):
         context: Context,
         normalized_bgr: np.ndarray,
         threshold: float,
-        columns: tuple[int, ...],
     ) -> list[_Marker]:
         detected: list[_Marker] = []
-        for column in columns:
+        for column in range(_COLUMN_COUNT):
             card_left = _GRID_LEFT + _COLUMN_STEP * column
             roi = [
                 int(round(card_left + 125)),
@@ -489,65 +464,6 @@ class CharacterGridScan(CustomRecognition):
         return sorted(detected, key=lambda marker: (marker.y, marker.column))
 
     @staticmethod
-    def _remember_grid(
-        state: _GridState,
-        markers: list[_Marker],
-        grid_signature: np.ndarray,
-    ) -> None:
-        state.cached_markers = list(markers)
-        state.cached_grid_signature = grid_signature
-
-    @staticmethod
-    def _can_reuse_grid(state: _GridState, grid_signature: np.ndarray) -> bool:
-        return (
-            state.cached_markers is not None
-            and state.cached_grid_signature is not None
-            and CharacterGridScan._same_grid_signature(state.cached_grid_signature, grid_signature)
-        )
-
-    def _reuse_markers(
-        self,
-        context: Context,
-        normalized_bgr: np.ndarray,
-        state: _GridState,
-        threshold: float,
-    ) -> list[_Marker] | None:
-        cached_markers = state.cached_markers
-        if cached_markers is None:
-            return None
-
-        pending = min(
-            (
-                marker
-                for marker in cached_markers
-                if not any(marker.matches(processed) for processed in state.processed)
-            ),
-            key=lambda marker: (marker.y, marker.column),
-            default=None,
-        )
-        if pending is None:
-            logger.debug("[CharacterGrid] 同页缓存已全部处理，回退整页重扫")
-            return None
-
-        columns = (pending.column,)
-        if state.processed and state.processed[-1].column != pending.column:
-            columns += (state.processed[-1].column,)
-        live_markers = self._detect_markers(context, normalized_bgr, threshold, columns=columns)
-        fresh = next((marker for marker in live_markers if marker.matches(pending)), None)
-        if fresh is None:
-            return None
-
-        updated = [marker for marker in cached_markers if marker.column not in columns]
-        updated.extend(live_markers)
-        updated.sort(key=lambda marker: (marker.y, marker.column))
-        state.cached_markers = updated
-        logger.debug(
-            f"[CharacterGrid] 复用同页缓存并局部复核候选：kind={fresh.kind}, "
-            f"column={fresh.column + 1}, y={fresh.y}, score={fresh.score:.4f}"
-        )
-        return updated
-
-    @staticmethod
     def _normalized_bgr(image: np.ndarray) -> np.ndarray:
         if image.ndim == 2:
             bgr = np.repeat(image[..., None], 3, axis=2)
@@ -575,17 +491,6 @@ class CharacterGridScan(CustomRecognition):
         crop = image[_VIEW_TOP:_VIEW_BOTTOM, 100:1180]
         resized = Image.fromarray(crop).convert("L").resize((16, 9), Image.Resampling.LANCZOS)
         return np.asarray(resized, dtype=np.float32)
-
-    @staticmethod
-    def _grid_signature(image: np.ndarray) -> np.ndarray:
-        crop = image[_VIEW_TOP:_VIEW_BOTTOM, 100:1180]
-        resized = Image.fromarray(crop).convert("L").resize((48, 27), Image.Resampling.BILINEAR)
-        return np.asarray(resized, dtype=np.float32)
-
-    @staticmethod
-    def _same_grid_signature(left: np.ndarray, right: np.ndarray) -> bool:
-        difference = np.abs(left - right)
-        return float(difference.mean()) <= 2.5 and int((difference > 24.0).sum()) <= 8
 
     @staticmethod
     def _same_page(left: np.ndarray, right: np.ndarray) -> bool:
