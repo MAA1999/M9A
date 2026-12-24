@@ -52,6 +52,10 @@
                 {
                     "name": "逐洋流而行",
                     "enabled": false
+                },
+                {
+                    "name": "群星征服战",
+                    "enabled": false
                 }
             ]
         }
