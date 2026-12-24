@@ -77,7 +77,8 @@
                 "CUB_StartAllIn",
                 "WarehouseInventoryScan",
                 "ArtOfIlluminationScratch",
-                "RecordStoryProgress"
+                "RecordStoryProgress",
+                "CharacterGridAbort"
             ]
         }
     },
@@ -306,6 +307,9 @@
         },
         {
             "$ref": "#/$defs/RecordStoryProgress"
+        },
+        {
+            "$ref": "#/$defs/CharacterGridAbort"
         }
     ],
     "$defs": {
@@ -1456,6 +1460,14 @@
                 "custom_action": {
                     "const": "RecordStoryProgress",
                     "description": "读取名片详情页「你在哪一幕？」的主线进度并缓存到当前进程"
+                }
+            }
+        },
+        "CharacterGridAbort": {
+            "properties": {
+                "custom_action": {
+                    "const": "CharacterGridAbort",
+                    "description": "角色列表角标扫描异常时显式终止任务。"
                 }
             }
         }
