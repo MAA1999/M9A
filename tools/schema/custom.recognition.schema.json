@@ -36,7 +36,8 @@
                 "CosmicConquestTrainingPage",
                 "CosmicConquestPrepPage",
                 "CosmicConquestExpressPage",
-                "CosmicConquestCountReached"
+                "CosmicConquestCountReached",
+                "CharacterGridScan"
             ]
         }
     },
@@ -139,6 +140,9 @@
         },
         {
             "$ref": "#/$defs/CosmicConquestCountReached"
+        },
+        {
+            "$ref": "#/$defs/CharacterGridScan"
         }
     ],
     "$defs": {
@@ -1414,6 +1418,46 @@
                     "required": [
                         "node",
                         "limit"
+                    ],
+                    "additionalProperties": false
+                }
+            }
+        },
+        "CharacterGridScan": {
+            "allOf": [
+                {
+                    "$ref": "#/$defs/RequiredParam"
+                }
+            ],
+            "properties": {
+                "custom_recognition": {
+                    "const": "CharacterGridScan",
+                    "description": "角色列表角标扫描：红点与 NEW 卡片点击、逐屏滚动及底部判定"
+                },
+                "custom_recognition_param": {
+                    "type": "object",
+                    "properties": {
+                        "query": {
+                            "type": "string",
+                            "enum": [
+                                "candidate",
+                                "ack",
+                                "scroll",
+                                "done",
+                                "failed"
+                            ],
+                            "description": "扫描状态机查询"
+                        },
+                        "threshold": {
+                            "type": "number",
+                            "minimum": 0,
+                            "maximum": 1,
+                            "description": "红点与 NEW 角标模板匹配阈值"
+                        }
+                    },
+                    "required": [
+                        "query",
+                        "threshold"
                     ],
                     "additionalProperties": false
                 }

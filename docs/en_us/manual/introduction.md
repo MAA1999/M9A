@@ -365,8 +365,8 @@ This is a beta feature; please report any issues encountered.
 
 ### Trust Rewards
 
-Start from the main interface to automatically enter the character list, sort by trust in descending order, and collect Single/Culture trust rewards for characters with unlocked trust rewards.
+Starting from the main interface, the task enters the character list and scans downward from the current list position for red dots or `NEW` badges at the upper-right corners of cards. It only opens marked characters to check for and collect Single/Culture trust rewards.
 
 ::: note
-Start the task from the main interface. Characters are sorted by trust descending and the task scrolls through the full list automatically. Only characters with unlocked trust rewards are collected.
+Start the task from the main interface. A `NEW` badge replaces the red dot display, so characters marked `NEW` are also opened for confirmation; unmarked characters are not opened one by one.
 :::

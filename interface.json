@@ -220,6 +220,7 @@
         "tasks/TrustReward.json",
         "tasks/WarehouseInventory.json",
         "tasks/CritterBluff.json",
+        "tasks/OceanCurrent.json",
         "tasks/EventShop.json",
         "tasks/CosmicConquest.json"
     ]

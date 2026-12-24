@@ -15,6 +15,7 @@ RECO_MODULES = (
     "critter_crash",
     "close_ad",
     "cosmic_conquest",
+    "character",
 )
 
 
