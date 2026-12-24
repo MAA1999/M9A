@@ -1,6 +1,6 @@
 {
     "BalancedFarming": {
-        "desc": "任务入口：重置库存保持规划状态",
+        "desc": "任务入口：重置库存保持规划状态，先读名片主线进度再进规划",
         "action": {
             "type": "Custom",
             "param": {
@@ -9,6 +9,123 @@
         },
         "next": [
             "[JumpBack]ReturnMain",
+            "BF_OpenProfile",
+            "BF_Plan"
+        ]
+    },
+    "BF_OpenProfile": {
+        "desc": "主界面点击左上角等级区域直接打开司辰名片详情页以读取主线进度",
+        "recognition": {
+            "type": "OCR",
+            "param": {
+                "roi": [
+                    45,
+                    38,
+                    80,
+                    48
+                ],
+                "expected": "\\d+"
+            }
+        },
+        "action": {
+            "type": "Click"
+        },
+        "post_wait_freezes": {
+            "time": 300,
+            "target": [
+                40,
+                402,
+                340,
+                90
+            ],
+            "timeout": 2000
+        },
+        "timeout": 5000,
+        "next": [
+            "BF_ReadStoryProgress"
+        ],
+        "on_error": [
+            "BF_ExitProfile"
+        ]
+    },
+    "BF_StoryProgressLabel": {
+        "desc": "确认当前位于名片详情页（存在「你在哪一幕？」标题）",
+        "recognition": {
+            "type": "OCR",
+            "param": {
+                "roi": [
+                    40,
+                    402,
+                    160,
+                    45
+                ],
+                "expected": "你在哪一幕"
+            }
+        }
+    },
+    "BF_StoryProgressValue": {
+        "desc": "读取名片详情页「你在哪一幕？」下方的主线进度文本（如《12TH-1河岸静悄悄》）",
+        "recognition": {
+            "type": "OCR",
+            "param": {
+                "roi": [
+                    40,
+                    448,
+                    340,
+                    42
+                ],
+                "only_rec": true
+            }
+        }
+    },
+    "BF_ReadStoryProgress": {
+        "desc": "读取并缓存当前账号主线进度，随后退出名片回主界面",
+        "recognition": {
+            "type": "And",
+            "param": {
+                "all_of": [
+                    "BF_StoryProgressLabel",
+                    "BF_StoryProgressValue"
+                ]
+            }
+        },
+        "action": {
+            "type": "Custom",
+            "param": {
+                "custom_action": "RecordStoryProgress"
+            }
+        },
+        "next": [
+            "BF_ExitProfile"
+        ]
+    },
+    "BF_ExitProfile": {
+        "desc": "退出名片详情页或快捷菜单回到主界面，然后进入规划",
+        "timeout": 15000,
+        "next": [
+            "BF_AtMainForPlan",
+            "[JumpBack]BackButton"
+        ],
+        "on_error": [
+            "BF_Plan"
+        ]
+    },
+    "BF_AtMainForPlan": {
+        "desc": "确认已从名片页回到主界面（左侧栏出现仓库入口），进入库存保持规划",
+        "recognition": {
+            "type": "OCR",
+            "param": {
+                "roi": [
+                    57,
+                    372,
+                    42,
+                    22
+                ],
+                "expected": "仓库",
+                "only_rec": true
+            }
+        },
+        "next": [
             "BF_Plan"
         ]
     },

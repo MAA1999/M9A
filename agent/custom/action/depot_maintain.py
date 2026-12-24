@@ -46,6 +46,7 @@ from utils.material_catalog import (
 from utils.params import parse_params
 from utils.runtime_paths import get_runtime_paths
 from utils.settlement_drops import read_battle_drops
+from utils.story_progress import clear_current_progress, get_current_progress, resolve_stage_for_progress
 from utils.warehouse_snapshot import (
     load_snapshot_file,
     save_snapshot_file,
@@ -723,6 +724,7 @@ class DepotMaintainInit(CustomAction):
         _state.observed = 0
         _state.persisted = 0
         _state.stopped = False
+        clear_current_progress()
         _state.rounds = 0
         _state.completed = []
         _state.unmet = []
@@ -857,10 +859,21 @@ class DepotMaintainPlan(CustomAction):
             return CustomAction.RunResult(success=True)
 
         entry, deficit = decision
+        progress = get_current_progress()
+        stage = resolve_stage_for_progress(entry.item_id, entry.stage.code, entry.level, progress)
+        if stage is None:
+            label = material_label(entry.item_id, catalog)
+            logger.error(f"材料 {label} 在当前主线进度下没有可用关卡（进度: {progress}），终止任务")
+            return CustomAction.RunResult(success=False)
+        if stage != entry.stage.code and progress is not None:
+            logger.info(
+                f"材料 {material_label(entry.item_id, catalog)} 推荐关卡 {entry.stage.code} "
+                f"超出当前主线进度 {progress[0]}-{progress[1]}，改刷 {stage} {entry.level}"
+            )
         runs = runs_for(deficit, entry)
         label = material_label(entry.item_id, catalog)
         # 本轮的上报开关先算出来：读数模式依赖它，而节点数据里还是上一轮的残留值
-        reportable = report_enabled(context, entry.stage.code, entry.level)
+        reportable = report_enabled(context, stage, entry.level)
         _state.read_mode = _pick_read_mode(entry.item_id, label, reportable=reportable)
         # 未登记 per_run 的材料掉落量不确定，不向用户报「每局约 N 个」这种估算出来的确定数
         if entry.per_run:
@@ -870,7 +883,7 @@ class DepotMaintainPlan(CustomAction):
         logger.info(
             f"库存保持目标: {label} 当前 {inventory[entry.item_id]} / "
             f"目标 {targets.get(entry.item_id, 0)}，缺口 {deficit}，"
-            f"{pace}{candy_note(entry.item_id, candy_caps)}，关卡 {entry.stage.code} {entry.level}"
+            f"{pace}{candy_note(entry.item_id, candy_caps)}，关卡 {stage} {entry.level}"
         )
 
         # 同一关卡续刷且上一批就地在关卡页结束（复现按钮可见）→ 直接重选复现次数，
@@ -887,7 +900,7 @@ class DepotMaintainPlan(CustomAction):
             current=inventory[entry.item_id],
             target=targets[entry.item_id],
         )
-        _state.stage = entry.stage.code
+        _state.stage = stage
         _state.level = entry.level
         _state.deficit = deficit
         _state.runs = runs
@@ -901,7 +914,7 @@ class DepotMaintainPlan(CustomAction):
         context.override_pipeline(
             {
                 "SelectCombatStage": {
-                    "action": {"param": {"custom_action_param": {"stage": entry.stage.code}}},
+                    "action": {"param": {"custom_action_param": {"stage": stage}}},
                     "attach": {"level": entry.level, "depot_accumulate": 1},
                 },
                 "AllIn": {
@@ -916,13 +929,13 @@ class DepotMaintainPlan(CustomAction):
         # 上一批就地结束时游戏停在关卡页（「复现」按钮可见）：同关卡就原地重选次数续刷；
         # 换关卡时从主界面的「进入」按钮重新导航。
         on_stage_page = _replay_ui_visible(context)
-        same_stage = previous_stage == entry.stage.code and previous_level == entry.level
+        same_stage = previous_stage == stage and previous_level == entry.level
         if same_stage and on_stage_page:
             logger.debug("上一批就地在关卡页结束，直接重选复现次数续刷")
             context.override_next(PLAN_NODE, ["AllIn"])
         else:
             if on_stage_page:
-                logger.info(f"目标换到 {entry.stage.code}，先回主界面再重新导航")
+                logger.info(f"目标换到 {stage}，先回主界面再重新导航")
                 detail = context.run_task(HOME_ENTRY)
                 if detail is None or detail.status.failed:
                     logger.warning("换关卡前未能回到主界面")
