@@ -386,8 +386,8 @@
         "post_delay": 0
     },
     "OceanCurrentContinue": {
-        "desc": "点击成功结算页底部空白处。若首次点击被延迟弹出的奖励页接收，回到结算后再点",
-        "max_hit": 3,
+        "desc": "点击成功结算页底部空白处。若首次点击被延迟弹出的奖励页接收，回到结算后再点；整次任务最多 10 关、每关最多点 3 次",
+        "max_hit": 30,
         "recognition": {
             "type": "And",
             "param": {
@@ -439,7 +439,7 @@
         ]
     },
     "OceanCurrentNextStage": {
-        "desc": "游戏自动选中下一关，只确认关卡详情已显示，不再点击开始",
+        "desc": "游戏自动选中下一关后回到入口：未领奖且可开始时继续挑战，已领奖则正常结束",
         "recognition": {
             "type": "Or",
             "param": {
@@ -447,6 +447,9 @@
                     "OceanCurrentStart"
                 ]
             }
-        }
+        },
+        "next": [
+            "OceanCurrent"
+        ]
     }
 }
