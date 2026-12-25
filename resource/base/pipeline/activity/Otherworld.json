@@ -1,0 +1,1330 @@
+// 隙中仙境（常驻经营玩法），每天跑一次，把余光用完。玩到哪一步都能接着跑，前提是右上角已经有「探索」
+//
+// 主线是一个循环：
+//   Town_Start → Town           从左往右逐屏整理城镇：升级、招募、给空位派人
+//       ↳ Explore_Enter         看完城镇后去一次探索地图，从下往上逐屏给资源点派人，再回来
+//     → Turn                    连续推进 5 回合，经 Turn_BackToTown 回到 Town_Start；余光用完就结束
+//
+// 派人和招募的配合：有空位却没有空闲同伴时，Picker_NoIdle 关掉三处补位并打开招募；招募结束后 Recruit_Leave 反过来设回去。
+// 循环终止：带 max_hit 的节点由 Turn_BackToTown 每轮清零，拖动的由 Town_Start 清零（新增时记得加进名单）；
+//   Town_Start、Recheck、GoHome、Home_Banner 不清零，限制整个任务的次数。
+// 出错恢复：只有一条路，等不到预期界面就走 Recheck，从入口重新认界面。偶尔自动弹出的剧情也在入口跳过：
+//   确认框后面压暗的「跳过」仍认得出，所以 Confirm 要排在 SkipButton 前面，否则会一直点「跳过」。
+//
+// 不做的事：建造新建筑（会触发强制引导）、接集市订单、刷新专长、升级同伴、看剧情，留给玩家自己决定。
+{
+    "Otherworld": {
+        "desc": "任务入口：玩法内任意界面都能接手；在别处时先回主界面再从横幅进入",
+        "timeout": 10000,
+        "next": [
+            "[JumpBack]Otherworld_Turn_OrderResult",
+            "[JumpBack]Otherworld_Turn_Event",
+            "[JumpBack]Confirm",
+            "[JumpBack]SkipButton",
+            "Otherworld_Town_Start",
+            "[JumpBack]Otherworld_Explore_Leave",
+            "[JumpBack]Otherworld_Panel_Close",
+            "[JumpBack]Otherworld_Home_Banner",
+            "[JumpBack]HomeLoading",
+            "[JumpBack]BackButton"
+        ],
+        "on_error": ["Otherworld_GoHome"]
+    },
+    "Otherworld_GoHome": {
+        "desc": "等了 10 秒还认不出是哪里，才回主界面再进来。ReturnMain 不等待，放进入口会在切换画面时抢跑；它整个任务只能用一次，所以先清零",
+        "max_hit": 3,
+        "action": {
+            "type": "Custom",
+            "param": {
+                "custom_action": "ResetCount",
+                "custom_action_param": {
+                    "nodes": ["ReturnMain"]
+                }
+            }
+        },
+        "next": [
+            "[JumpBack]ReturnMain",
+            "Otherworld"
+        ]
+    },
+    "Otherworld_Recheck": {
+        "desc": "等不到预期界面时重新认界面",
+        "max_hit": 10,
+        "next": ["Otherworld"]
+    },
+    "Otherworld_Home_Banner": {
+        "desc": "主界面右下角的「隙中仙境」横幅。加载要几秒，在这里等城镇出来，否则入口会以为迷路了，又退回主界面",
+        "max_hit": 10,
+        "recognition": {
+            "type": "OCR",
+            "param": {
+                "roi": [
+                    1060,
+                    595,
+                    130,
+                    40
+                ],
+                "expected": ["隙中仙境"]
+            }
+        },
+        "action": {
+            "type": "Click"
+        },
+        "timeout": 60000,
+        "next": [
+            "Otherworld_Town_Shown",
+            "Otherworld_Home_Banner"
+        ],
+        "on_error": ["Otherworld_Recheck"]
+    },
+    "Otherworld_Town_Shown": {
+        "desc": "城镇地图：右上角「探索」右端的「≫」。按钮半透明，文字会被底下的建筑标签盖住，所以认图标；被弹窗压暗时图标仍认得出，所以还要有「推进」",
+        "recognition": {
+            "type": "And",
+            "param": {
+                "all_of": [
+                    "Otherworld_Turn_Advance",
+                    {
+                        "recognition": {
+                            "type": "TemplateMatch",
+                            "param": {
+                                "roi": [
+                                    1205,
+                                    120,
+                                    70,
+                                    65
+                                ],
+                                "template": ["Otherworld/TownFlag.png"],
+                                "threshold": 0.7
+                            }
+                        }
+                    }
+                ],
+                "box_index": 1
+            }
+        }
+    },
+    "Otherworld_Explore_Shown": {
+        "desc": "探索地图：同一位置是教堂图标（返回城镇）",
+        "recognition": {
+            "type": "TemplateMatch",
+            "param": {
+                "roi": [
+                    1205,
+                    120,
+                    70,
+                    65
+                ],
+                "template": ["Otherworld/ExploreFlag.png"],
+                "threshold": 0.75
+            }
+        }
+    },
+
+    // ==================== 整理城镇 ====================
+    "Otherworld_Town_Start": {
+        "desc": "整理的开头。出错重来也走这里，所以只清零拖动次数",
+        "max_hit": 15,
+        "recognition": {
+            "type": "And",
+            "param": {
+                "all_of": ["Otherworld_Town_Shown"]
+            }
+        },
+        "action": {
+            "type": "Custom",
+            "param": {
+                "custom_action": "ResetCount",
+                "custom_action_param": {
+                    "nodes": [
+                        "Otherworld_Town_DragToRight",
+                        "Otherworld_Explore_DragToTop"
+                    ]
+                }
+            }
+        },
+        "next": ["Otherworld_Town_DragToLeft"],
+        "on_error": ["Otherworld_Recheck"]
+    },
+    "Otherworld_Town_DragToLeft": {
+        "desc": "向右下拖到左上角。拖动后都等地图停稳再认，否则按旧位置点会点空",
+        "action": {
+            "type": "Swipe",
+            "param": {
+                "begin": [
+                    340,
+                    280,
+                    20,
+                    20
+                ],
+                "end": [
+                    990,
+                    560,
+                    20,
+                    20
+                ],
+                "duration": 500
+            }
+        },
+        "repeat": 4,
+        "repeat_delay": 500,
+        "post_wait_freezes": {
+            "time": 300,
+            "target": [
+                300,
+                200,
+                700,
+                350
+            ],
+            "timeout": 3000
+        },
+        "next": ["Otherworld_Town"],
+        "on_error": ["Otherworld_Recheck"]
+    },
+    "Otherworld_Town": {
+        "desc": "城镇中心节点：处理完当前画面里的事，再往右拖一屏；拖满 3 次就到最右边了，去探索补一次人，然后推进",
+        "recognition": {
+            "type": "And",
+            "param": {
+                "all_of": ["Otherworld_Town_Shown"]
+            }
+        },
+        "next": [
+            "[JumpBack]Otherworld_Town_Upgrade",
+            "[JumpBack]Otherworld_Town_RecruitForGoal",
+            "[JumpBack]Otherworld_Town_RecruitForSlot",
+            "[JumpBack]Otherworld_Town_EmptySlot",
+            "[JumpBack]Otherworld_Town_DragToRight",
+            "[JumpBack]Otherworld_Explore_Enter",
+            "Otherworld_Turn"
+        ],
+        "on_error": ["Otherworld_Recheck"]
+    },
+    "Otherworld_Town_Upgrade": {
+        "desc": "资源够升级的建筑，名字旁有金色双箭头（随名字向左或向右倾斜）",
+        "max_hit": 4,
+        "recognition": {
+            "type": "TemplateMatch",
+            "param": {
+                "roi": [
+                    262,
+                    60,
+                    790,
+                    530
+                ],
+                "template": [
+                    "Otherworld/UpgradeMarkDown.png",
+                    "Otherworld/UpgradeMarkUp.png"
+                ],
+                "threshold": [
+                    0.75,
+                    0.75
+                ]
+            }
+        },
+        "action": {
+            "type": "Click"
+        },
+        "next": ["Otherworld_Panel"],
+        "on_error": ["Otherworld_Recheck"]
+    },
+    "Otherworld_Town_RecruitForGoal": {
+        "desc": "任务栏里有「结识N个同伴」：点左下角「角色」文字上方的头像，去招募",
+        "max_hit": 1,
+        "recognition": {
+            "type": "And",
+            "param": {
+                "all_of": [
+                    {
+                        "recognition": {
+                            "type": "OCR",
+                            "param": {
+                                "roi": [
+                                    40,
+                                    180,
+                                    220,
+                                    300
+                                ],
+                                "expected": ["结识"]
+                            }
+                        }
+                    },
+                    {
+                        "recognition": {
+                            "type": "OCR",
+                            "param": {
+                                "roi": [
+                                    160,
+                                    655,
+                                    66,
+                                    38
+                                ],
+                                "expected": ["角色"]
+                            }
+                        }
+                    }
+                ],
+                "box_index": 1
+            }
+        },
+        "action": {
+            "type": "Click",
+            "param": {
+                "target_offset": [
+                    0,
+                    -50,
+                    0,
+                    0
+                ]
+            }
+        },
+        "next": ["Otherworld_Companions_Recruit"],
+        "on_error": ["Otherworld_Recheck"]
+    },
+    "Otherworld_Town_RecruitForSlot": {
+        "desc": "有空位没人填：去招募。平时关着，由 Picker_NoIdle 打开",
+        "enabled": false,
+        "max_hit": 1,
+        "recognition": {
+            "type": "OCR",
+            "param": {
+                "roi": [
+                    160,
+                    655,
+                    66,
+                    38
+                ],
+                "expected": ["角色"]
+            }
+        },
+        "action": {
+            "type": "Click",
+            "param": {
+                "target_offset": [
+                    0,
+                    -50,
+                    0,
+                    0
+                ]
+            }
+        },
+        "next": ["Otherworld_Companions_Recruit"],
+        "on_error": ["Otherworld_Recheck"]
+    },
+    "Otherworld_Town_EmptySlot": {
+        "desc": "四个产资源建筑名字上方的空位「+」（随名字向左或向右倾斜）。只在名字附近找，因为集市待接的订单也是同样的「+」。同屏最多有两个这样的建筑，一次识别只能用一个名字定位，所以按不会同屏的分两组。圆底是半透明的，模板只留笔画",
+        "max_hit": 4,
+        "recognition": {
+            "type": "Or",
+            "param": {
+                "any_of": [
+                    {
+                        "recognition": {
+                            "type": "And",
+                            "param": {
+                                "all_of": [
+                                    {
+                                        "sub_name": "SlotBuilding",
+                                        "recognition": {
+                                            "type": "OCR",
+                                            "param": {
+                                                "roi": [
+                                                    262,
+                                                    60,
+                                                    790,
+                                                    530
+                                                ],
+                                                "expected": [
+                                                    "引光室",
+                                                    "常春温室"
+                                                ]
+                                            }
+                                        }
+                                    },
+                                    {
+                                        "recognition": {
+                                            "type": "TemplateMatch",
+                                            "param": {
+                                                "roi": "SlotBuilding",
+                                                "roi_offset": [
+                                                    -60,
+                                                    -125,
+                                                    150,
+                                                    70
+                                                ],
+                                                "template": [
+                                                    "Otherworld/EmptySlotTownDown.png",
+                                                    "Otherworld/EmptySlotTownUp.png"
+                                                ],
+                                                "green_mask": true,
+                                                "threshold": [
+                                                    0.7,
+                                                    0.7
+                                                ]
+                                            }
+                                        }
+                                    }
+                                ],
+                                "box_index": 1
+                            }
+                        }
+                    },
+                    {
+                        "recognition": {
+                            "type": "And",
+                            "param": {
+                                "all_of": [
+                                    {
+                                        "sub_name": "SlotBuilding",
+                                        "recognition": {
+                                            "type": "OCR",
+                                            "param": {
+                                                "roi": [
+                                                    262,
+                                                    60,
+                                                    790,
+                                                    530
+                                                ],
+                                                "expected": [
+                                                    "反射工坊",
+                                                    "蜡中船"
+                                                ]
+                                            }
+                                        }
+                                    },
+                                    {
+                                        "recognition": {
+                                            "type": "TemplateMatch",
+                                            "param": {
+                                                "roi": "SlotBuilding",
+                                                "roi_offset": [
+                                                    -60,
+                                                    -125,
+                                                    150,
+                                                    70
+                                                ],
+                                                "template": [
+                                                    "Otherworld/EmptySlotTownDown.png",
+                                                    "Otherworld/EmptySlotTownUp.png"
+                                                ],
+                                                "green_mask": true,
+                                                "threshold": [
+                                                    0.7,
+                                                    0.7
+                                                ]
+                                            }
+                                        }
+                                    }
+                                ],
+                                "box_index": 1
+                            }
+                        }
+                    }
+                ]
+            }
+        },
+        "action": {
+            "type": "Click"
+        },
+        "next": ["Otherworld_Panel"],
+        "on_error": ["Otherworld_Recheck"]
+    },
+    "Otherworld_Town_DragToRight": {
+        "desc": "向左下拖，露出右上方",
+        "max_hit": 3,
+        "recognition": {
+            "type": "And",
+            "param": {
+                "all_of": ["Otherworld_Town_Shown"]
+            }
+        },
+        "action": {
+            "type": "Swipe",
+            "param": {
+                "begin": [
+                    990,
+                    280,
+                    20,
+                    20
+                ],
+                "end": [
+                    340,
+                    560,
+                    20,
+                    20
+                ],
+                "duration": 500
+            }
+        },
+        "post_wait_freezes": {
+            "time": 300,
+            "target": [
+                300,
+                200,
+                700,
+                350
+            ],
+            "timeout": 3000
+        }
+    },
+
+    // ==================== 建筑 / 资源点面板 ====================
+    "Otherworld_Panel": {
+        "desc": "面板中心节点：升到升不动，再补满空位，然后关闭。各面板的标题和按钮都不同，只有分隔线左端的装饰编号「73·99·56」是共有的",
+        "recognition": {
+            "type": "OCR",
+            "param": {
+                "roi": [
+                    6,
+                    548,
+                    112,
+                    28
+                ],
+                "expected": ["73"]
+            }
+        },
+        "next": [
+            "[JumpBack]Otherworld_Panel_Upgrade",
+            "Otherworld_Panel_EmptySlot",
+            "Otherworld_Panel_Close"
+        ],
+        "on_error": ["Otherworld_Recheck"]
+    },
+    "Otherworld_Panel_Upgrade": {
+        "desc": "「升级」按钮，资源够时是红色，不够时是灰色。点完进确认页，按钮还在原位，再点一次才生效",
+        "max_hit": 20,
+        "recognition": {
+            "type": "And",
+            "param": {
+                "all_of": [
+                    {
+                        "recognition": {
+                            "type": "OCR",
+                            "param": {
+                                "roi": [
+                                    1080,
+                                    600,
+                                    130,
+                                    85
+                                ],
+                                "expected": ["升级"]
+                            }
+                        }
+                    },
+                    {
+                        "recognition": {
+                            "type": "ColorMatch",
+                            "param": {
+                                "roi": [
+                                    1050,
+                                    600,
+                                    175,
+                                    85
+                                ],
+                                "lower": [
+                                    70,
+                                    5,
+                                    15
+                                ],
+                                "upper": [
+                                    150,
+                                    50,
+                                    60
+                                ],
+                                "count": 3000
+                            }
+                        }
+                    }
+                ]
+            }
+        },
+        "action": {
+            "type": "Click"
+        },
+        "post_delay": 1000
+    },
+    "Otherworld_Panel_EmptySlot": {
+        "desc": "面板底部的空位「+」。选完人会回到 Panel",
+        "recognition": {
+            "type": "TemplateMatch",
+            "param": {
+                "roi": [
+                    20,
+                    585,
+                    800,
+                    110
+                ],
+                "template": ["Otherworld/EmptySlotPanel.png"],
+                "threshold": 0.8
+            }
+        },
+        "action": {
+            "type": "Click"
+        },
+        "next": ["Otherworld_Picker"],
+        "on_error": ["Otherworld_Recheck"]
+    },
+    "Otherworld_Panel_Close": {
+        "desc": "点面板右侧的「×」。它是半透明细线，压在地图上认不稳，各面板位置固定，所以用固定坐标",
+        "recognition": {
+            "type": "And",
+            "param": {
+                "all_of": ["Otherworld_Panel"]
+            }
+        },
+        "action": {
+            "type": "Click",
+            "param": {
+                "target": [
+                    1200,
+                    521,
+                    22,
+                    22
+                ]
+            }
+        },
+        "next": [
+            "Otherworld_Town_Shown",
+            "Otherworld_Explore_Shown"
+        ],
+        "on_error": ["Otherworld_Recheck"]
+    },
+
+    // ==================== 给空位选同伴 ====================
+    "Otherworld_Picker": {
+        "desc": "选人中心节点。游戏把已派驻的排最前，后面依次是带大拇指的推荐同伴、其余空闲同伴、已派往别处的同伴，所以从左往右选就行。已派往别处的也能选中，会被调走，因此只点亮着的（空闲的）卡",
+        "recognition": {
+            "type": "OCR",
+            "param": {
+                "roi": [
+                    630,
+                    136,
+                    240,
+                    40
+                ],
+                "expected": ["委托角色"]
+            }
+        },
+        "next": [
+            "[JumpBack]Otherworld_Picker_MultiSelect",
+            "Otherworld_Picker_Full",
+            "[JumpBack]Otherworld_Picker_First",
+            "[JumpBack]Otherworld_Picker_Next",
+            "Otherworld_Picker_NoIdle"
+        ],
+        "on_error": ["Otherworld_Recheck"]
+    },
+    "Otherworld_Picker_MultiSelect": {
+        "desc": "「快捷选择」是多选开关，灰字表示没开；开着才能一次填满所有空位",
+        "max_hit": 3,
+        "recognition": {
+            "type": "And",
+            "param": {
+                "all_of": [
+                    {
+                        "recognition": {
+                            "type": "OCR",
+                            "param": {
+                                "roi": [
+                                    622,
+                                    600,
+                                    106,
+                                    44
+                                ],
+                                "expected": ["快捷选择"]
+                            }
+                        }
+                    },
+                    {
+                        "recognition": {
+                            "type": "ColorMatch",
+                            "param": {
+                                "roi": [
+                                    628,
+                                    608,
+                                    92,
+                                    28
+                                ],
+                                "lower": [
+                                    105,
+                                    105,
+                                    85
+                                ],
+                                "upper": [
+                                    175,
+                                    175,
+                                    155
+                                ],
+                                "count": 150
+                            }
+                        }
+                    }
+                ]
+            }
+        },
+        "action": {
+            "type": "Click"
+        }
+    },
+    "Otherworld_Picker_Full": {
+        "desc": "标题「选择委托角色：已选/上限」两个数相等",
+        "recognition": {
+            "type": "OCR",
+            "param": {
+                "roi": [
+                    630,
+                    136,
+                    240,
+                    40
+                ],
+                "expected": ["([1-5])/\\1$"]
+            }
+        },
+        "next": ["Otherworld_Picker_Confirm"],
+        "on_error": ["Otherworld_Recheck"]
+    },
+    "Otherworld_Picker_First": {
+        "desc": "还没选人：点第 1 张",
+        "max_hit": 30,
+        "recognition": {
+            "type": "And",
+            "param": {
+                "all_of": [
+                    {
+                        "recognition": {
+                            "type": "OCR",
+                            "param": {
+                                "roi": [
+                                    630,
+                                    136,
+                                    240,
+                                    40
+                                ],
+                                "expected": ["0/[1-5]$"]
+                            }
+                        }
+                    },
+                    {
+                        "recognition": {
+                            "type": "ColorMatch",
+                            "param": {
+                                "roi": [
+                                    651,
+                                    224,
+                                    60,
+                                    50
+                                ],
+                                "lower": [
+                                    180,
+                                    180,
+                                    160
+                                ],
+                                "upper": [
+                                    255,
+                                    255,
+                                    255
+                                ],
+                                "count": 200
+                            }
+                        }
+                    }
+                ],
+                "box_index": 1
+            }
+        },
+        "action": {
+            "type": "Click"
+        }
+    },
+    "Otherworld_Picker_Next": {
+        "desc": "已选的卡有发光金框，接着点它右边那张。模板是「金框卡和右边没选的卡」之间的接缝，整排只有最后一张已选的卡右边才有",
+        "max_hit": 60,
+        "recognition": {
+            "type": "And",
+            "param": {
+                "all_of": [
+                    {
+                        "sub_name": "LastSelected",
+                        "recognition": {
+                            "type": "TemplateMatch",
+                            "param": {
+                                "roi": [
+                                    641,
+                                    262,
+                                    600,
+                                    60
+                                ],
+                                "template": ["Otherworld/CompanionLastSelected.png"],
+                                "threshold": 0.82
+                            }
+                        }
+                    },
+                    {
+                        "recognition": {
+                            "type": "ColorMatch",
+                            "param": {
+                                "roi": "LastSelected",
+                                "roi_offset": [
+                                    40,
+                                    -56,
+                                    28,
+                                    20
+                                ],
+                                "lower": [
+                                    180,
+                                    180,
+                                    160
+                                ],
+                                "upper": [
+                                    255,
+                                    255,
+                                    255
+                                ],
+                                "count": 200
+                            }
+                        }
+                    }
+                ],
+                "box_index": 1
+            }
+        },
+        "action": {
+            "type": "Click"
+        }
+    },
+    "Otherworld_Picker_NoIdle": {
+        "desc": "没填满，第一排却已经出现时钟（派往别处的同伴）：没有空闲同伴了",
+        "recognition": {
+            "type": "TemplateMatch",
+            "param": {
+                "roi": [
+                    641,
+                    200,
+                    600,
+                    40
+                ],
+                "template": ["Otherworld/CompanionBusy.png"],
+                "threshold": 0.6
+            }
+        },
+        "action": {
+            "type": "Custom",
+            "param": {
+                "custom_action": "NodeOverride",
+                "custom_action_param": {
+                    "Otherworld_Town_EmptySlot": {
+                        "enabled": false
+                    },
+                    "Otherworld_Explore_EmptySlot": {
+                        "enabled": false
+                    },
+                    "Otherworld_Panel_EmptySlot": {
+                        "enabled": false
+                    },
+                    "Otherworld_Town_RecruitForSlot": {
+                        "enabled": true
+                    }
+                }
+            }
+        },
+        "next": ["Otherworld_Picker_Confirm"],
+        "on_error": ["Otherworld_Recheck"]
+    },
+    "Otherworld_Picker_Confirm": {
+        "recognition": {
+            "type": "OCR",
+            "param": {
+                "roi": [
+                    1080,
+                    598,
+                    100,
+                    50
+                ],
+                "expected": ["确认"]
+            }
+        },
+        "action": {
+            "type": "Click"
+        },
+        "next": ["Otherworld_Panel"],
+        "on_error": ["Otherworld_Recheck"]
+    },
+
+    // ==================== 招募 ====================
+    "Otherworld_Companions_Recruit": {
+        "desc": "角色页右下角「结识同伴」",
+        "recognition": {
+            "type": "OCR",
+            "param": {
+                "roi": [
+                    1060,
+                    600,
+                    140,
+                    48
+                ],
+                "expected": ["结识同伴"]
+            }
+        },
+        "action": {
+            "type": "Click"
+        },
+        "next": ["Otherworld_Recruit"],
+        "on_error": ["Otherworld_Recheck"]
+    },
+    "Otherworld_Recruit": {
+        "desc": "招募中心节点：付一次资源抽出卡片，收下后继续；资源不够或招满 3 个就离开",
+        "recognition": {
+            "type": "OCR",
+            "param": {
+                "roi": [
+                    570,
+                    15,
+                    135,
+                    48
+                ],
+                "expected": ["结识同伴"]
+            }
+        },
+        "next": [
+            "Otherworld_Recruit_Take",
+            "Otherworld_Recruit_Pay",
+            "Otherworld_Recruit_Leave"
+        ],
+        "on_error": ["Otherworld_Recheck"]
+    },
+    "Otherworld_Recruit_Pay": {
+        "desc": "底部「招募」，资源够时是红色。点完同一位置换成「放弃」「刷新」，所以只点一次，等卡片出来",
+        "max_hit": 3,
+        "recognition": {
+            "type": "And",
+            "param": {
+                "all_of": [
+                    {
+                        "recognition": {
+                            "type": "OCR",
+                            "param": {
+                                "roi": [
+                                    575,
+                                    625,
+                                    105,
+                                    50
+                                ],
+                                "expected": ["招募"]
+                            }
+                        }
+                    },
+                    {
+                        "recognition": {
+                            "type": "ColorMatch",
+                            "param": {
+                                "roi": [
+                                    420,
+                                    622,
+                                    416,
+                                    55
+                                ],
+                                "lower": [
+                                    70,
+                                    5,
+                                    15
+                                ],
+                                "upper": [
+                                    150,
+                                    50,
+                                    60
+                                ],
+                                "count": 6000
+                            }
+                        }
+                    }
+                ]
+            }
+        },
+        "action": {
+            "type": "Click"
+        },
+        "next": ["Otherworld_Recruit_Take"],
+        "on_error": ["Otherworld_Recheck"]
+    },
+    "Otherworld_Recruit_Take": {
+        "desc": "卡片上的「招募」，收下不再花钱",
+        "recognition": {
+            "type": "OCR",
+            "param": {
+                "roi": [
+                    60,
+                    515,
+                    1160,
+                    60
+                ],
+                "expected": ["招募"]
+            }
+        },
+        "action": {
+            "type": "Click"
+        },
+        "next": ["Otherworld_Recruit_Continue"],
+        "on_error": ["Otherworld_Recheck"]
+    },
+    "Otherworld_Recruit_Continue": {
+        "desc": "结识成功，点「继续结识同伴」回到招募页",
+        "recognition": {
+            "type": "OCR",
+            "param": {
+                "roi": [
+                    665,
+                    630,
+                    210,
+                    50
+                ],
+                "expected": ["继续"]
+            }
+        },
+        "action": {
+            "type": "Click"
+        },
+        "next": ["Otherworld_Recruit"],
+        "on_error": ["Otherworld_Recheck"]
+    },
+    "Otherworld_Recruit_Leave": {
+        "desc": "重新打开补位，退回城镇",
+        "recognition": {
+            "type": "And",
+            "param": {
+                "all_of": ["Otherworld_Recruit"]
+            }
+        },
+        "action": {
+            "type": "Custom",
+            "param": {
+                "custom_action": "NodeOverride",
+                "custom_action_param": {
+                    "Otherworld_Town_EmptySlot": {
+                        "enabled": true
+                    },
+                    "Otherworld_Explore_EmptySlot": {
+                        "enabled": true
+                    },
+                    "Otherworld_Panel_EmptySlot": {
+                        "enabled": true
+                    },
+                    "Otherworld_Town_RecruitForSlot": {
+                        "enabled": false
+                    }
+                }
+            }
+        },
+        "next": [
+            "Otherworld_Town_Shown",
+            "[JumpBack]BackButton"
+        ],
+        "on_error": ["Otherworld_Recheck"]
+    },
+
+    // ==================== 探索：给资源点补人 ====================
+    "Otherworld_Explore_Enter": {
+        "desc": "点右上角「探索」。它和探索地图的「返回」在同一位置，进出都要等画面切完再看",
+        "max_hit": 1,
+        "recognition": {
+            "type": "And",
+            "param": {
+                "all_of": ["Otherworld_Town_Shown"]
+            }
+        },
+        "action": {
+            "type": "Click"
+        },
+        "post_delay": 2000,
+        "next": ["Otherworld_Explore_DragToBottom"],
+        "on_error": ["Otherworld_Recheck"]
+    },
+    "Otherworld_Explore_DragToBottom": {
+        "desc": "向右上拖到左下角。贴着左边缘时，所有资源点都在屏幕宽度内",
+        "recognition": {
+            "type": "And",
+            "param": {
+                "all_of": ["Otherworld_Explore_Shown"]
+            }
+        },
+        "action": {
+            "type": "Swipe",
+            "param": {
+                "begin": [
+                    390,
+                    560,
+                    20,
+                    20
+                ],
+                "end": [
+                    940,
+                    200,
+                    20,
+                    20
+                ],
+                "duration": 500
+            }
+        },
+        "repeat": 4,
+        "repeat_delay": 500,
+        "post_wait_freezes": {
+            "time": 300,
+            "target": [
+                300,
+                200,
+                700,
+                350
+            ],
+            "timeout": 3000
+        },
+        "next": ["Otherworld_Explore"],
+        "on_error": ["Otherworld_Recheck"]
+    },
+    "Otherworld_Explore": {
+        "desc": "探索中心节点：给当前画面里的空位派人，再往上拖一屏；拖满 5 次就到顶了，回城镇",
+        "recognition": {
+            "type": "And",
+            "param": {
+                "all_of": ["Otherworld_Explore_Shown"]
+            }
+        },
+        "next": [
+            "[JumpBack]Otherworld_Explore_EmptySlot",
+            "[JumpBack]Otherworld_Explore_DragToTop",
+            "Otherworld_Explore_Leave"
+        ],
+        "on_error": ["Otherworld_Recheck"]
+    },
+    "Otherworld_Explore_EmptySlot": {
+        "desc": "资源点名字上方的空位「+」",
+        "max_hit": 6,
+        "recognition": {
+            "type": "TemplateMatch",
+            "param": {
+                "roi": [
+                    262,
+                    50,
+                    900,
+                    540
+                ],
+                "template": ["Otherworld/EmptySlotExplore.png"],
+                "threshold": 0.8
+            }
+        },
+        "action": {
+            "type": "Click"
+        },
+        "next": ["Otherworld_Panel"],
+        "on_error": ["Otherworld_Recheck"]
+    },
+    "Otherworld_Explore_DragToTop": {
+        "desc": "向右下拖，往上看一屏；同时把派人后偏右的画面拉回左边缘",
+        "max_hit": 5,
+        "recognition": {
+            "type": "And",
+            "param": {
+                "all_of": ["Otherworld_Explore_Shown"]
+            }
+        },
+        "action": {
+            "type": "Swipe",
+            "param": {
+                "begin": [
+                    390,
+                    200,
+                    20,
+                    20
+                ],
+                "end": [
+                    940,
+                    540,
+                    20,
+                    20
+                ],
+                "duration": 500
+            }
+        },
+        "post_wait_freezes": {
+            "time": 300,
+            "target": [
+                300,
+                200,
+                700,
+                350
+            ],
+            "timeout": 3000
+        }
+    },
+    "Otherworld_Explore_Leave": {
+        "desc": "点右上角「返回」回城镇",
+        "recognition": {
+            "type": "And",
+            "param": {
+                "all_of": ["Otherworld_Explore_Shown"]
+            }
+        },
+        "action": {
+            "type": "Click"
+        },
+        "post_delay": 2000,
+        "next": ["Otherworld_Town_Shown"],
+        "on_error": ["Otherworld_Recheck"]
+    },
+
+    // ==================== 推进 ====================
+    "Otherworld_Turn": {
+        "desc": "推进中心节点：连续推进 5 回合再整理一次。每回合都整理太费时间，攒几回合的资源再升级差别不大。弹窗出来前城镇会先露一下脸，所以这里也要接弹窗",
+        "recognition": {
+            "type": "And",
+            "param": {
+                "all_of": ["Otherworld_Town_Shown"]
+            }
+        },
+        "next": [
+            "[JumpBack]Otherworld_Turn_OrderResult",
+            "[JumpBack]Otherworld_Turn_Event",
+            "Otherworld_Turn_Done",
+            "[JumpBack]Otherworld_Turn_Advance",
+            "Otherworld_Turn_BackToTown"
+        ],
+        "on_error": ["Otherworld_Recheck"]
+    },
+    "Otherworld_Turn_Advance": {
+        "desc": "推进一回合，可能弹出事件或订单结算",
+        "max_hit": 5,
+        "recognition": {
+            "type": "OCR",
+            "param": {
+                "roi": [
+                    1000,
+                    595,
+                    110,
+                    60
+                ],
+                "expected": ["推进"]
+            }
+        },
+        "action": {
+            "type": "Click"
+        },
+        "post_delay": 1500,
+        "timeout": 40000,
+        "next": [
+            "[JumpBack]Otherworld_Turn_OrderResult",
+            "[JumpBack]Otherworld_Turn_Event",
+            "Otherworld_Town_Shown"
+        ],
+        "on_error": ["Otherworld_Recheck"]
+    },
+    "Otherworld_Turn_BackToTown": {
+        "desc": "推进过了才清零升级、招募、派人这些附带步骤的次数。某一步总失败时，重来几次就会跳过它，不耽误把余光用完",
+        "recognition": {
+            "type": "And",
+            "param": {
+                "all_of": ["Otherworld_Town_Shown"]
+            }
+        },
+        "action": {
+            "type": "Custom",
+            "param": {
+                "custom_action": "ResetCount",
+                "custom_action_param": {
+                    "nodes": [
+                        "Otherworld_Town_Upgrade",
+                        "Otherworld_Town_RecruitForGoal",
+                        "Otherworld_Town_RecruitForSlot",
+                        "Otherworld_Town_EmptySlot",
+                        "Otherworld_Panel_Upgrade",
+                        "Otherworld_Picker_MultiSelect",
+                        "Otherworld_Picker_First",
+                        "Otherworld_Picker_Next",
+                        "Otherworld_Recruit_Pay",
+                        "Otherworld_Explore_Enter",
+                        "Otherworld_Explore_EmptySlot",
+                        "Otherworld_Turn_Advance",
+                        "Otherworld_Turn_OrderResult",
+                        "Otherworld_Turn_Event"
+                    ]
+                }
+            }
+        },
+        "next": ["Otherworld_Town_Start"],
+        "on_error": ["Otherworld_Recheck"]
+    },
+    "Otherworld_Turn_Event": {
+        "desc": "右侧滑出的二选一事件，点第一个选项右端的箭头。常见的是「立即拿一笔资源」和「产量提升几回合」，第一个就是立即拿",
+        "max_hit": 10,
+        "recognition": {
+            "type": "TemplateMatch",
+            "param": {
+                "roi": [
+                    1165,
+                    470,
+                    52,
+                    180
+                ],
+                "template": ["Otherworld/EventArrow.png"],
+                "threshold": 0.8,
+                "order_by": "Vertical"
+            }
+        },
+        "action": {
+            "type": "Click"
+        },
+        "post_delay": 1000
+    },
+    "Otherworld_Turn_OrderResult": {
+        "desc": "玩家自己接的集市订单完成后弹出的结算卡。点提示文字关不掉，要点卡片右侧的空白处",
+        "max_hit": 20,
+        "recognition": {
+            "type": "OCR",
+            "param": {
+                "roi": [
+                    555,
+                    660,
+                    170,
+                    42
+                ],
+                "expected": ["点击空白"]
+            }
+        },
+        "action": {
+            "type": "Click",
+            "param": {
+                "target": [
+                    1075,
+                    330,
+                    110,
+                    102
+                ]
+            }
+        },
+        "post_delay": 1000
+    },
+    "Otherworld_Turn_Done": {
+        "desc": "余光显示 0/1，不能再推进，任务结束。数字前的小图标可能被读成一个字符",
+        "recognition": {
+            "type": "OCR",
+            "param": {
+                "roi": [
+                    1022,
+                    640,
+                    80,
+                    36
+                ],
+                "expected": ["(^|[^0-9])0/1$"]
+            }
+        },
+        "action": {
+            "type": "StopTask"
+        },
+        "focus": {
+            "Node.Action.Starting": {
+                "content": "$Focus.Otherworld.Done",
+                "display": [
+                    "log",
+                    "toast"
+                ]
+            }
+        }
+    }
+}
