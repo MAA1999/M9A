@@ -31,8 +31,17 @@
         "on_error": ["Otherworld_GoHome"]
     },
     "Otherworld_GoHome": {
-        "desc": "等了 10 秒还认不出是哪里，才回主界面再进来。ReturnMain 不等待，放进入口会在切换画面时抢跑",
+        "desc": "等了 10 秒还认不出是哪里，才回主界面再进来。ReturnMain 不等待，放进入口会在切换画面时抢跑；它整个任务只能用一次，所以先清零",
         "max_hit": 3,
+        "action": {
+            "type": "Custom",
+            "param": {
+                "custom_action": "ResetCount",
+                "custom_action_param": {
+                    "nodes": ["ReturnMain"]
+                }
+            }
+        },
         "next": [
             "[JumpBack]ReturnMain",
             "Otherworld"
