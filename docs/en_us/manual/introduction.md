@@ -351,6 +351,24 @@ This task needs to run on its own and loops until you stop it. You can start it 
 The first entry into the mode forces a tutorial. Finish it by hand once before using this task.
 :::
 
+### Corner of the Otherworld
+
+Uses up the day's Afterglow (余光) in the permanent mode "Corner of the Otherworld" (隙中仙境), continuing from whatever stage the account is at. It has no options.
+
+Flow: tidy up the town → fill empty slots on the exploration map → advance 5 rounds → repeat until Afterglow runs out. Tidying up the town includes:
+
+- **Upgrading**: upgrades buildings whenever resources allow, in no particular priority
+- **Recruiting**: only when a goal asks for more companions or when a slot has nobody to fill it, up to 3 each time
+- **Assigning**: fills empty slots in production buildings with idle companions (not the dormitory or the academy), picking those with the thumbs-up mark first; assigned companions are never replaced or moved from elsewhere
+
+::: warning
+Finish the mode's opening tutorial first, until Explore appears at the top right of the town. Unlock new buildings yourself; the task staffs and upgrades them afterwards. Afterglow comes from spending stamina (1 for every 30, up to 25), so place this task after the ones that spend stamina.
+:::
+
+::: note
+It does not take market orders, reroll specialties, level up companions, or open stories. Two-choice events while advancing always take the first option.
+:::
+
 ### Character Upgrade (beta)
 
 Automatically upgrade the character (resonance + level) when entering the character detail page, until materials are insufficient or the cap (Insight 3 / Resonance 9) is reached. After each Insight breakthrough the character starts again at level 1 of the next Insight tier (Insight 1: 1→30, Insight 2: 1→40, ...); the task ends at 1/60 after the final breakthrough and does not keep leveling — that part is left to you. It includes the following options:
