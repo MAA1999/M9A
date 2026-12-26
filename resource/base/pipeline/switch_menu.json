@@ -119,15 +119,34 @@
     },
     "screen_replacement": {
         "recognition": {
-            "type": "OCR",
+            "type": "Or",
             "param": {
-                "roi": [
-                    1124,
-                    89,
-                    70,
-                    29
-                ],
-                "expected": "稀有度"
+                "any_of": [
+                    {
+                        "type": "OCR",
+                        "param": {
+                            "roi": [
+                                1124,
+                                89,
+                                70,
+                                29
+                            ],
+                            "expected": "稀有度"
+                        }
+                    },
+                    {
+                        "type": "OCR",
+                        "param": {
+                            "roi": [
+                                477,
+                                660,
+                                41,
+                                24
+                            ],
+                            "expected": "个人"
+                        }
+                    }
+                ]
             }
         },
         "action": {
