@@ -66,9 +66,8 @@ def run_agent(project_root_dir: str) -> int:
     configure_runtime_paths(project_root=project_root_dir, work_root=default_work_root())
 
     # main.py 已把 cwd 指到数据目录；把包内只读条目链接过去（data/、resource/、agent/、
-    # interface.json 等），让按 cwd 读相对路径的组件（libs/drop_core.pyd 读
-    # data/combat/*.json 与 ./interface.json、仓库/SOS/掉落模板读 resource/base/image/...）
-    # 拿到与 resolve() 同一份文件；config/、debug/ 保持真实目录。
+    # interface.json 等），让按 cwd 读相对路径的组件（SOS/仓库/掉落模板读
+    # resource/base/image/...）拿到与 resolve() 同一份文件；config/、debug/ 保持真实目录。
     try:
         linked = link_work_root(get_runtime_paths())
         if linked:

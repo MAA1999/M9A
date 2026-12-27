@@ -57,6 +57,7 @@ class _FakeController:
     def __init__(self) -> None:
         self.swipes: list[tuple[int, int, int, int, int]] = []
         self.screencaps = 0
+        self.resolution = (1280, 720)
 
     def post_screencap(self) -> "_FakeController":
         self.screencaps += 1
@@ -153,3 +154,131 @@ def test_read_battle_drops_none_after_max_swipes() -> None:
     context = _FakeContext([(None, "")])
     assert read_battle_drops(context, "203") is None  # pyright: ignore[reportArgumentType]
     assert len(context.controller.swipes) == MAX_SWIPES
+
+
+class _DropFlowContext:
+    """多材料结算页桩：每屏是 item_id → (图标 box, 数量文字) 的映射。"""
+
+    def __init__(self, frames: list[dict[int, tuple[tuple[int, int, int, int], str]]]) -> None:
+        self.controller = _FakeController()
+        self.tasker = types.SimpleNamespace(controller=self.controller)
+        self._frames = frames
+        self.count_rois: list[list[int]] = []
+        self.run_tasks: list[str] = []
+
+    def _current_frame(self) -> dict[int, tuple[tuple[int, int, int, int], str]]:
+        index = min(max(self.controller.screencaps - 1, 0), len(self._frames) - 1)
+        return self._frames[index]
+
+    def run_recognition(self, name: str, image: object, override: dict) -> RecognitionDetail:
+        if name == settlement_drops.DROP_REGION_NODE:
+            template = override[name]["recognition"]["param"]["template"][0]
+            item_id = int(template.rsplit("Item-", 1)[1].removesuffix(".png"))
+            frame = self._current_frame()
+            return _icon_detail(frame[item_id][0] if item_id in frame else None)
+        if name == settlement_drops.DROP_COUNT_NODE:
+            roi = override[name]["recognition"]["param"]["roi"]
+            self.count_rois.append(roi)
+            for box, text in self._current_frame().values():
+                if settlement_drops.count_roi(list(box)) == roi:
+                    return _text_detail(text, roi)
+            return _text_detail("", roi)
+        # 颜色校验节点：测试只看命中与否。
+        return _icon_detail((0, 0, 10, 10))
+
+    def run_task(self, entry: str, *args: object, **kwargs: object) -> object:
+        self.run_tasks.append(entry)
+        return None
+
+
+_FLOW_BOX = (100, 555, 83, 56)
+_HELPER_BOX = (300, 555, 83, 56)
+
+
+@pytest.fixture
+def _drop_state(monkeypatch: pytest.MonkeyPatch) -> type[settlement_drops.DropRecognitionState]:
+    state = settlement_drops.DropRecognitionState
+    monkeypatch.setattr(state, "_loaded", True)
+    monkeypatch.setattr(state, "drop_index", {"3-13E": [110201]})
+    monkeypatch.setattr(state, "id_to_name", {110201: "测试材料"})
+    monkeypatch.setattr(state, "id_to_rarity", {110201: "blue"})
+    monkeypatch.setattr(state, "current_drops", {})
+    monkeypatch.setattr(state, "total_drops", {})
+    monkeypatch.setattr(state, "_recognition_enabled", False)
+    monkeypatch.setattr(state, "_user_id", "test-user")
+    monkeypatch.setattr(state, "_version", "test-ver")
+    return state
+
+
+def test_run_drop_recognition_reads_counts_and_uploads(
+    _drop_state: type[settlement_drops.DropRecognitionState],
+) -> None:
+    """上报表内关卡：读材料计数、辅助项不计数、上报载荷带上数量与关卡。"""
+    context = _DropFlowContext(
+        [
+            {110201: (_FLOW_BOX, "2"), 205: (_HELPER_BOX, "")},
+            {},
+        ]
+    )
+    calls: list[tuple[dict[str, object], str, int, int]] = []
+
+    def upload(payload: dict[str, object], version: str, width: int, height: int) -> bool:
+        calls.append((payload, version, width, height))
+        return True
+
+    assert settlement_drops.run_drop_recognition(
+        context,  # pyright: ignore[reportArgumentType]
+        "3-13",
+        "Hard",
+        3,
+        upload=upload,
+    )
+    assert _drop_state.current_drops == {110201: 2}
+    assert _drop_state.total_drops == {110201: 2}  # 辅助项 205 不进累计
+    assert len(context.count_rois) == 1  # 辅助项不做数量 OCR
+    assert calls == [
+        (
+            {
+                "userId": "test-user",
+                "levelId": "3-13厄险",
+                "total": 3,
+                "item": [{"name": "测试材料", "num": 2, "id": 110201}],
+            },
+            "test-ver",
+            1280,
+            720,
+        )
+    ]
+
+
+def test_run_drop_recognition_accumulates_without_upload(
+    _drop_state: type[settlement_drops.DropRecognitionState],
+) -> None:
+    """没有私有上报模块时照常识别并累计（Android / dev 不再退回另一套识别）。"""
+    context = _DropFlowContext([{110201: (_FLOW_BOX, "2")}, {}])
+    assert settlement_drops.run_drop_recognition(context, "3-13", "Hard", 1)  # pyright: ignore[reportArgumentType]
+    assert _drop_state.total_drops == {110201: 2}
+
+
+def test_run_drop_recognition_rolls_back_out_of_range_counts(
+    _drop_state: type[settlement_drops.DropRecognitionState],
+) -> None:
+    """数量超出合理范围时丢弃本场：current 与刚计入的 total 都要回滚，也不上报。"""
+    _drop_state.total_drops = {110201: 1}
+    context = _DropFlowContext([{110201: (_FLOW_BOX, "20")}, {}])
+    calls: list[object] = []
+
+    def upload(payload: dict[str, object], version: str, width: int, height: int) -> bool:
+        calls.append(payload)
+        return True
+
+    assert settlement_drops.run_drop_recognition(
+        context,  # pyright: ignore[reportArgumentType]
+        "3-13",
+        "Hard",
+        1,
+        upload=upload,
+    )
+    assert _drop_state.current_drops == {}
+    assert _drop_state.total_drops == {110201: 1}
+    assert calls == []

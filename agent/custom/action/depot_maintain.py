@@ -6,12 +6,12 @@
 - 所有目标库存都为 0（默认）时本动作不生效，任务退回原有「均衡取最少」流程，老配置行为不变；
 - 快照缺失/过期/缺少参与材料的读数时，每次任务先触发一次 WarehouseInventory 全量扫描，
   仍不可用则退回实扫仓库的原有流程；
-- 逐局按实际掉落累计（`DepotMaintainAccumulate`）：优先读 drop_core 的 `total_drops` 增量，
-  没有 drop_core（dev 版 / 无法导入）时自读结算页掉落行；累计达标后当前批次收尾；
+- 逐局按实际掉落累计（`DepotMaintainAccumulate`）：上报表内关卡读公开 `DropRecognitionState.total_drops`，
+  表外关卡或本轮未启用识别时自读结算页掉落行；累计达标后当前批次收尾；
 - 每局把已确认的掉落增量写回仓库快照，避免任务中断后重复刷取；
 - 逐材料吃糖：每轮按本轮材料设置覆盖 `EatCandy.enabled` / `EatCandyStart.max_hit`
   （0 = 不吃糖、N = 限次），基线取自 GUI「吃糖」选项生效后的节点数据，下一轮自动还原；
-- 掉落上报只覆盖原有材料：每轮按关卡是否在 drop_core 上报表内开关胜利链里的 `DropRecognition`，
+- 掉落上报只覆盖原有材料：每轮按关卡是否在掉落验证表内开关胜利链里的 `DropRecognition`，
   表内关卡（原目录材料）照旧上报，新加的（如洞悉本）一律不参与上报；
 - 读数来源两种（材料目录的 `source` 字段）：仓库快照（默认）与角色升级页
   （微尘/利齿子儿等货币，不在仓库页；刷新时进角色页读右上角计数，数量为游戏显示的 K 缩写值）；
@@ -45,7 +45,7 @@ from utils.material_catalog import (
 )
 from utils.params import parse_params
 from utils.runtime_paths import get_runtime_paths
-from utils.settlement_drops import read_battle_drops
+from utils.settlement_drops import DropRecognitionState, read_battle_drops
 from utils.story_progress import clear_current_progress, get_current_progress, resolve_stage_for_progress
 from utils.warehouse_snapshot import (
     load_snapshot_file,
@@ -59,20 +59,12 @@ from utils.warehouse_snapshot import (
 from .combat import battles_done, request_combat_stop
 from .record_id import RecordID
 
-# 掉落累计读取方式：drop_core 累计 / 结算页自读 / 固定掉落只按估算
-READ_DROP_CORE = "drop_core"
+# 掉落累计读取方式：识别累计 / 结算页自读 / 固定掉落只按估算
+READ_TOTAL = "total"
 READ_SETTLEMENT = "settlement"
 READ_ESTIMATE = "estimate"
 DROP_TEMPLATE_DIR = Path("resource/base/image/Items_processed")
 
-DropRecognitionState: Any = None
-_drop_core_available: bool = False
-try:
-    from libs.drop_core import DropRecognitionState  # pyright: ignore[reportMissingImports]
-
-    _drop_core_available = True
-except ImportError:
-    logger.debug("掉落识别模块不可用，库存保持将自读结算页掉落行")
 
 SNAPSHOT_TS_FORMAT = "%Y-%m-%d %H:%M:%S"
 SNAPSHOT_TTL_HOURS = 24
@@ -484,12 +476,12 @@ def _resource_disables_report(context: Context) -> bool:
 
     非国服资源（`global_jp`，被国际服与港澳台服加载）把 `DisableUpload` 覆写成
     `DisableNode("DropRecognition")`：每局开打前把节点关掉，`total_drops` 恒为 0；
-    国服 `base` 里它是 `DoNothing`。不判这一条的话，国际服/港澳台服仍会选 drop_core，
+    国服 `base` 里它是 `DoNothing`。不判这一条的话，国际服/港澳台服仍会选累计值，
     结算永远读到 0，缺口不缩小。
 
     这里对 `get_node_data` 的返回值做序列化匹配、不按字段路径取值：该接口返回
     `PipelineDumper` 的产物，形态随版本变化时按路径取会静默失效——而静默失效正好
-    指向「继续用 drop_core」，是本函数要防的那一侧。
+    指向「继续用累计值」，是本函数要防的那一侧。
     """
     data = context.get_node_data(DISABLE_UPLOAD_NODE)
     if not data:
@@ -507,33 +499,24 @@ def candy_note(item_id: str, caps: Mapping[str, int]) -> str:
 
 
 def _stage_reportable(stage: str, level: str) -> bool:
-    """该关卡是否有 drop_core 掉落验证数据：只有上报表内的关卡（原有材料）才参与掉落上报。"""
-    if not _drop_core_available:
-        return False
-    try:
-        DropRecognitionState.load_data()
-        level_key = DropRecognitionState.get_level_key(stage, level)
-        return level_key in DropRecognitionState.drop_index
-    except (AttributeError, ImportError) as exc:
-        logger.warning(f"读取 drop_core 掉落索引失败，按不参与上报处理: {exc}")
-        return False
+    """该关卡是否有掉落验证数据：只有上报表内的关卡（原有材料）才参与掉落上报。"""
+    DropRecognitionState.load_data()
+    level_key = DropRecognitionState.get_level_key(stage, level)
+    return level_key in DropRecognitionState.drop_index
 
 
 def _pick_read_mode(item_id: str, label: str, *, reportable: bool) -> str:
-    """选掉落累计来源：能读 drop_core 累计就用它，否则自读结算页。
+    """选掉落累计来源：能读识别累计就用它，否则自读结算页。
 
     `reportable` 必须是调用方按**本轮**关卡算出来的上报开关（`report_enabled`）。
     不能读 `context.get_node_data()`：那是上一轮留下的值——上一轮刷表外关卡会把
     `DropRecognition` 关掉，本轮刷表内关卡时会被误判成"不上报"而退回自读。
     """
-    if not _drop_core_available:
-        return _settlement_or_estimate(item_id, label)
-
     if not reportable:
         logger.debug("本轮不参与掉落上报，库存保持改用结算页自读")
         return _settlement_or_estimate(item_id, label)
 
-    return READ_DROP_CORE
+    return READ_TOTAL
 
 
 def _settlement_or_estimate(item_id: str, label: str) -> str:
@@ -551,16 +534,16 @@ def _replay_ui_visible(context: Context) -> bool:
 
 
 def _observed_drops(context: Context) -> int:
-    """本任务已确认的掉落数：优先 drop_core 累计，其次结算页自读累计。
+    """本任务已确认的掉落数：优先识别累计，其次结算页自读累计。
 
-    drop_core 的 total_drops 由 TargetCountInit 在每次作战开始时清零，因此直接取绝对值；
-    取历史最大值是为了防中途意外的清零把进度打回去。
+    `DropRecognitionState.total_drops` 由 TargetCountInit 在每次作战开始时清零，因此直接取
+    绝对值；取历史最大值是为了防中途意外的清零把进度打回去。
     """
     item_id = _state.item_id
     if item_id is None:
         return _state.observed
 
-    if _state.read_mode == READ_DROP_CORE:
+    if _state.read_mode == READ_TOTAL:
         total = int(DropRecognitionState.total_drops.get(int(item_id), 0))
         _state.observed = max(_state.observed, total)
         return _state.observed
@@ -1062,9 +1045,8 @@ class DepotMaintainDone(CustomAction):
             focus(context, "depot.no_runs")
 
         # 续刷批次就地在关卡页结束时不会经过 TargetCountFinish，收尾在此补掉落总结与回主界面；
-        if _drop_core_available:
-            DropRecognitionState.print_total_summary(context)
-            DropRecognitionState.reset_total()
+        DropRecognitionState.print_total_summary(context)
+        DropRecognitionState.reset_total()
         # 收尾没能回到主界面就如实报失败：游戏可能停在关卡页，后续任务不该按「已完成」继续
         detail = context.run_task(HOME_ENTRY)
         if detail is None or detail.status.failed:

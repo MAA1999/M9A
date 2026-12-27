@@ -12,20 +12,16 @@ from utils.logger import logger
 from utils.maa_types import boxed_results, is_hit, ocr_result, ocr_text
 from utils.maafocus import focus
 from utils.params import parse_params
+from utils.settlement_drops import DropRecognitionState, UploadReport, run_drop_recognition
 
-# 尝试导入掉落识别模块（仅官方发布版可用）
-DropRecognitionState: Any = None
-run_drop_recognition: Any = None
-_drop_recognition_available: bool = False
+# 私有 drop_core 现在只负责给上报载荷签名并发送；识别与累计在 utils.settlement_drops。
+_upload_report: UploadReport | None = None
 try:
-    from libs.drop_core import (  # pyright: ignore[reportMissingImports]
-        DropRecognitionState,
-        run_drop_recognition,
-    )  # pyright: ignore[reportMissingImports]
+    from libs.drop_core import upload_report as _upload_report_impl  # pyright: ignore[reportMissingImports]
 
-    _drop_recognition_available = True
-except ImportError:
-    logger.warning("掉落识别模块不可用，掉落上报功能已禁用")
+    _upload_report = _upload_report_impl
+except ImportError as exc:
+    logger.warning(f"掉落上报模块不可用，掉落上报功能已禁用: {exc}")
 
 
 @AgentServer.custom_action("SwitchCombatTimes")
@@ -836,8 +832,7 @@ class TargetCountInit(CustomAction):
         _TargetCountState.candy_attempts = 0
 
         # 清空之前的掉落统计
-        if _drop_recognition_available:
-            DropRecognitionState.reset_total()
+        DropRecognitionState.reset_total()
 
         logger.info(f"目标刷图次数：{target_count}")
 
@@ -1068,9 +1063,8 @@ class TargetCountFinish(CustomAction):
         focus(context, "combat.finished", count=_TargetCountState.already_count)
 
         # 输出掉落总结
-        if _drop_recognition_available:
-            DropRecognitionState.print_total_summary(context)
-            DropRecognitionState.reset_total()
+        DropRecognitionState.print_total_summary(context)
+        DropRecognitionState.reset_total()
 
         context.run_task("HomeButton")
         return CustomAction.RunResult(success=True)
@@ -1224,13 +1218,11 @@ class DropRecognition(CustomAction):
         context: Context,
         argv: CustomAction.RunArg,
     ) -> CustomAction.RunResult:
-        if not _drop_recognition_available:
-            return CustomAction.RunResult(success=True)
-
         success = run_drop_recognition(
             context,
             SelectCombatStage.stage,
             SelectCombatStage.level,
             _TargetCountState.current_times,
+            upload=_upload_report,
         )
         return CustomAction.RunResult(success=success)

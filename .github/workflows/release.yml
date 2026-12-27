@@ -29,7 +29,7 @@ jobs:
             runtime_os: win
             runtime_arch: arm64
             drop_os: windows
-            # drop_core publishes no Windows ARM64 asset; combat falls back to the non-native path.
+            # drop_core publishes no Windows ARM64 asset; drop upload is disabled, recognition still works.
             drop_core_supported: false
             drop_core_smoke_import: false
             ext: zip

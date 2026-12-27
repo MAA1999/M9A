@@ -986,7 +986,7 @@
             "properties": {
                 "custom_action": {
                     "const": "DepotMaintainAccumulate",
-                    "description": "结算页累计本局掉落（优先 drop_core 累计，缺失时自读结算页），达标后当前批次收尾。"
+                    "description": "结算页累计本局掉落（优先读 DropRecognitionState 累计，否则自读结算页），达标后当前批次收尾。"
                 }
             }
         },
