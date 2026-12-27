@@ -540,7 +540,8 @@ def _record_rare_drop_screenshot(
         dir_path = get_runtime_paths().debug_dir / "rare_drops"
         filename = f"{DropRecognitionState.get_user_id()}_{timestamp}.png"
         dir_path.mkdir(parents=True, exist_ok=True)
-        Image.fromarray(img).save(dir_path / filename, "PNG")
+        # MaaFW 的截图数组是 BGR，直接给 Pillow 会红蓝互换。
+        Image.fromarray(np.ascontiguousarray(img[:, :, ::-1])).save(dir_path / filename, "PNG")
         logger.info(
             f"检测到高价值掉落 (黄{rarity_counts['yellow']} 紫{rarity_counts['purple']})，"
             f"已保存截图: {dir_path / filename}"

@@ -1,8 +1,10 @@
 import types
+from pathlib import Path
 
 import numpy as np
 import pytest
 from maa.define import BoxAndScoreResult, OCRResult, RecognitionDetail, Rect
+from PIL import Image
 
 from agent.utils import settlement_drops
 from agent.utils.settlement_drops import (
@@ -282,3 +284,19 @@ def test_run_drop_recognition_rolls_back_out_of_range_counts(
     assert _drop_state.current_drops == {}
     assert _drop_state.total_drops == {110201: 1}
     assert calls == []
+
+
+def test_rare_drop_screenshot_converts_bgr_to_rgb(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path, _drop_state: type[settlement_drops.DropRecognitionState]
+) -> None:
+    """MaaFW 截图是 BGR；存盘前转成 RGB，否则红蓝互换。"""
+    monkeypatch.setattr(settlement_drops, "get_runtime_paths", lambda: types.SimpleNamespace(debug_dir=tmp_path))
+    image = np.array([[[0, 0, 10]]], dtype=np.uint8)  # BGR: 红=10
+    saved = settlement_drops._record_rare_drop_screenshot(  # pyright: ignore[reportPrivateUsage]
+        image, {"yellow": 2, "purple": 0}, False
+    )
+    assert saved is True
+    files = list(tmp_path.rglob("*.png"))
+    assert len(files) == 1
+    with Image.open(files[0]) as png:
+        assert png.convert("RGB").getpixel((0, 0)) == (10, 0, 0)
