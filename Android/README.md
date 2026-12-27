@@ -50,7 +50,7 @@ git add Android/MaaFwApp
 
 ## CI
 
-debug 包走 **Build Android APK**（push / PR 自动触发，手动 dispatch 可选 release 出 APK 工件、不发布；缺 `KEYSTORE_BASE64` 时为未签名包）；正式包由 **Release** 流程在 `v*` tag 上统一收口：调 `android-build.yml` 出三个签名 APK，**等桌面包也就绪后一次性创建 Release**（桌面 11 个资产 + APK 3 个），随后派发 Mirror酱 一次传完桌面与 Android。构建逻辑本体在可复用的 `.github/workflows/android-build.yml`（`macos-latest` + JDK 25 + NDK 29 + Python 3.13），android.yml 与 release.yml 都只是调用方。
+debug 包走 **Build Android APK**（push / PR 自动触发，手动 dispatch 可选 release 出 APK 工件、不发布；缺 `KEYSTORE_BASE64` 时为未签名包）；正式包由 **Release** 流程在 `v*` tag 上统一收口：调 `android-build.yml` 出三个签名 APK，**等桌面包也就绪后一次性创建 Release**（桌面 11 个资产 + APK 3 个），随后派发 Mirror酱 一次传完桌面与 Android。构建逻辑本体在可复用的 `.github/workflows/android-build.yml`（`ubuntu-latest` + JDK 25 + NDK 29 + Python 3.13），android.yml 与 release.yml 都只是调用方。
 
 包名与 MaaFW 版本都由 `tools/android-packaging.mjs` 解析（放在脚本里而不是 workflow 内联，是为了可单测、也方便别的项目复用；用 Node 而非 Python 是刻意的——纯 pipeline 项目不引入 Python）：资产前缀取 `maa-project.json` 的 `project.displayName`（不可用时退回 `slug`），MaaFW tag 按项目侧固定的版本配对内核 release。
 

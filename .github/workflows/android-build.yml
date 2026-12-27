@@ -48,7 +48,7 @@ jobs:
       - name: Setup Android SDK
         uses: android-actions/setup-android@v4
 
-      # build/abi-split 跑在 macos 上，runner.os 已经把缓存天然分开
+      # build/abi-split 跑在 ubuntu 上，runner.os 已经把缓存天然分开
       - name: Cache Gradle
         uses: actions/cache@v6
         with:
@@ -68,7 +68,8 @@ jobs:
 
   # debug 包，以及 release 时的 universal（双 ABI）包
   build:
-    runs-on: macos-latest
+    # Android 构建不依赖 macOS：NDK/CMake 在 Linux 上同样能出包，避开 macOS runner 的排队
+    runs-on: ubuntu-latest
     # debug 与 release 共用一个 job，按较重的 release 取超时
     timeout-minutes: 90
     env:
@@ -324,7 +325,7 @@ jobs:
   # 于是 bundle.zip 里也只有这一份运行时，包体约为 universal 的一半
   abi-split:
     if: inputs.assemble == 'release'
-    runs-on: macos-latest
+    runs-on: ubuntu-latest
     timeout-minutes: 90
     strategy:
       fail-fast: false
