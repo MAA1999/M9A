@@ -16,9 +16,10 @@ include:
   - CONTACT
   - LICENSE
 
-# drop_core 装不进 PI：PI 解在外部私有目录（noexec），模块的 .so 拿不到 PROT_EXEC，
-# import 必然失败。要恢复得装进 agent 运行时的 site-packages（/data/local/tmp 那棵
-# 可执行树），别放回 PI
+# libs/drop_core 是私有的上报模块，装不进 PI：PI 解在外部私有目录（noexec），模块的
+# .so 拿不到 PROT_EXEC，import 必然失败。识别/累计已迁到公开的 agent/utils/settlement_drops.py，
+# Android 不装它只是少了掉落上报。要恢复上报得装进 agent 运行时的 site-packages
+# （/data/local/tmp 那棵可执行树），别放回 PI
 exclude:
   - agent/libs/**
 

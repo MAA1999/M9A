@@ -12,7 +12,7 @@ from agent.custom.action import combat
 
 ROOT = Path(__file__).resolve().parents[1]
 
-# drop_core.pyx 通过 utils.i18n.t 取这些提示，但不在 agent/ 的 focus() 调用点里。
+# settlement_drops.py 通过 utils.i18n.t 取这些提示，但不在 agent/ 的 focus() 调用点里。
 DROP_MESSAGE_KEYS = {
     "drop.empty_report",
     "drop.no_drops",
@@ -99,7 +99,8 @@ def test_focus_is_an_isolated_action(monkeypatch: pytest.MonkeyPatch) -> None:
 @pytest.mark.parametrize("aborted", [False, True])
 def test_combat_focus_uses_confirmed_runs(monkeypatch: pytest.MonkeyPatch, aborted: bool) -> None:
     monkeypatch.setattr(i18n.pienv, "client_language", lambda: "en_us")
-    monkeypatch.setattr(combat, "_drop_recognition_available", False)
+    monkeypatch.setattr(combat.DropRecognitionState, "print_total_summary", lambda context=None: None)
+    monkeypatch.setattr(combat.DropRecognitionState, "reset_total", lambda: None)
     state = Mock(target_count=10, already_count=2, current_times=3)
     monkeypatch.setattr(combat, "_TargetCountState", state)
     context = Mock()

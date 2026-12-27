@@ -151,8 +151,8 @@ def _snapshot(
     return {"updated_at": stamp.strftime(depot_maintain.SNAPSHOT_TS_FORMAT), "counts": counts}
 
 
-class _FakeDropCore:
-    """drop_core 的 `DropRecognitionState` 替身。"""
+class _FakeDropRecognitionState:
+    """公开 `DropRecognitionState` 的替身。"""
 
     drop_index = {"3-13E": [110203], "7-26E": [110103]}
 
@@ -164,6 +164,12 @@ class _FakeDropCore:
 
     def get_level_key(self, stage: str, level: str) -> str:
         return f"{stage}{'E' if level == 'Hard' else 'G'}"
+
+    def print_total_summary(self, context: object = None) -> None:
+        return None
+
+    def reset_total(self) -> None:
+        return None
 
 
 class _PlanHarness:
@@ -213,9 +219,8 @@ class _PlanHarness:
     def _record_stop(self) -> None:
         self.stops += 1
 
-    def install_drop_core(self, monkeypatch: pytest.MonkeyPatch) -> _FakeDropCore:
-        fake = _FakeDropCore()
-        monkeypatch.setattr(depot_maintain, "_drop_core_available", True)
+    def install_drop_state(self, monkeypatch: pytest.MonkeyPatch) -> _FakeDropRecognitionState:
+        fake = _FakeDropRecognitionState()
         monkeypatch.setattr(depot_maintain, "DropRecognitionState", fake)
         return fake
 
@@ -635,7 +640,7 @@ def test_plan_cannot_enable_candy_when_global_off(monkeypatch: pytest.MonkeyPatc
 def test_plan_disables_drop_report_for_unreportable_stage(monkeypatch: pytest.MonkeyPatch) -> None:
     """不在掉路上报表内的关卡（新加的材料）不参与上报：本轮关闭 DropRecognition。"""
     harness = _PlanHarness(monkeypatch, snapshot=_snapshot({"110103": 0}))
-    fake = harness.install_drop_core(monkeypatch)
+    fake = harness.install_drop_state(monkeypatch)
     fake.drop_index = {"3-13E": [110203]}
     assert harness.plan('{"target_110103": "100"}').success
     assert harness.context.pipeline_overrides[0]["DropRecognition"] == {"enabled": False}
@@ -644,7 +649,7 @@ def test_plan_disables_drop_report_for_unreportable_stage(monkeypatch: pytest.Mo
 def test_plan_keeps_drop_report_for_table_stage(monkeypatch: pytest.MonkeyPatch) -> None:
     """上报表内的关卡（原有材料）照旧参与上报。"""
     harness = _PlanHarness(monkeypatch, snapshot=_snapshot({"110103": 0}))
-    harness.install_drop_core(monkeypatch)
+    harness.install_drop_state(monkeypatch)
     assert harness.plan('{"target_110103": "100"}').success
     assert harness.context.pipeline_overrides[0]["DropRecognition"] == {"enabled": True}
 
@@ -652,7 +657,7 @@ def test_plan_keeps_drop_report_for_table_stage(monkeypatch: pytest.MonkeyPatch)
 def test_plan_report_cannot_enable_when_global_off(monkeypatch: pytest.MonkeyPatch) -> None:
     """全局「掉落统计上报」关闭时，表内关卡也不会被强行打开上报。"""
     harness = _PlanHarness(monkeypatch, snapshot=_snapshot({"110103": 0}), drop_report_disabled=True)
-    harness.install_drop_core(monkeypatch)
+    harness.install_drop_state(monkeypatch)
     assert harness.plan('{"target_110103": "100"}').success
     assert harness.context.pipeline_overrides[0]["DropRecognition"] == {"enabled": False}
 
@@ -936,8 +941,9 @@ def test_accumulate_noop_outside_depot_mode(monkeypatch: pytest.MonkeyPatch) -> 
 
 
 def test_estimate_mode_when_drop_template_missing(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
-    """没有掉落模板的材料只按每局掉落量估算：不逐局读、不请求提前停止。"""
+    """表外关卡且没有掉落模板时只按每局掉落量估算：不逐局读、不请求提前停止。"""
     harness = _PlanHarness(monkeypatch, snapshot=_snapshot({"110103": 10, "110203": 0}))
+    harness.install_drop_state(monkeypatch).drop_index = {}
     monkeypatch.setattr(depot_maintain, "DROP_TEMPLATE_DIR", tmp_path)
     assert harness.plan().success
     assert depot_maintain._state.read_mode == depot_maintain.READ_ESTIMATE
@@ -950,12 +956,12 @@ def test_estimate_mode_when_drop_template_missing(monkeypatch: pytest.MonkeyPatc
     assert harness.context.next_overrides[-1] == [depot_maintain.VICTORY_CLICK_NODE]
 
 
-def test_accumulate_reads_drop_core_total_and_stops(monkeypatch: pytest.MonkeyPatch) -> None:
-    """有 drop_core 时读它的 total_drops 绝对值，达标后请求批次末停止（只请求一次）。"""
+def test_accumulate_reads_total_and_stops(monkeypatch: pytest.MonkeyPatch) -> None:
+    """读识别累计 total_drops 的绝对值，达标后请求批次末停止（只请求一次）。"""
     harness = _PlanHarness(monkeypatch, snapshot=_snapshot({"110103": 10, "110203": 0}))
-    fake = harness.install_drop_core(monkeypatch)
+    fake = harness.install_drop_state(monkeypatch)
     assert harness.plan().success
-    assert depot_maintain._state.read_mode == depot_maintain.READ_DROP_CORE
+    assert depot_maintain._state.read_mode == depot_maintain.READ_TOTAL
 
     fake.total_drops = {110203: 30}
     assert harness.accumulate().success
@@ -971,15 +977,15 @@ def test_accumulate_reads_drop_core_total_and_stops(monkeypatch: pytest.MonkeyPa
 
 
 def test_accumulate_falls_back_when_report_disabled(monkeypatch: pytest.MonkeyPatch) -> None:
-    """掉落统计上报关闭时不能读 drop_core 累计，改用结算页自读。"""
+    """掉落统计上报关闭时不能读识别累计，改用结算页自读。"""
     harness = _PlanHarness(monkeypatch, snapshot=_snapshot({"110103": 10, "110203": 0}), drop_report_disabled=True)
-    harness.install_drop_core(monkeypatch)
+    harness.install_drop_state(monkeypatch)
     assert harness.plan().success
     assert depot_maintain._state.read_mode == depot_maintain.READ_SETTLEMENT
 
 
 def test_accumulate_falls_back_when_resource_disables_report(monkeypatch: pytest.MonkeyPatch) -> None:
-    """非国服资源把 DropRecognition 关掉时同样不能读 drop_core 累计。
+    """非国服资源把 DropRecognition 关掉时同样不能读识别累计。
 
     `global_jp`（国际服 / 港澳台服）把 `DisableUpload` 覆写成 `DisableNode(DropRecognition)`，
     于是 GUI 开关是 Yes、关卡也在上报表内，但节点每局都不执行，`total_drops` 恒为 0。
@@ -989,7 +995,7 @@ def test_accumulate_falls_back_when_resource_disables_report(monkeypatch: pytest
         snapshot=_snapshot({"110103": 10, "110203": 0}),
         resource_disables_report=True,
     )
-    harness.install_drop_core(monkeypatch)
+    harness.install_drop_state(monkeypatch)
     assert depot_maintain.report_enabled(harness.context, "3-13", "Hard") is False
     assert harness.plan().success
     assert depot_maintain._state.read_mode == depot_maintain.READ_SETTLEMENT
@@ -998,14 +1004,14 @@ def test_accumulate_falls_back_when_resource_disables_report(monkeypatch: pytest
 def test_report_enabled_true_when_resource_keeps_report(monkeypatch: pytest.MonkeyPatch) -> None:
     """国服 base 的 `DisableUpload` 是 DoNothing，上报开关仍按 GUI 选项 + 关卡表判定。"""
     harness = _PlanHarness(monkeypatch, snapshot=_snapshot({"110103": 10, "110203": 0}))
-    harness.install_drop_core(monkeypatch)
+    harness.install_drop_state(monkeypatch)
     assert depot_maintain.report_enabled(harness.context, "3-13", "Hard") is True
 
 
 def test_read_mode_uses_current_round_report_state(monkeypatch: pytest.MonkeyPatch) -> None:
     """读数模式按**本轮**关卡的上报开关选，不沿用上一轮残留的 DropRecognition.enabled。
 
-    上一轮刷表外关卡会把上报关掉；本轮刷表内关卡时必须仍然读 drop_core 累计。
+    上一轮刷表外关卡会把上报关掉；本轮刷表内关卡时必须仍然读识别累计。
     """
     raw = {
         "110103": {"name": "啮咬盒", "stage": "1-1", "level": "Hard"},  # 不在上报表内
@@ -1013,7 +1019,7 @@ def test_read_mode_uses_current_round_report_state(monkeypatch: pytest.MonkeyPat
     }
     snapshot = _snapshot({"110103": 0, "110203": 0})
     harness = _PlanHarness(monkeypatch, snapshot=snapshot, raw=raw)
-    harness.install_drop_core(monkeypatch)
+    harness.install_drop_state(monkeypatch)
     targets = '{"target_110103": "100", "target_110203": "50"}'
 
     # 第一轮刷表外的 1-1：上报被关掉（残留成 enabled=false）
@@ -1029,12 +1035,13 @@ def test_read_mode_uses_current_round_report_state(monkeypatch: pytest.MonkeyPat
 
     assert harness.plan(targets).success
     assert depot_maintain._state.item_id == "110203"
-    assert depot_maintain._state.read_mode == depot_maintain.READ_DROP_CORE
+    assert depot_maintain._state.read_mode == depot_maintain.READ_TOTAL
 
 
 def test_accumulate_self_read_accumulates_and_stops(monkeypatch: pytest.MonkeyPatch) -> None:
-    """无 drop_core 时自读结算页，逐局累加并在达标后停止。"""
+    """表外关卡自读结算页，逐局累加并在达标后停止。"""
     harness = _PlanHarness(monkeypatch, snapshot=_snapshot({"110103": 10, "110203": 0}))
+    harness.install_drop_state(monkeypatch).drop_index = {}
     assert harness.plan().success
     assert depot_maintain._state.read_mode == depot_maintain.READ_SETTLEMENT
 
@@ -1052,6 +1059,7 @@ def test_accumulate_self_read_accumulates_and_stops(monkeypatch: pytest.MonkeyPa
 def test_accumulate_keeps_progress_when_reading_fails(monkeypatch: pytest.MonkeyPatch) -> None:
     """结算页读不到时按本局 0 计，不丢已有进度。"""
     harness = _PlanHarness(monkeypatch, snapshot=_snapshot({"110103": 10, "110203": 0}))
+    harness.install_drop_state(monkeypatch).drop_index = {}
     assert harness.plan().success
     scripted = iter([30, None])
     monkeypatch.setattr(depot_maintain, "read_battle_drops", lambda context, item_id, label="": next(scripted))
@@ -1064,6 +1072,7 @@ def test_accumulate_keeps_progress_when_reading_fails(monkeypatch: pytest.Monkey
 def test_accumulate_fails_explicitly_when_reading_raises(monkeypatch: pytest.MonkeyPatch) -> None:
     """累计抛异常时显式返回失败（不吞），点掉结算页交给节点的 on_error 接管。"""
     harness = _PlanHarness(monkeypatch, snapshot=_snapshot({"110103": 10, "110203": 0}))
+    harness.install_drop_state(monkeypatch).drop_index = {}
     assert harness.plan().success
     assert harness.context.next_overrides[-1] == ["DisableUpload"]
 
@@ -1092,6 +1101,7 @@ def test_accumulate_writes_snapshot_increment(monkeypatch: pytest.MonkeyPatch, t
     """每局把已确认的掉落增量写回仓库快照。"""
     snapshot = _snapshot({"110103": 10, "110203": 4})
     harness = _PlanHarness(monkeypatch, snapshot=snapshot)
+    harness.install_drop_state(monkeypatch).drop_index = {}
     snapshot_path = tmp_path / "warehouse_inventory.json"
     monkeypatch.setattr(depot_maintain, "SNAPSHOT_PATH", snapshot_path)
     assert harness.plan().success
@@ -1114,6 +1124,7 @@ def test_round_loop_moves_to_next_material(monkeypatch: pytest.MonkeyPatch) -> N
     """一轮补满后回到规划，自动改刷下一种缺口材料。"""
     snapshot = _snapshot({"110103": 10, "110203": 0})
     harness = _PlanHarness(monkeypatch, snapshot=snapshot)
+    harness.install_drop_state(monkeypatch).drop_index = {}
     monkeypatch.setattr(depot_maintain, "read_battle_drops", lambda context, item_id, label="": 110)
 
     assert harness.plan().success
@@ -1138,8 +1149,8 @@ def test_done_reports_estimated_materials_and_remaining_shortfall(
     """估算回写后再切换目标。第二轮没开战时，已补齐和未达标的材料都要报告。"""
     snapshot = _snapshot({"110103": 1, "110203": 0})
     harness = _PlanHarness(monkeypatch, snapshot=snapshot)
+    harness.install_drop_state(monkeypatch).drop_index = {}
     monkeypatch.setattr(depot_maintain, "DROP_TEMPLATE_DIR", tmp_path)
-    monkeypatch.setattr(depot_maintain, "_drop_core_available", False)
     notify = Mock()
     monkeypatch.setattr(depot_maintain, "focus", notify)
     targets = '{"target_110103": "2", "target_110203": "2"}'
@@ -1192,6 +1203,7 @@ def test_estimate_mode_commits_each_battle_at_settlement(monkeypatch: pytest.Mon
     """
     snapshot = _snapshot({"110103": 10, "110203": 0})
     harness = _PlanHarness(monkeypatch, snapshot=snapshot)
+    harness.install_drop_state(monkeypatch).drop_index = {}
     monkeypatch.setattr(depot_maintain, "DROP_TEMPLATE_DIR", tmp_path)
     monkeypatch.setattr(depot_maintain, "SNAPSHOT_PATH", tmp_path / "snap.json")
 
@@ -1211,6 +1223,7 @@ def test_estimate_commit_is_incremental_across_batches(monkeypatch: pytest.Monke
     """批次收尾把本批局数并进计数器后，第二批只补本批增量，不把第一批重算一遍。"""
     snapshot = _snapshot({"110103": 10, "110203": 0})
     harness = _PlanHarness(monkeypatch, snapshot=snapshot)
+    harness.install_drop_state(monkeypatch).drop_index = {}
     monkeypatch.setattr(depot_maintain, "DROP_TEMPLATE_DIR", tmp_path)
     monkeypatch.setattr(depot_maintain, "SNAPSHOT_PATH", tmp_path / "snap.json")
     targets = '{"target_110103": "100", "target_110203": "100"}'
@@ -1238,6 +1251,7 @@ def test_estimate_commit_does_not_double_count(monkeypatch: pytest.MonkeyPatch, 
     """收尾节点不会把已经回写过的进度再写一遍。"""
     snapshot = _snapshot({"110103": 10, "110203": 0})
     harness = _PlanHarness(monkeypatch, snapshot=snapshot)
+    harness.install_drop_state(monkeypatch).drop_index = {}
     monkeypatch.setattr(depot_maintain, "DROP_TEMPLATE_DIR", tmp_path)
     monkeypatch.setattr(depot_maintain, "SNAPSHOT_PATH", tmp_path / "snap.json")
 
@@ -1252,13 +1266,13 @@ def test_estimate_commit_does_not_double_count(monkeypatch: pytest.MonkeyPatch, 
 
 
 def test_settlement_mode_does_not_commit_estimate(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
-    """结算页/drop_core 模式由累计节点写快照，规划节点不再按估算补写。"""
+    """结算页/识别累计模式由累计节点写快照，规划节点不再按估算补写。"""
     snapshot = _snapshot({"110103": 10, "110203": 0})
     harness = _PlanHarness(monkeypatch, snapshot=snapshot)
-    fake = harness.install_drop_core(monkeypatch)
+    fake = harness.install_drop_state(monkeypatch)
 
     assert harness.plan().success
-    assert depot_maintain._state.read_mode == depot_maintain.READ_DROP_CORE
+    assert depot_maintain._state.read_mode == depot_maintain.READ_TOTAL
     fake.total_drops = {110203: 30}
     harness.accumulate()
 
@@ -1271,6 +1285,7 @@ def test_round_loop_stops_when_all_satisfied(monkeypatch: pytest.MonkeyPatch) ->
     """两种材料依次补齐后，下一轮规划发现无缺口直接收尾。"""
     snapshot = _snapshot({"110103": 10, "110203": 0})
     harness = _PlanHarness(monkeypatch, snapshot=snapshot)
+    harness.install_drop_state(monkeypatch).drop_index = {}
     monkeypatch.setattr(depot_maintain, "read_battle_drops", lambda context, item_id, label="": 500)
 
     assert harness.plan().success
