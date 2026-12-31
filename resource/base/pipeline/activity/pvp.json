@@ -1,802 +1,253 @@
 {
+    // prettier-multiline-arrays-set-threshold: 4
+    //
+    // 4.2 活动「和平角斗场·华彩涂装赛」：纯 Pipeline 全层退战速刷（无限循环，需手动停止）。
+    // 方案 A2：global_jp/pipeline/activity/pvp.json 保留 3.8 旧版；Colosseum 入口仅含 desc 与 next 防泄漏，其余节点不重名。
+    // 实测：单局退战到 3-8 结算得 1,060 偶人之芯（4.3–4.6 min）。
     "Colosseum": {
+        "desc": "4.2 和平角斗场·华彩涂装赛入口（仅含 desc/next，防止字段合入 global_jp）",
+        "next": ["Colosseum_Run_Loop"]
+    },
+    "Colosseum_Run_Loop": {
+        "desc": "唯一中心主循环（遮蔽顺序：退出确认/暂停 > 战斗 > 结算/获得 > 比赛回顾 > 事件/选择 > 战备 > NEXT > 选卡 > 大厅 > 活动页）",
+        "pre_delay": 0,
+        "anchor": {"Colosseum_BackHome": "Colosseum_GoHome"},
+        "post_delay": 0,
+        "timeout": 30000,
+        "rate_limit": 400,
         "next": [
-            "Colosseum_StartColosseum"
-        ]
+            "[JumpBack]Colosseum_Battle_Quit",
+            "[JumpBack]Colosseum_Battle_Pause",
+            "[JumpBack]Colosseum_Blank_Close",
+            "[JumpBack]ObtainedAwards",
+            "Colosseum_Recap_Reset",
+            "[JumpBack]Colosseum_Event_Claim",
+            "[JumpBack]Colosseum_Option_Pick",
+            "[JumpBack]Colosseum_Prep_Start",
+            "[JumpBack]Colosseum_Map_Next",
+            "[JumpBack]Colosseum_Map_Pick",
+            "Colosseum_Lobby_Start",
+            "[JumpBack]Colosseum_Hub_Enter",
+            "[JumpBack]Colosseum_Hub_Tab",
+            "[JumpBack]EnterTheActivityMain"
+        ],
+        "on_error": ["[JumpBack][Anchor]Colosseum_BackHome"]
     },
-    "Colosseum_StartColosseum": {
-        "recognition": {
-            "type": "OCR",
-            "param": {
-                "roi": [
-                    971,
-                    525,
-                    266,
-                    171
-                ],
-                "expected": [
-                    "角斗",
-                    "步入.中"
-                ]
-            }
-        },
-        "action": {
-            "type": "Click"
-        },
-        "post_delay": 1500,
-        "next": [
-            "Colosseum_SelectFormation_1",
-            "[JumpBack]Colosseum_SelectFormation_1_Swipe",
-            "Colosseum_StartColosseum"
-        ]
+    "Colosseum_GoHome": {
+        "desc": "一次性回家门控：清空锚点后交给 NavigateHome，避免反复触发回家",
+        "anchor": {"Colosseum_BackHome": ""},
+        "next": ["NavigateHome"]
     },
-    "Colosseum_SelectFormation_1_Swipe": {
-        "desc": "滑动阵容列表",
-        "recognition": {
-            "type": "OCR",
-            "param": {
-                "roi": [
-                    541,
-                    23,
-                    197,
-                    75
-                ],
-                "expected": "入场阶段"
-            }
-        },
-        "action": {
-            "type": "Swipe",
-            "param": {
-                "begin": [
-                    802,
-                    143,
-                    32,
-                    37
-                ],
-                "end": [
-                    422,
-                    146,
-                    26,
-                    33
-                ],
-                "duration": 2000
-            }
-        }
+    "Colosseum_Hub_Enter": {
+        "desc": "活动总览「步入匣中」进入大厅",
+        "max_hit": 5,
+        "recognition": {"type": "OCR", "param": {"roi": [1020, 580, 200, 80], "expected": "步入匣中"}},
+        "action": {"type": "Click"},
+        "post_delay": 1000
     },
-    "Colosseum_SelectFormation_1": {
-        "desc": "找到指定阵容",
-        "recognition": {
-            "type": "OCR",
-            "param": {
-                "roi": [
-                    13,
-                    112,
-                    1267,
-                    82
-                ],
-                "expected": "反制"
-            }
-        },
-        "next": [
-            "Colosseum_SelectFormation_2",
-            "Colosseum_SelectFormation_1"
-        ]
+    "Colosseum_Hub_Tab": {
+        "desc": "活动总览底部「华彩涂装赛」页签（未选中时 OCR 偶漏「涂」字）",
+        "max_hit": 5,
+        "recognition": {"type": "OCR", "param": {"roi": [635, 635, 175, 60], "expected": "华彩.?装赛"}},
+        "action": {"type": "Click"},
+        "post_delay": 1000
     },
-    "Colosseum_SelectFormation_2": {
-        "desc": "选择指定阵容",
-        "recognition": {
-            "type": "OCR",
-            "param": {
-                "roi": "Colosseum_SelectFormation_1",
-                "roi_offset": [
-                    -13,
-                    454,
-                    29,
-                    13
-                ],
-                "expected": "选择"
-            }
-        },
-        "action": {
-            "type": "Click"
-        },
-        "next": [
-            "Colosseum_Enter2-1",
-            "[JumpBack]Colosseum_Doll",
-            "[JumpBack]Colosseum_MuseGift",
-            "[JumpBack]Colosseum_Select1-1",
-            "[JumpBack]Colosseum_Battle1-3",
-            "[JumpBack]Colosseum_Settlement1-5",
-            "[JumpBack]Colosseum_ClaimRewards",
-            "Colosseum_SelectFormation_2"
-        ]
-    },
-    "Colosseum_Enter2-1": {
-        "recognition": {
-            "type": "OCR",
-            "param": {
-                "roi": [
-                    605,
-                    15,
-                    69,
-                    32
-                ],
-                "expected": "2-1",
-                "replace": [
-                    [
-                        "21",
-                        "2-1"
-                    ]
-                ],
-                "only_rec": true
-            }
-        },
-        "action": {
-            "type": "Click",
-            "param": {
-                "target": [
-                    22,
-                    19,
-                    49,
-                    47
-                ]
-            }
-        },
-        "post_delay": 1500,
-        "next": [
-            "Colosseum_Leave",
-            "Colosseum_Enter2-1"
-        ]
-    },
-    "Colosseum_EnterEvent": {
-        "recognition": {
-            "type": "TemplateMatch",
-            "param": {
-                "roi": [
-                    1090,
-                    552,
-                    174,
-                    168
-                ],
-                "template": "PVP/Next_Flag.png"
-            }
-        },
-        "action": {
-            "type": "Click"
-        }
-    },
-    "Colosseum_Doll": {
-        "recognition": {
-            "type": "OCR",
-            "param": {
-                "roi": [
-                    133,
-                    362,
-                    975,
-                    59
-                ],
-                "expected": "赛后补给间"
-            }
-        },
-        "action": {
-            "type": "Click"
-        },
-        "next": [
-            "Colosseum_DollShopPage",
-            "[JumpBack]Colosseum_EnterEvent",
-            "Colosseum_Doll"
-        ]
-    },
-    "Colosseum_DollShopPage": {
-        "recognition": {
-            "type": "OCR",
-            "param": {
-                "roi": [
-                    167,
-                    93,
-                    127,
-                    29
-                ],
-                "expected": [
-                    "赛后补给间"
-                ],
-                "only_rec": true
-            }
-        },
-        "next": [
-            "Colosseum_BuyDoll",
-            "Colosseum_EnterEvent"
-        ]
-    },
-    "Colosseum_BuyDoll": {
-        "recognition": {
-            "type": "OCR",
-            "param": {
-                "roi": [
-                    217,
-                    135,
-                    846,
-                    394
-                ],
-                "expected": [
-                    "12",
-                    "16"
-                ]
-            }
-        },
-        "action": {
-            "type": "Click"
-        },
-        "post_delay": 1500,
-        "next": [
-            "Colosseum_BuyDoll1",
-            "Colosseum_BuyDoll"
-        ]
-    },
-    "Colosseum_BuyDoll1": {
-        "recognition": {
-            "type": "TemplateMatch",
-            "param": {
-                "roi": [
-                    560,
-                    575,
-                    130,
-                    60
-                ],
-                "template": "PVP/Colosseum_Coin.png"
-            }
-        },
-        "action": {
-            "type": "Click"
-        },
-        "post_delay": 1500,
-        "next": [
-            "Colosseum_BuyDoll1",
-            "Colosseum_EnterEvent"
-        ]
-    },
-    "Colosseum_Select1-1": {
-        "recognition": {
-            "type": "OCR",
-            "param": {
-                "roi": [
-                    605,
-                    15,
-                    69,
-                    32
-                ],
-                "expected": "1-1",
-                "replace": [
-                    [
-                        "11",
-                        "1-1"
-                    ]
-                ],
-                "only_rec": true
-            }
-        },
-        "action": {
-            "type": "Click",
-            "param": {
-                "target": [
-                    604,
-                    258,
-                    59,
-                    49
-                ]
-            }
-        },
-        "next": [
-            "Colosseum_Select1-1Option",
-            "[JumpBack]Colosseum_EnterEvent",
-            "Colosseum_Select1-1"
-        ]
-    },
-    "Colosseum_Select1-1Option": {
-        "recognition": {
-            "type": "OCR",
-            "param": {
-                "roi": [
-                    405,
-                    599,
-                    68,
-                    40
-                ],
-                "expected": "选择",
-                "only_rec": true
-            }
-        },
-        "action": {
-            "type": "Click"
-        },
+    "Colosseum_Lobby_Start": {
+        "desc": "大厅「角斗准备」（有/无进行中存档均在同一位置）",
+        "max_hit": 5,
+        "recognition": {"type": "OCR", "param": {"roi": [1015, 575, 175, 75], "expected": "角斗准备"}},
+        "action": {"type": "Click"},
         "post_delay": 1000,
-        "next": [
-            "Colosseum_Select1-1OptionCompleted",
-            "Colosseum_Select1-1Option"
-        ]
+        "next": ["Colosseum_Run_Loop"]
     },
-    "Colosseum_Select1-1OptionCompleted": {
+    "Colosseum_Option_Pick": {
+        "desc": "入场阶段与比赛白热化共用：以顶部标题限定后点底部首个「选择」",
+        "max_hit": 25,
         "recognition": {
-            "type": "OCR",
+            "type": "And",
             "param": {
-                "roi": [
-                    405,
-                    599,
-                    68,
-                    40
+                "all_of": [
+                    {
+                        "recognition": {
+                            "type": "OCR",
+                            "param": {"roi": [490, 20, 300, 80], "expected": ["入场阶段", "比赛白热化"]}
+                        }
+                    },
+                    {"recognition": {"type": "OCR", "param": {"roi": [100, 580, 1080, 80], "expected": "选择"}}}
                 ],
-                "expected": "选择",
-                "only_rec": true
+                "box_index": 1
             }
         },
-        "inverse": true
+        "action": {"type": "Click"},
+        "post_delay": 1000
     },
-    "Colosseum_MuseGift": {
-        "recognition": {
-            "type": "OCR",
-            "param": {
-                "roi": [
-                    116,
-                    347,
-                    1058,
-                    78
-                ],
-                "expected": "缪斯赠予"
-            }
-        },
-        "action": {
-            "type": "Click"
-        },
-        "next": [
-            "Colosseum_MuseGift1",
-            "[JumpBack]Colosseum_EnterEvent"
-        ]
+    "Colosseum_Event_Claim": {
+        "desc": "事件奖励页（缪斯赠予「领取」 / 偶人邀约「领取奖励」）",
+        "max_hit": 15,
+        "recognition": {"type": "OCR", "param": {"roi": [770, 565, 175, 70], "expected": ["领取奖励", "领取"]}},
+        "action": {"type": "Click"},
+        "post_delay": 800
     },
-    "Colosseum_MuseGift1": {
+    "Colosseum_Blank_Close": {
+        "desc": "战斗失败/胜利（绑定「敌方评级」避开其它玩法）与「获得偶人」弹窗：统一点击左上空白关闭（禁点底部奖励球）",
+        "max_hit": 40,
         "recognition": {
-            "type": "OCR",
+            "type": "Or",
             "param": {
-                "roi": [
-                    794,
-                    580,
-                    129,
-                    42
-                ],
-                "expected": "领取",
-                "only_rec": true
-            }
-        },
-        "action": {
-            "type": "Click"
-        },
-        "next": [
-            "Colosseum_ClaimRewards",
-            "Colosseum_MuseGift1"
-        ]
-    },
-    "Colosseum_ClaimRewards": {
-        "recognition": {
-            "type": "OCR",
-            "param": {
-                "roi": [
-                    275,
-                    76,
-                    715,
-                    273
-                ],
-                "expected": "获得"
-            }
-        },
-        "pre_delay": 1000,
-        "action": {
-            "type": "Click",
-            "param": {
-                "target": [
-                    1113,
-                    342,
-                    76,
-                    82
-                ]
-            }
-        }
-    },
-    "Colosseum_Battle1-3": {
-        "recognition": {
-            "type": "OCR",
-            "param": {
-                "roi": [
-                    605,
-                    15,
-                    69,
-                    32
-                ],
-                "expected": "1-3",
-                "replace": [
-                    [
-                        "13",
-                        "1-3"
-                    ]
-                ],
-                "only_rec": true
-            }
-        },
-        "action": {
-            "type": "Click",
-            "param": {
-                "target": [
-                    835,
-                    223,
-                    111,
-                    80
+                "any_of": [
+                    {
+                        "recognition": {
+                            "type": "And",
+                            "param": {
+                                "all_of": [
+                                    {
+                                        "recognition": {
+                                            "type": "OCR",
+                                            "param": {"roi": [450, 45, 660, 140], "expected": ["战斗失败", "战斗胜利"]}
+                                        }
+                                    },
+                                    {
+                                        "recognition": {
+                                            "type": "OCR",
+                                            "param": {"roi": [380, 260, 480, 70], "expected": "敌方评级"}
+                                        }
+                                    }
+                                ]
+                            }
+                        }
+                    },
+                    {"recognition": {"type": "OCR", "param": {"roi": [450, 100, 380, 260], "expected": "获得偶人"}}}
                 ]
             }
         },
-        "next": [
-            "Colosseum_MatchmakingPage",
-            "[JumpBack]Colosseum_EnterEvent"
-        ]
+        "action": {"type": "Click", "param": {"target": [150, 180, 60, 40]}},
+        "post_delay": 800
     },
-    "Colosseum_MatchmakingPage": {
-        "recognition": {
-            "type": "OCR",
-            "param": {
-                "roi": [
-                    782,
-                    390,
-                    108,
-                    37
-                ],
-                "expected": "敌方评级",
-                "only_rec": true
-            }
-        },
-        "next": [
-            "[JumpBack]Colosseum_CombatTutorial",
-            "Colosseum_PVPAddPeopleStart",
-            "[JumpBack]Colosseum_AutoColosseum",
-            "Colosseum_StartBattle",
-            "[JumpBack]Colosseum_EnterEvent"
-        ]
-    },
-    "Colosseum_CombatTutorial": {
-        "recognition": {
-            "type": "OCR",
-            "param": {
-                "roi": [
-                    460,
-                    290,
-                    372,
-                    70
-                ],
-                "expected": [
-                    "每位特邀偶人都拥有自己的独特技",
-                    "能，可以在特邀助阵栏位中查看。"
-                ]
-            }
-        },
-        "action": {
-            "type": "Click",
-            "param": {
-                "target": [
-                    1006,
-                    407,
-                    72,
-                    37
-                ]
-            }
-        },
-        "next": [
-            "Colosseum_CombatTutorialReturn",
-            "Colosseum_CombatTutorial"
-        ]
-    },
-    "Colosseum_CombatTutorialReturn": {
-        "recognition": {
-            "type": "OCR",
-            "param": {
-                "roi": [
-                    460,
-                    290,
-                    372,
-                    70
-                ],
-                "expected": [
-                    "每位特邀偶人都拥有自己的独特技",
-                    "能，可以在特邀助阵栏位中查看。"
-                ]
-            }
-        },
-        "inverse": true,
-        "next": [
-            "BackButton"
-        ]
-    },
-    "Colosseum_PVPAddPeopleStart": {
+    "Colosseum_Map_Next": {
+        "desc": "右下圆形 NEXT（复用 PVP/Next_Flag.png，兼 0 转跳过涂装间）",
+        "max_hit": 50,
         "recognition": {
             "type": "TemplateMatch",
-            "param": {
-                "roi": [
-                    1079,
-                    194,
-                    69,
-                    68
-                ],
-                "template": [
-                    "PVP/AddPeople.png"
-                ]
-            }
+            "param": {"roi": [1090, 552, 174, 168], "template": "PVP/Next_Flag.png", "threshold": 0.75}
         },
-        "action": {
-            "type": "Click"
-        },
-        "post_wait_freezes": {
-            "time": 500,
-            "target": [
-                982,
-                172,
-                144,
-                279
-            ],
-            "timeout": 5000
-        },
-        "next": [
-            "Colosseum_PVPAddPeopleStart",
-            "Colosseum_StartMatching2",
-            "Colosseum_StartMatching3"
-        ]
+        "action": {"type": "Click"},
+        "post_delay": 1000
     },
-    "Colosseum_StartMatching2": {
-        "recognition": {
-            "type": "TemplateMatch",
-            "param": {
-                "roi": [
-                    969,
-                    204,
-                    122,
-                    157
-                ],
-                "template": [
-                    "PVP/Empty.png"
-                ]
-            }
-        },
-        "inverse": true,
-        "action": {
-            "type": "Click",
-            "param": {
-                "target": [
-                    986,
-                    242,
-                    66,
-                    85
-                ]
-            }
-        },
-        "next": [
-            "Colosseum_StartMatching3"
-        ]
-    },
-    "Colosseum_StartMatching3": {
+    "Colosseum_Map_Pick": {
+        "desc": "地图选卡（战备页由前置 Colosseum_Prep_Start 遮蔽；按最省时顺序选涂装间/白热化/赠予/邀约）",
+        "max_hit": 50,
         "recognition": {
             "type": "OCR",
             "param": {
-                "roi": [
-                    1122,
-                    651,
-                    65,
-                    32
+                "roi": [80, 355, 1040, 115],
+                "expected": [
+                    "涂装间",
+                    "比赛白热化",
+                    "缪斯赠予",
+                    "偶人邀约",
+                    "敌方评级",
+                    "新巴别塔巡展"
                 ],
-                "expected": "确认",
-                "only_rec": true
+                "order_by": "Expected"
+            }
+        },
+        "action": {"type": "Click"},
+        "post_delay": 1000
+    },
+    "Colosseum_Prep_Start": {
+        "desc": "战备页「开始行动」（绑定角斗场独有的「自动角斗」，避免误点醒梦域/无声综合征）",
+        "max_hit": 30,
+        "recognition": {
+            "type": "And",
+            "param": {
+                "all_of": [
+                    {"recognition": {"type": "OCR", "param": {"roi": [130, 505, 160, 55], "expected": "自动角斗"}}},
+                    {"recognition": {"type": "OCR", "param": {"roi": [995, 610, 180, 75], "expected": "开始行动"}}}
+                ],
+                "box_index": 1
+            }
+        },
+        "action": {"type": "Click"},
+        "post_delay": 5500
+    },
+    "Colosseum_Battle_Pause": {
+        "desc": "战斗中右上暂停图标（兼容 4/5 图标布局）",
+        "max_hit": 80,
+        "recognition": {
+            "type": "And",
+            "param": {
+                "all_of": [
+                    {"recognition": {"type": "OCR", "param": {"roi": [15, 20, 215, 50], "expected": "回合"}}},
+                    {
+                        "recognition": {
+                            "type": "TemplateMatch",
+                            "param": {"roi": [1210, 10, 70, 65], "template": "PVP/BattlePause.png", "threshold": 0.6}
+                        }
+                    }
+                ],
+                "box_index": 1
+            }
+        },
+        "action": {"type": "Click"},
+        "post_delay": 1200
+    },
+    "Colosseum_Battle_Quit": {
+        "desc": "退出战斗优先于暂停菜单：按预期顺序点「确定退出」或「退出战斗」",
+        "max_hit": 60,
+        "recognition": {
+            "type": "OCR",
+            "param": {"roi": [300, 395, 600, 250], "expected": ["确定退出", "退出战斗"], "order_by": "Expected"}
+        },
+        "action": {"type": "Click"},
+        "post_delay": 600
+    },
+    "Colosseum_Recap_Reset": {
+        "desc": "比赛回顾总结算：清空本局所有 per-run max_hit 后去点右上门图标",
+        "recognition": {
+            "type": "And",
+            "param": {
+                "all_of": [
+                    {"recognition": {"type": "OCR", "param": {"roi": [500, 10, 290, 75], "expected": "比赛回顾"}}},
+                    {
+                        "recognition": {
+                            "type": "TemplateMatch",
+                            "param": {"roi": [1180, 15, 100, 90], "template": "PVP/RecapExit.png", "threshold": 0.75}
+                        }
+                    }
+                ],
+                "box_index": 1
             }
         },
         "action": {
-            "type": "Click"
-        },
-        "next": [
-            "Colosseum_StartMatching3",
-            "[JumpBack]Colosseum_AutoColosseum",
-            "Colosseum_StartBattle"
-        ]
-    },
-    "Colosseum_AutoColosseum": {
-        "recognition": {
-            "type": "OCR",
+            "type": "Custom",
             "param": {
-                "roi": [
-                    144,
-                    517,
-                    33,
-                    36
-                ],
-                "expected": "口",
-                "only_rec": true
-            }
-        },
-        "action": {
-            "type": "Click"
-        }
-    },
-    "Colosseum_StartBattle": {
-        "recognition": {
-            "type": "OCR",
-            "param": {
-                "roi": [
-                    1016,
-                    632,
-                    150,
-                    47
-                ],
-                "expected": "开始"
-            }
-        },
-        "action": {
-            "type": "Click"
-        },
-        "next": [
-            "Colosseum_Battle",
-            "Colosseum_StartBattle"
-        ]
-    },
-    "Colosseum_Battle": {
-        "recognition": {
-            "type": "OCR",
-            "param": {
-                "roi": [
-                    22,
-                    28,
-                    205,
-                    46
-                ],
-                "expected": "回合"
-            }
-        },
-        "pre_delay": 5000,
-        "timeout": 60000,
-        "next": [
-            "Colosseum_Battle",
-            "Colosseum_BattleEnd"
-        ]
-    },
-    "Colosseum_BattleEnd": {
-        "recognition": {
-            "type": "OCR",
-            "param": {
-                "roi": [
-                    766,
-                    78,
-                    306,
-                    102
-                ],
-                "expected": "战斗"
-            }
-        },
-        "action": {
-            "type": "Click"
-        }
-    },
-    "Colosseum_Settlement1-5": {
-        "recognition": {
-            "type": "OCR",
-            "param": {
-                "roi": [
-                    605,
-                    15,
-                    69,
-                    32
-                ],
-                "expected": "1-5",
-                "replace": [
-                    [
-                        "15",
-                        "1-5"
+                "custom_action": "ResetCount",
+                "custom_action_param": {
+                    "nodes": [
+                        "Colosseum_Hub_Enter",
+                        "Colosseum_Hub_Tab",
+                        "Colosseum_Lobby_Start",
+                        "Colosseum_Option_Pick",
+                        "Colosseum_Event_Claim",
+                        "Colosseum_Blank_Close",
+                        "Colosseum_Map_Next",
+                        "Colosseum_Map_Pick",
+                        "Colosseum_Prep_Start",
+                        "Colosseum_Battle_Pause",
+                        "Colosseum_Battle_Quit",
+                        "Colosseum_Recap_Exit"
                     ]
-                ],
-                "only_rec": true
+                }
             }
         },
-        "action": {
-            "type": "Click",
-            "param": {
-                "target": [
-                    835,
-                    223,
-                    111,
-                    80
-                ]
-            }
-        },
-        "next": [
-            "Colosseum_StartBattle",
-            "[JumpBack]Colosseum_EnterEvent"
-        ]
+        "next": ["Colosseum_Recap_Exit", "Colosseum_Lobby_Start"]
     },
-    "Colosseum_Leave": {
-        "recognition": {
-            "type": "OCR",
-            "param": {
-                "roi": [
-                    861,
-                    575,
-                    73,
-                    87
-                ],
-                "expected": "离场"
-            }
-        },
-        "action": {
-            "type": "Click"
-        },
-        "next": [
-            "Colosseum_ConfirmLeave",
-            "Colosseum_Leave"
-        ]
-    },
-    "Colosseum_ConfirmLeave": {
-        "recognition": {
-            "type": "OCR",
-            "param": {
-                "roi": [
-                    742,
-                    399,
-                    124,
-                    47
-                ],
-                "expected": "确认"
-            }
-        },
-        "action": {
-            "type": "Click"
-        },
-        "next": [
-            "Colosseum_MatchReview",
-            "Colosseum_ConfirmLeave"
-        ]
-    },
-    "Colosseum_MatchReview": {
-        "recognition": {
-            "type": "OCR",
-            "param": {
-                "roi": [
-                    516,
-                    11,
-                    268,
-                    71
-                ],
-                "expected": "比赛回顾"
-            }
-        },
-        "action": {
-            "type": "Click",
-            "param": {
-                "target": [
-                    1191,
-                    33,
-                    64,
-                    53
-                ]
-            }
-        },
-        "next": [
-            "Colosseum_MatchReview",
-            "Colosseum_ObtainItems"
-        ]
-    },
-    "Colosseum_ObtainItems": {
-        "action": {
-            "type": "Click",
-            "param": {
-                "target": [
-                    1210,
-                    31,
-                    26,
-                    6
-                ]
-            }
-        },
-        "next": [
-            "Colosseum_StartColosseum",
-            "Colosseum_ObtainItems"
-        ]
+    "Colosseum_Recap_Exit": {
+        "desc": "比赛回顾右上角门图标（复用 Colosseum_Recap_Reset 识别框），返回大厅开始下一局；5 次仍退不出则失败停机，不回主循环自清零",
+        "max_hit": 5,
+        "recognition": {"type": "And", "param": {"all_of": ["Colosseum_Recap_Reset"]}},
+        "action": {"type": "Click"},
+        "post_delay": 1000,
+        "next": ["Colosseum_Lobby_Start", "Colosseum_Recap_Exit"]
     }
 }
