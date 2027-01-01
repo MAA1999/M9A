@@ -1,0 +1,13 @@
+{
+    "task": [
+        {
+            "name": "隙中仙境",
+            "label": "$Task.Otherworld",
+            "entry": "Otherworld",
+            "description": "$Task.Otherworld.desc",
+            "group": [
+                "daily"
+            ]
+        }
+    ]
+}
