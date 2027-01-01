@@ -417,7 +417,7 @@
     "Task.CharUpgrade.desc": "For veteran players. Once you are on a character's detail page it upgrades automatically (resonance and level) until materials run out or the cap is reached (Insight 3 / Resonance 9). After each Insight breakthrough the character starts again at level 1 of the next Insight tier (Insight 1: 1→30, Insight 2: 1→40, ...); the task ends at 1/60 after the final breakthrough and does not keep leveling — that part is left to you. Only attribute breakthrough materials are farmed, and candy is consumed directly.",
     "Task.Close1999": "Close Game",
     "Task.Colosseum": "Puppet Arena",
-    "Task.Colosseum.desc": "CN 4.2 \"Colors RESTORED\" (华彩涂装赛) full-run battle-quit speed-farm: skips 涂装间 (0 spins), quits every battle immediately, and settles at 3-8 (~4.5 min for 1,060 偶人之芯), looping until stopped. Start from home, event overview, lobby, or mid-run; finish the one-time tutorial manually first. Overseas clients keep the 3.8 first-floor sweep (open the Arena page manually first).",
+    "Task.Colosseum.desc": "v4.2 \"Colors RESTORED\" (华彩涂装赛) full-run battle-quit speed-farm: skips 涂装间 (0 spins), quits every battle immediately, and settles at 3-8 (~4.5 min for 1,060 偶人之芯), looping until stopped. Start from home, event overview, lobby, or mid-run; finish the one-time tutorial manually first.",
     "Task.Combat": "Regular Combat",
     "Task.Combat.desc": "Chapter 13 is out — please help farm the new stages so the one-image guide can be updated. Thanks♪(･ω･)ﾉ<br>Click to enlarge the image; material stages only.<br>![bydjl](tasks/images/mojing_tjb.jpg)",
     "Task.CombatActivity": "Event Token Farming",

@@ -2,10 +2,9 @@
     // prettier-multiline-arrays-set-threshold: 4
     //
     // 4.2 活动「和平角斗场·华彩涂装赛」：纯 Pipeline 全层退战速刷（无限循环，需手动停止）。
-    // 方案 A2：global_jp/pipeline/activity/pvp.json 保留 3.8 旧版；Colosseum 入口仅含 desc 与 next 防泄漏，其余节点不重名。
     // 实测：单局退战到 3-8 结算得 1,060 偶人之芯（4.3–4.6 min）。
     "Colosseum": {
-        "desc": "4.2 和平角斗场·华彩涂装赛入口（仅含 desc/next，防止字段合入 global_jp）",
+        "desc": "4.2 和平角斗场·华彩涂装赛入口",
         "next": ["Colosseum_Run_Loop"]
     },
     "Colosseum_Run_Loop": {
