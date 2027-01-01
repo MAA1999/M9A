@@ -231,12 +231,15 @@ Complete rerun event stage clear according to task list, including the following
 This task completes tasks according to the task list, only supports previously completed rerun event stages
 :::
 
-### Artefact Masters (Rubbing Acrobatics)
+### Puppet Arena
 
-Complete the first floor sweep of the arena.
+For v4.2 "Colors RESTORED" (华彩涂装赛), this task uses a full-run battle-quit speed-farm: picks the first visible formation, skips 涂装间 with 0 spins, quits every battle immediately, and settles at 3-8 比赛回顾 before restarting. Each run earns 1,060 偶人之芯 in about 4.5 minutes.
+
+- Start from the game home screen, the event overview 荒野或仙境 (even on another tab), the Arena lobby, or mid-run; starting outside the event returns home once first.
+- Handles 涂装间, 比赛白热化, 缪斯赠予, 偶人邀约, 敌方评级, and 新巴别塔巡展 (unseen event cards may not be recognized). In testing, the lobby balance stopped at 5,840 while the achievement counter kept rising.
 
 ::: warning
-Please manually open the arena page before running this task
+This task loops infinitely until manually stopped. Finish the one-time tutorial manually first.
 :::
 
 ### When the Alarm Sounds (High-Level Required)

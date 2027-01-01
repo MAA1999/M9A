@@ -48,7 +48,7 @@ English | [简体中文](./README.md)
 - Outside Deduction: The Series of Dusks
 - Outside Deduction: The Syndrome of Silence
 - Rerun Event Stage Clear
-- Artefact Masters (Rubbing Acrobatics)
+- Puppet Arena
 - When the Alarm Sounds
 - Event Stage Clear (main story and events)
 - Critter Crash Fast Farm
