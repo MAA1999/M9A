@@ -404,7 +404,9 @@
         },
         "next": [
             "ODR_Start_Teambuild_Confirm",
-            "ODR_Start_AddChar_Confirm"
+            "ODR_Start_AddChar_Confirm",
+            "[JumpBack]SOD_Acquire_NoNext",
+            "ODR_SelectCombat"
         ]
     },
     "ODR_Start_Teambuild_Confirm": {
