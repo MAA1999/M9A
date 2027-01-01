@@ -97,13 +97,12 @@
             "type": "OCR",
             "param": {
                 "roi": [
-                    320,
-                    67,
-                    83,
-                    22
+                    298,
+                    44,
+                    124,
+                    64
                 ],
-                "expected": "吼声推荐",
-                "only_rec": true
+                "expected": "吼声推荐"
             }
         },
         "action": {
@@ -809,13 +808,12 @@
             "type": "OCR",
             "param": {
                 "roi": [
-                    321,
-                    65,
-                    80,
-                    24
+                    301,
+                    50,
+                    123,
+                    71
                 ],
-                "expected": "心相观测",
-                "only_rec": true
+                "expected": "心相观测"
             }
         },
         "action": {
@@ -1020,13 +1018,12 @@
             "type": "OCR",
             "param": {
                 "roi": [
-                    321,
-                    65,
-                    80,
-                    24
+                    301,
+                    50,
+                    123,
+                    71
                 ],
-                "expected": "心相观测",
-                "only_rec": true
+                "expected": "心相观测"
             }
         },
         "action": {
@@ -1963,13 +1960,12 @@
             "type": "OCR",
             "param": {
                 "roi": [
-                    520,
-                    67,
-                    83,
-                    22
+                    500,
+                    48,
+                    124,
+                    73
                 ],
-                "expected": "梦境记述",
-                "only_rec": true
+                "expected": "梦境记述"
             }
         },
         "action": {
@@ -2120,13 +2116,12 @@
             "type": "OCR",
             "param": {
                 "roi": [
-                    520,
-                    67,
-                    83,
-                    22
+                    500,
+                    48,
+                    124,
+                    73
                 ],
-                "expected": "梦境记述",
-                "only_rec": true
+                "expected": "梦境记述"
             }
         },
         "action": {
@@ -2287,13 +2282,12 @@
             "type": "OCR",
             "param": {
                 "roi": [
-                    520,
-                    67,
-                    83,
-                    22
+                    500,
+                    48,
+                    124,
+                    73
                 ],
-                "expected": "梦境记述",
-                "only_rec": true
+                "expected": "梦境记述"
             }
         },
         "action": {
@@ -2454,13 +2448,12 @@
             "type": "OCR",
             "param": {
                 "roi": [
-                    520,
-                    67,
-                    83,
-                    22
+                    500,
+                    48,
+                    124,
+                    73
                 ],
-                "expected": "梦境记述",
-                "only_rec": true
+                "expected": "梦境记述"
             }
         },
         "action": {
